@@ -1,0 +1,6 @@
+sector,usable_cadences,predicted_events,fully_covered_events,partially_covered_events,unobserved_events,measurable_events,median_event_depth_percent,event_depth_robust_scatter_percentage_points
+TIC_25155310_SPOC_sector_1_1_processed.csv,18278,8,8,0,0,8,0.6396310708929874,0.024901383128620842
+TIC_25155310_SPOC_sector_2_2_processed.csv,18300,8,8,0,0,8,0.666314019983965,0.032966770644591734
+TIC_25155310_SPOC_sector_3_3_processed.csv,12783,6,5,1,0,6,0.66218075034426,0.03315841064334768
+TIC_25155310_SPOC_sector_4_4_processed.csv,14713,8,6,0,2,6,0.6610284643832327,0.014457186893964219
+TIC_25155310_SPOC_sector_5_5_processed.csv,16880,8,8,0,0,8,0.6449868735556875,0.015013482062831205

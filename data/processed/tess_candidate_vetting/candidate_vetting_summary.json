@@ -1,0 +1,113 @@
+{
+    "candidate": {
+        "candidate_id": "CANDIDATE_01",
+        "period_days": 3.2887468958175137,
+        "epoch_btjd": 1327.5216258808234,
+        "duration_hours": 3.0
+    },
+    "data": {
+        "usable_cadences": 80954,
+        "sector_count": 5,
+        "estimated_cadence_minutes": 1.9999793431634316
+    },
+    "event_coverage": {
+        "predicted_events_in_time_baseline": 42,
+        "covered_events": 35,
+        "partially_covered_events": 1,
+        "unobserved_events": 6
+    },
+    "event_depth_consistency": {
+        "measurable_event_count": 36,
+        "median_event_depth_percent": 0.6512767368560275,
+        "robust_event_depth_scatter_percentage_points": 0.024071552434706094
+    },
+    "odd_even_comparison": {
+        "odd": {
+            "event_count": 18,
+            "median_depth_percent": 0.6478039341313074,
+            "depth_scatter_percent": 0.01681178837104962
+        },
+        "even": {
+            "event_count": 18,
+            "median_depth_percent": 0.6576070019862843,
+            "depth_scatter_percent": 0.035851494071015504
+        },
+        "absolute_depth_difference_percentage_points": 0.009803067854976866,
+        "interpretation": "Descriptive comparison only. A difference may arise from noise, incomplete coverage, stellar variability or an eclipsing binary. This is not a formal odd-even significance test."
+    },
+    "secondary_eclipse_diagnostic": {
+        "available": true,
+        "secondary_cadences": 2936,
+        "baseline_cadences": 5762,
+        "secondary_median_flux": 5.582158667682968e-05,
+        "baseline_median_flux": 5.052068401634191e-05,
+        "secondary_depth_fraction": -5.300902660487772e-06,
+        "secondary_depth_percent": -0.0005300902660487772,
+        "secondary_robust_scatter": 0.0013025410906600506,
+        "baseline_robust_scatter": 0.0013341777968294527,
+        "interpretation": "A possible phase-0.5 brightness dip is a diagnostic observation, not proof of a secondary eclipse. No significant detection is claimed by this script."
+    },
+    "out_of_transit_variability": {
+        "available": true,
+        "cadences": 74669,
+        "out_of_transit_standard_deviation": 0.0013434778618589725,
+        "out_of_transit_robust_scatter": 0.001346196459364301,
+        "one_day_median_bin_count": 128,
+        "one_day_median_robust_scatter": 0.0001240925847163664,
+        "interpretation": "These measurements describe residual variability. They do not separate stellar variability from instrumental systematics or establish independent noise."
+    },
+    "sector_results": {
+        "Sector 1": {
+            "predicted_events_in_time_baseline": 8,
+            "covered_events": 8,
+            "partially_covered_events": 0,
+            "unobserved_events": 0,
+            "measurable_event_count": 8,
+            "median_event_depth_percent": 0.6509808628071863
+        },
+        "Sector 2": {
+            "predicted_events_in_time_baseline": 8,
+            "covered_events": 8,
+            "partially_covered_events": 0,
+            "unobserved_events": 0,
+            "measurable_event_count": 8,
+            "median_event_depth_percent": 0.6674999650545166
+        },
+        "Sector 3": {
+            "predicted_events_in_time_baseline": 6,
+            "covered_events": 5,
+            "partially_covered_events": 1,
+            "unobserved_events": 0,
+            "measurable_event_count": 6,
+            "median_event_depth_percent": 0.66100696275439
+        },
+        "Sector 4": {
+            "predicted_events_in_time_baseline": 8,
+            "covered_events": 6,
+            "partially_covered_events": 0,
+            "unobserved_events": 2,
+            "measurable_event_count": 6,
+            "median_event_depth_percent": 0.6612813149990958
+        },
+        "Sector 5": {
+            "predicted_events_in_time_baseline": 8,
+            "covered_events": 8,
+            "partially_covered_events": 0,
+            "unobserved_events": 0,
+            "measurable_event_count": 8,
+            "median_event_depth_percent": 0.6403519062346645
+        }
+    },
+    "limitations": [
+        "The candidate period and epoch were selected by a blind search.",
+        "The event measurements are not independent of candidate selection.",
+        "Events without in-transit observations are unobserved, not non-detections.",
+        "Partial event coverage may bias individual depth estimates.",
+        "Depth uncertainties use an approximate independent-noise assumption.",
+        "Correlated noise and stellar variability are not fully modelled.",
+        "Odd-even differences are descriptive and not a formal significance test.",
+        "The secondary eclipse measurement is exploratory.",
+        "No formal false-alarm probability is calculated.",
+        "This script does not confirm a planet or rule out an eclipsing binary."
+    ]
+}

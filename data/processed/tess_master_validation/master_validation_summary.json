@@ -1,0 +1,120 @@
+{
+  "candidate": {
+    "candidate_id": "CANDIDATE_01",
+    "period_days": 3.2887468958175137,
+    "epoch_btjd": 1327.5216258808234,
+    "duration_hours": 3.0
+  },
+  "data": {
+    "sector_count": 5,
+    "usable_cadences": 80954,
+    "time_baseline_days": 138.32654758981266
+  },
+  "event_coverage": {
+    "predicted_events_across_sector_time_ranges": 38,
+    "fully_covered_events": 35,
+    "partially_covered_events": 1,
+    "unobserved_events": 2,
+    "measurable_event_depths": 36
+  },
+  "event_depth_consistency": {
+    "median_event_depth_percent": 0.6506696976709199,
+    "robust_event_depth_scatter_percentage_points": 0.02297576298504193,
+    "descriptive_median_uncertainty_percentage_points": 0.004798105170042923
+  },
+  "odd_even_comparison": {
+    "odd_event_count": 18,
+    "odd_median_depth_percent": 0.653661772517875,
+    "even_event_count": 18,
+    "even_median_depth_percent": 0.6495865213838725,
+    "absolute_depth_difference_percentage_points": 0.004075251134002533,
+    "interpretation": "Descriptive only; not a formal odd-even significance test."
+  },
+  "secondary_eclipse_diagnostic": {
+    "secondary_cadences": 2936,
+    "baseline_cadences": 7188,
+    "secondary_depth_percent": 0.00045569174476067786,
+    "interpretation": "Exploratory phase-0.5 diagnostic; not proof of a secondary eclipse."
+  },
+  "out_of_transit_variability": {
+    "cadences": 77837,
+    "standard_deviation": 0.0013541757296948278,
+    "robust_scatter": 0.0013503234861694808,
+    "one_day_median_count": 126,
+    "one_day_median_robust_scatter": 0.00014015732746899855,
+    "interpretation": "Descriptive residual variability; correlated noise and stellar variability are not fully modelled."
+  },
+  "blind_search_depth_uncertainty_unit_audit": {
+    "original_transit_depth_percent": 0.6496868366725387,
+    "original_depth_uncertainty_value": 0.0182665996574149,
+    "original_depth_snr_value": 0.3556692810141114,
+    "ratio_depth_percent_divided_by_uncertainty_value": 35.56692810141122,
+    "note": "The CSV depth and uncertainty appear to be in matching percentage-point units if the ratio above is dimensionless. This is a unit-consistency audit only; it is not a formal detection significance."
+  },
+  "sector_results": [
+    {
+      "sector": "TIC_25155310_SPOC_sector_1_1_processed.csv",
+      "usable_cadences": 18278,
+      "predicted_events": 8,
+      "fully_covered_events": 8,
+      "partially_covered_events": 0,
+      "unobserved_events": 0,
+      "measurable_events": 8,
+      "median_event_depth_percent": 0.6396310708929874,
+      "event_depth_robust_scatter_percentage_points": 0.024901383128620842
+    },
+    {
+      "sector": "TIC_25155310_SPOC_sector_2_2_processed.csv",
+      "usable_cadences": 18300,
+      "predicted_events": 8,
+      "fully_covered_events": 8,
+      "partially_covered_events": 0,
+      "unobserved_events": 0,
+      "measurable_events": 8,
+      "median_event_depth_percent": 0.666314019983965,
+      "event_depth_robust_scatter_percentage_points": 0.032966770644591734
+    },
+    {
+      "sector": "TIC_25155310_SPOC_sector_3_3_processed.csv",
+      "usable_cadences": 12783,
+      "predicted_events": 6,
+      "fully_covered_events": 5,
+      "partially_covered_events": 1,
+      "unobserved_events": 0,
+      "measurable_events": 6,
+      "median_event_depth_percent": 0.66218075034426,
+      "event_depth_robust_scatter_percentage_points": 0.03315841064334768
+    },
+    {
+      "sector": "TIC_25155310_SPOC_sector_4_4_processed.csv",
+      "usable_cadences": 14713,
+      "predicted_events": 8,
+      "fully_covered_events": 6,
+      "partially_covered_events": 0,
+      "unobserved_events": 2,
+      "measurable_events": 6,
+      "median_event_depth_percent": 0.6610284643832327,
+      "event_depth_robust_scatter_percentage_points": 0.014457186893964219
+    },
+    {
+      "sector": "TIC_25155310_SPOC_sector_5_5_processed.csv",
+      "usable_cadences": 16880,
+      "predicted_events": 8,
+      "fully_covered_events": 8,
+      "partially_covered_events": 0,
+      "unobserved_events": 0,
+      "measurable_events": 8,
+      "median_event_depth_percent": 0.6449868735556875,
+      "event_depth_robust_scatter_percentage_points": 0.015013482062831205
+    }
+  ],
+  "limitations": [
+    "Candidate parameters were selected by the blind search; these diagnostics are not independent of candidate selection.",
+    "Events without observations are unobserved, not non-detections.",
+    "Partial event coverage can bias measured event depths.",
+    "Depth uncertainty summaries use descriptive robust scatter and do not fully model correlated noise.",
+    "Odd-even and secondary-phase checks are exploratory diagnostics.",
+    "No formal false-alarm probability is calculated.",
+    "This script does not independently confirm a planet or rule out an eclipsing binary."
+  ]
+}
