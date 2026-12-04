@@ -1,0 +1,35 @@
+{
+    "search_type": "Blind periodic transit-like signal search",
+    "method": "Astropy BoxLeastSquares",
+    "input_directory": "C:\\Users\\josep\\Desktop\\the_unseen_starter\\data\\processed\\tess",
+    "input_files": [
+        "TIC_25155310_SPOC_sector_1_1_processed.csv",
+        "TIC_25155310_SPOC_sector_2_2_processed.csv",
+        "TIC_25155310_SPOC_sector_3_3_processed.csv",
+        "TIC_25155310_SPOC_sector_4_4_processed.csv",
+        "TIC_25155310_SPOC_sector_5_5_processed.csv"
+    ],
+    "usable_cadences": 80954,
+    "time_baseline_days": 138.32654758981266,
+    "minimum_period_days": 0.5,
+    "maximum_period_days": 13.0,
+    "duration_grid_hours": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0
+    ],
+    "frequency_factor": 1.0,
+    "period_grid_size": 883119,
+    "candidate_count": 10,
+    "important_limitations": [
+        "This is an exploratory transit-like signal search, not planet confirmation.",
+        "The search uses one combined light curve from the available TESS sectors.",
+        "The BLS periodogram can contain aliases, harmonics, and instrumental signals.",
+        "The candidate list requires independent vetting and catalogue comparison.",
+        "The period range and duration grid limit which signals can be found.",
+        "The current search does not establish detection completeness or false-alarm rates."
+    ],
+    "candidate_results_csv": "C:\\Users\\josep\\Desktop\\the_unseen_starter\\data\\processed\\tess_signal_search\\tess_blind_search_candidates.csv"
+}
