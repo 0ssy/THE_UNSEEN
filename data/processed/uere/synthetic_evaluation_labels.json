@@ -1,0 +1,6 @@
+{
+    "SYN-001": "signal_present",
+    "SYN-002": "signal_present_but_observations_inadequate",
+    "SYN-003": "no_signal_in_controlled_fixture",
+    "SYN-004": "not_observed"
+}

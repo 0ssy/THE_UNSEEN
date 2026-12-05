@@ -1,0 +1,262 @@
+{
+    "investigation_id": "TESS-TIC25155310-CANDIDATE01",
+    "target_id": "TIC 25155310",
+    "signal_status": "signal_detected",
+    "observation_quality": "partially_assessed",
+    "absence_conclusion": "not_applicable_signal_candidate_present",
+    "confidence": "candidate_reported_upstream",
+    "limiting_factors": [
+        "overall_observation_completeness_unknown",
+        "instrument_or_signal_sensitivity_unknown"
+    ],
+    "evidence_items": [
+        {
+            "item": "usable_observations",
+            "value": 80954,
+            "type": "measured"
+        },
+        {
+            "item": "total_observations",
+            "value": null,
+            "type": "unknown"
+        },
+        {
+            "item": "observed_fraction",
+            "value": null,
+            "type": "unknown"
+        },
+        {
+            "item": "relative_sensitivity",
+            "value": null,
+            "type": "unknown"
+        },
+        {
+            "item": "noise_level",
+            "value": 0.0013503234861694808,
+            "type": "measured"
+        },
+        {
+            "item": "event_coverage",
+            "value": 0.9210526315789473,
+            "type": "measured"
+        },
+        {
+            "item": "measurement_note",
+            "value": "event_coverage is the fully covered predicted-event fraction (35/38) and is not overall cadence completeness.",
+            "type": "note"
+        },
+        {
+            "item": "measurement_note",
+            "value": "out_of_transit robust scatter is 0.00135032 in relative-flux units.",
+            "type": "note"
+        },
+        {
+            "item": "measurement_note",
+            "value": "Relative sensitivity and overall observed-cadence fraction were not supplied by the master summary.",
+            "type": "note"
+        },
+        {
+            "item": "measurement_note",
+            "value": "The event CSV contains 38 rows, of which 36 are measurable.",
+            "type": "note"
+        },
+        {
+            "item": "candidate_present",
+            "value": true,
+            "type": "upstream_pipeline_result",
+            "method": "TESS blind BLS search and master candidate diagnostics",
+            "statistic_name": null,
+            "statistic_value": null
+        },
+        {
+            "item": "signal_note",
+            "value": "Candidate parameters originated from the blind search.",
+            "type": "note"
+        },
+        {
+            "item": "signal_note",
+            "value": "Master diagnostics are not independent of candidate selection.",
+            "type": "note"
+        },
+        {
+            "item": "signal_note",
+            "value": "No formal false-alarm probability was calculated.",
+            "type": "note"
+        },
+        {
+            "item": "signal_note",
+            "value": "No independent planet confirmation is claimed.",
+            "type": "note"
+        }
+    ],
+    "alternative_explanations": [
+        {
+            "hypothesis": "eclipsing_binary",
+            "status": "not_ruled_out",
+            "reason": "An eclipsing stellar system can produce periodic dimming that resembles a planetary transit.",
+            "proposed_tests": [
+                "Compare odd and even transit depths with an appropriate uncertainty model.",
+                "Inspect secondary eclipse and phase-curve evidence.",
+                "Obtain or examine radial-velocity measurements for stellar-mass companions."
+            ]
+        },
+        {
+            "hypothesis": "stellar_variability",
+            "status": "not_ruled_out",
+            "reason": "Intrinsic stellar variability may contribute to periodic or transit-like brightness changes.",
+            "proposed_tests": [
+                "Analyse out-of-transit light curves for periodic stellar variability.",
+                "Compare candidate stability under alternative detrending methods.",
+                "Examine available stellar activity indicators."
+            ]
+        },
+        {
+            "hypothesis": "instrumental_systematics",
+            "status": "not_ruled_out",
+            "reason": "Instrumental effects and data-processing systematics may produce or distort apparent signals.",
+            "proposed_tests": [
+                "Inspect TESS quality flags and data-quality intervals around candidate events.",
+                "Compare the signal across individual sectors and processing products.",
+                "Repeat the search using independently justified detrending and extraction choices."
+            ]
+        },
+        {
+            "hypothesis": "background_source_or_blending",
+            "status": "not_ruled_out",
+            "reason": "A nearby or blended source may contribute to the measured brightness variation.",
+            "proposed_tests": [
+                "Inspect target pixel files and difference-image centroids.",
+                "Check nearby catalogue sources and their angular separation.",
+                "Use higher-resolution imaging where source contamination remains plausible."
+            ]
+        }
+    ],
+    "recommended_next_observation": {
+        "priority": "independent_candidate_validation",
+        "reason": "The upstream pipeline reports a candidate. Investigate competing explanations using the specific tests in the validation plan.",
+        "validation_plan": [
+            {
+                "hypothesis": "eclipsing_binary",
+                "hypothesis_status": "not_ruled_out",
+                "tests": [
+                    {
+                        "test_id": "ECLIPSING_BINARY_TEST_01",
+                        "description": "Compare odd and even transit depths with an appropriate uncertainty model.",
+                        "status": "proposed_not_yet_assessed"
+                    },
+                    {
+                        "test_id": "ECLIPSING_BINARY_TEST_02",
+                        "description": "Inspect secondary eclipse and phase-curve evidence.",
+                        "status": "proposed_not_yet_assessed"
+                    },
+                    {
+                        "test_id": "ECLIPSING_BINARY_TEST_03",
+                        "description": "Obtain or examine radial-velocity measurements for stellar-mass companions.",
+                        "status": "proposed_not_yet_assessed"
+                    }
+                ]
+            },
+            {
+                "hypothesis": "stellar_variability",
+                "hypothesis_status": "not_ruled_out",
+                "tests": [
+                    {
+                        "test_id": "STELLAR_VARIABILITY_TEST_01",
+                        "description": "Analyse out-of-transit light curves for periodic stellar variability.",
+                        "status": "proposed_not_yet_assessed"
+                    },
+                    {
+                        "test_id": "STELLAR_VARIABILITY_TEST_02",
+                        "description": "Compare candidate stability under alternative detrending methods.",
+                        "status": "proposed_not_yet_assessed"
+                    },
+                    {
+                        "test_id": "STELLAR_VARIABILITY_TEST_03",
+                        "description": "Examine available stellar activity indicators.",
+                        "status": "proposed_not_yet_assessed"
+                    }
+                ]
+            },
+            {
+                "hypothesis": "instrumental_systematics",
+                "hypothesis_status": "not_ruled_out",
+                "tests": [
+                    {
+                        "test_id": "INSTRUMENTAL_SYSTEMATICS_TEST_01",
+                        "description": "Inspect TESS quality flags and data-quality intervals around candidate events.",
+                        "status": "proposed_not_yet_assessed"
+                    },
+                    {
+                        "test_id": "INSTRUMENTAL_SYSTEMATICS_TEST_02",
+                        "description": "Compare the signal across individual sectors and processing products.",
+                        "status": "proposed_not_yet_assessed"
+                    },
+                    {
+                        "test_id": "INSTRUMENTAL_SYSTEMATICS_TEST_03",
+                        "description": "Repeat the search using independently justified detrending and extraction choices.",
+                        "status": "proposed_not_yet_assessed"
+                    }
+                ]
+            },
+            {
+                "hypothesis": "background_source_or_blending",
+                "hypothesis_status": "not_ruled_out",
+                "tests": [
+                    {
+                        "test_id": "BACKGROUND_SOURCE_OR_BLENDING_TEST_01",
+                        "description": "Inspect target pixel files and difference-image centroids.",
+                        "status": "proposed_not_yet_assessed"
+                    },
+                    {
+                        "test_id": "BACKGROUND_SOURCE_OR_BLENDING_TEST_02",
+                        "description": "Check nearby catalogue sources and their angular separation.",
+                        "status": "proposed_not_yet_assessed"
+                    },
+                    {
+                        "test_id": "BACKGROUND_SOURCE_OR_BLENDING_TEST_03",
+                        "description": "Use higher-resolution imaging where source contamination remains plausible.",
+                        "status": "proposed_not_yet_assessed"
+                    }
+                ]
+            }
+        ]
+    },
+    "limitations": [
+        "A pipeline-reported candidate is not proof of an astronomical object.",
+        "Mission-specific detection significance has not been established by this baseline engine.",
+        "Unknown observation metrics must not be interpreted as successful quality checks.",
+        "The proposed validation tests have not necessarily been performed.",
+        "The candidate has not been marked as independently validated.",
+        "Assessment is conditional on the supplied search scope and provenance."
+    ],
+    "search_scope": "Blind periodic transit-like signal search, 0.5 to 13 days, using the five available TESS sectors.",
+    "provenance": {
+        "mission": "TESS",
+        "instrument": "TESS SPOC",
+        "source_summary": "C:\\Users\\josep\\Desktop\\the_unseen_starter\\data\\processed\\tess_master_validation\\master_validation_summary.json",
+        "source_event_measurements": "C:\\Users\\josep\\Desktop\\the_unseen_starter\\data\\processed\\tess_master_validation\\master_transit_event_measurements.csv",
+        "target_id": "TIC 25155310",
+        "sector_count": 5,
+        "time_baseline_days": 138.32654758981266,
+        "measurable_event_depths": 36,
+        "median_event_depth_percent": 0.6506696976709199,
+        "robust_event_depth_scatter_percentage_points": 0.02297576298504193,
+        "odd_even_depth_difference_percentage_points": 0.004075251134002533,
+        "secondary_depth_percent": 0.00045569174476067786,
+        "source_limitations": [
+            "Candidate parameters were selected by the blind search; these diagnostics are not independent of candidate selection.",
+            "Events without observations are unobserved, not non-detections.",
+            "Partial event coverage can bias measured event depths.",
+            "Depth uncertainty summaries use descriptive robust scatter and do not fully model correlated noise.",
+            "Odd-even and secondary-phase checks are exploratory diagnostics.",
+            "No formal false-alarm probability is calculated.",
+            "This script does not independently confirm a planet or rule out an eclipsing binary."
+        ],
+        "csv_integrity_check": {
+            "event_csv_rows": 38,
+            "measurable_event_rows": 36,
+            "count_matches_master_summary": true
+        }
+    },
+    "method_version": "uere-baseline-0.1.0"
+}

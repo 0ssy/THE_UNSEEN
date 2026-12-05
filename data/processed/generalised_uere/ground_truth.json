@@ -1,0 +1,8 @@
+{
+  "labels": {
+    "SYN-GEN-001": "signal_detected",
+    "SYN-GEN-002": "missed_due_to_observation",
+    "SYN-GEN-003": "inconclusive",
+    "SYN-GEN-004": "not_observed"
+  }
+}

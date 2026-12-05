@@ -1,0 +1,274 @@
+[
+    {
+        "investigation_id": "SYN-001",
+        "target_id": "SYNTHETIC-A",
+        "signal_status": "signal_detected",
+        "observation_quality": "adequate_under_configured_thresholds",
+        "absence_conclusion": "not_applicable_signal_candidate_present",
+        "confidence": "candidate_reported_by_synthetic_detector",
+        "limiting_factors": [],
+        "evidence_items": [
+            {
+                "item": "usable_observations",
+                "value": 900,
+                "type": "measured"
+            },
+            {
+                "item": "total_observations",
+                "value": 1000,
+                "type": "measured"
+            },
+            {
+                "item": "observed_fraction",
+                "value": 0.92,
+                "type": "measured"
+            },
+            {
+                "item": "relative_sensitivity",
+                "value": 0.9,
+                "type": "measured"
+            },
+            {
+                "item": "noise_level",
+                "value": 0.08,
+                "type": "measured"
+            },
+            {
+                "item": "event_coverage",
+                "value": 0.88,
+                "type": "measured"
+            },
+            {
+                "item": "candidate_present",
+                "value": true,
+                "type": "upstream_pipeline_result",
+                "method": "fixture_detector",
+                "statistic_name": null,
+                "statistic_value": null
+            }
+        ],
+        "alternative_explanations": [],
+        "recommended_next_observation": {
+            "priority": "independent_candidate_validation",
+            "reason": "Check the candidate using an independent detector or independently generated test case."
+        },
+        "limitations": [
+            "The candidate has not been marked as independently validated.",
+            "Assessment is conditional on the supplied search scope and provenance."
+        ],
+        "search_scope": "Synthetic periodic signal search, 0.5 to 10 days.",
+        "provenance": {
+            "mission": "SYNTHETIC",
+            "instrument": "CONTROLLED_FIXTURE",
+            "dataset": "uere_controlled_cases"
+        },
+        "method_version": "uere-baseline-0.1.0"
+    },
+    {
+        "investigation_id": "SYN-002",
+        "target_id": "SYNTHETIC-B",
+        "signal_status": "missed_due_to_observation",
+        "observation_quality": "inadequate",
+        "absence_conclusion": "not_supported",
+        "confidence": "insufficient_evidence",
+        "limiting_factors": [
+            "incomplete_observation_coverage",
+            "insufficient_sensitivity",
+            "high_observation_noise",
+            "insufficient_event_coverage"
+        ],
+        "evidence_items": [
+            {
+                "item": "usable_observations",
+                "value": 250,
+                "type": "measured"
+            },
+            {
+                "item": "total_observations",
+                "value": 1000,
+                "type": "measured"
+            },
+            {
+                "item": "observed_fraction",
+                "value": 0.25,
+                "type": "measured"
+            },
+            {
+                "item": "relative_sensitivity",
+                "value": 0.3,
+                "type": "measured"
+            },
+            {
+                "item": "noise_level",
+                "value": 0.48,
+                "type": "measured"
+            },
+            {
+                "item": "event_coverage",
+                "value": 0.2,
+                "type": "measured"
+            },
+            {
+                "item": "candidate_present",
+                "value": false,
+                "type": "upstream_pipeline_result",
+                "method": "fixture_detector",
+                "statistic_name": null,
+                "statistic_value": null
+            }
+        ],
+        "alternative_explanations": [],
+        "recommended_next_observation": {
+            "priority": "improve_observation_conditions",
+            "reason": "One or more configured synthetic observation quality criteria are not satisfied."
+        },
+        "limitations": [
+            "The candidate has not been marked as independently validated.",
+            "Assessment is conditional on the supplied search scope and provenance."
+        ],
+        "search_scope": "Synthetic periodic signal search, 0.5 to 10 days.",
+        "provenance": {
+            "mission": "SYNTHETIC",
+            "instrument": "CONTROLLED_FIXTURE",
+            "dataset": "uere_controlled_cases"
+        },
+        "method_version": "uere-baseline-0.1.0"
+    },
+    {
+        "investigation_id": "SYN-003",
+        "target_id": "SYNTHETIC-C",
+        "signal_status": "inconclusive",
+        "observation_quality": "adequate_under_configured_thresholds",
+        "absence_conclusion": "not_established",
+        "confidence": "limited_evidence",
+        "limiting_factors": [],
+        "evidence_items": [
+            {
+                "item": "usable_observations",
+                "value": 950,
+                "type": "measured"
+            },
+            {
+                "item": "total_observations",
+                "value": 1000,
+                "type": "measured"
+            },
+            {
+                "item": "observed_fraction",
+                "value": 0.95,
+                "type": "measured"
+            },
+            {
+                "item": "relative_sensitivity",
+                "value": 0.95,
+                "type": "measured"
+            },
+            {
+                "item": "noise_level",
+                "value": 0.06,
+                "type": "measured"
+            },
+            {
+                "item": "event_coverage",
+                "value": 0.9,
+                "type": "measured"
+            },
+            {
+                "item": "candidate_present",
+                "value": false,
+                "type": "upstream_pipeline_result",
+                "method": "fixture_detector",
+                "statistic_name": null,
+                "statistic_value": null
+            }
+        ],
+        "alternative_explanations": [],
+        "recommended_next_observation": {
+            "priority": "independent_review_or_additional_evidence",
+            "reason": "The observations satisfy configured synthetic quality criteria, but physical absence has not been independently established."
+        },
+        "limitations": [
+            "The candidate has not been marked as independently validated.",
+            "Assessment is conditional on the supplied search scope and provenance."
+        ],
+        "search_scope": "Synthetic periodic signal search, 0.5 to 10 days.",
+        "provenance": {
+            "mission": "SYNTHETIC",
+            "instrument": "CONTROLLED_FIXTURE",
+            "dataset": "uere_controlled_cases"
+        },
+        "method_version": "uere-baseline-0.1.0"
+    },
+    {
+        "investigation_id": "SYN-004",
+        "target_id": "SYNTHETIC-D",
+        "signal_status": "not_observed",
+        "observation_quality": "unusable",
+        "absence_conclusion": "not_supported",
+        "confidence": "insufficient_evidence",
+        "limiting_factors": [
+            "no_usable_observations"
+        ],
+        "evidence_items": [
+            {
+                "item": "usable_observations",
+                "value": 0,
+                "type": "measured"
+            },
+            {
+                "item": "total_observations",
+                "value": 1000,
+                "type": "measured"
+            },
+            {
+                "item": "observed_fraction",
+                "value": null,
+                "type": "unknown"
+            },
+            {
+                "item": "relative_sensitivity",
+                "value": null,
+                "type": "unknown"
+            },
+            {
+                "item": "noise_level",
+                "value": null,
+                "type": "unknown"
+            },
+            {
+                "item": "event_coverage",
+                "value": null,
+                "type": "unknown"
+            },
+            {
+                "item": "measurement_note",
+                "value": "All observations were rejected by the quality filter.",
+                "type": "note"
+            },
+            {
+                "item": "candidate_present",
+                "value": null,
+                "type": "unknown",
+                "method": null,
+                "statistic_name": null,
+                "statistic_value": null
+            }
+        ],
+        "alternative_explanations": [],
+        "recommended_next_observation": {
+            "priority": "obtain_usable_observations",
+            "reason": "No usable observations are available. Obtain or recover usable data before assessing presence or absence."
+        },
+        "limitations": [
+            "The candidate has not been marked as independently validated.",
+            "Assessment is conditional on the supplied search scope and provenance."
+        ],
+        "search_scope": "Synthetic periodic signal search, 0.5 to 10 days.",
+        "provenance": {
+            "mission": "SYNTHETIC",
+            "instrument": "CONTROLLED_FIXTURE",
+            "dataset": "uere_controlled_cases"
+        },
+        "method_version": "uere-baseline-0.1.0"
+    }
+]

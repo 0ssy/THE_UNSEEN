@@ -1,0 +1,382 @@
+{
+  "system": "THE UNSEEN",
+  "component": "Generalised Evidence Reasoning Engine",
+  "method_version": "1.0",
+  "registered_missions": [
+    "GAIA",
+    "KEPLER",
+    "SYNTHETIC",
+    "TESS"
+  ],
+  "investigations_assessed": 4,
+  "mission_assessments": [
+    {
+      "investigation_id": "SYN-GEN-001",
+      "target_id": "CONTROL-001",
+      "comparison_group_id": "GROUP-001",
+      "mission": "SYNTHETIC",
+      "instrument": "SIMULATED-INSTRUMENT-A",
+      "assessment": {
+        "investigation_id": "SYN-GEN-001",
+        "target_id": "CONTROL-001",
+        "signal_status": "signal_detected",
+        "observation_quality": "adequate_under_configured_thresholds",
+        "absence_conclusion": "not_applicable_signal_candidate_present",
+        "confidence": "candidate_reported_by_synthetic_detector",
+        "limiting_factors": [],
+        "evidence_items": [
+          {
+            "item": "usable_observations",
+            "value": 950,
+            "type": "measured"
+          },
+          {
+            "item": "total_observations",
+            "value": 1000,
+            "type": "measured"
+          },
+          {
+            "item": "observed_fraction",
+            "value": 0.95,
+            "type": "measured"
+          },
+          {
+            "item": "relative_sensitivity",
+            "value": 1.0,
+            "type": "measured"
+          },
+          {
+            "item": "noise_level",
+            "value": 0.1,
+            "type": "measured"
+          },
+          {
+            "item": "event_coverage",
+            "value": 0.9,
+            "type": "measured"
+          },
+          {
+            "item": "candidate_present",
+            "value": true,
+            "type": "upstream_pipeline_result",
+            "method": "Controlled detector",
+            "statistic_name": null,
+            "statistic_value": null
+          }
+        ],
+        "alternative_explanations": [],
+        "recommended_next_observation": {
+          "priority": "independent_candidate_validation",
+          "reason": "Check the candidate using an independent detector or independently generated test case."
+        },
+        "limitations": [
+          "The candidate has not been marked as independently validated.",
+          "Assessment is conditional on the supplied search scope and provenance."
+        ],
+        "search_scope": "Controlled signal detection",
+        "provenance": {
+          "mission": "SYNTHETIC",
+          "instrument": "SIMULATED-INSTRUMENT-A",
+          "dataset": "Controlled synthetic test"
+        },
+        "method_version": "1.0"
+      }
+    },
+    {
+      "investigation_id": "SYN-GEN-002",
+      "target_id": "CONTROL-002",
+      "comparison_group_id": "GROUP-002",
+      "mission": "SYNTHETIC",
+      "instrument": "SIMULATED-INSTRUMENT-B",
+      "assessment": {
+        "investigation_id": "SYN-GEN-002",
+        "target_id": "CONTROL-002",
+        "signal_status": "missed_due_to_observation",
+        "observation_quality": "inadequate",
+        "absence_conclusion": "not_supported",
+        "confidence": "insufficient_evidence",
+        "limiting_factors": [
+          "incomplete_observation_coverage",
+          "insufficient_sensitivity",
+          "high_observation_noise",
+          "insufficient_event_coverage"
+        ],
+        "evidence_items": [
+          {
+            "item": "usable_observations",
+            "value": 300,
+            "type": "measured"
+          },
+          {
+            "item": "total_observations",
+            "value": 1000,
+            "type": "measured"
+          },
+          {
+            "item": "observed_fraction",
+            "value": 0.3,
+            "type": "measured"
+          },
+          {
+            "item": "relative_sensitivity",
+            "value": 0.3,
+            "type": "measured"
+          },
+          {
+            "item": "noise_level",
+            "value": 0.5,
+            "type": "measured"
+          },
+          {
+            "item": "event_coverage",
+            "value": 0.2,
+            "type": "measured"
+          },
+          {
+            "item": "candidate_present",
+            "value": false,
+            "type": "upstream_pipeline_result",
+            "method": null,
+            "statistic_name": null,
+            "statistic_value": null
+          }
+        ],
+        "alternative_explanations": [],
+        "recommended_next_observation": {
+          "priority": "improve_observation_conditions",
+          "reason": "One or more configured synthetic observation quality criteria are not satisfied."
+        },
+        "limitations": [
+          "The candidate has not been marked as independently validated.",
+          "Assessment is conditional on the supplied search scope and provenance."
+        ],
+        "search_scope": "Controlled incomplete observation",
+        "provenance": {
+          "mission": "SYNTHETIC",
+          "instrument": "SIMULATED-INSTRUMENT-B",
+          "dataset": "Controlled synthetic test"
+        },
+        "method_version": "1.0"
+      }
+    },
+    {
+      "investigation_id": "SYN-GEN-003",
+      "target_id": "CONTROL-003",
+      "comparison_group_id": "GROUP-003",
+      "mission": "SYNTHETIC",
+      "instrument": "SIMULATED-INSTRUMENT-C",
+      "assessment": {
+        "investigation_id": "SYN-GEN-003",
+        "target_id": "CONTROL-003",
+        "signal_status": "inconclusive",
+        "observation_quality": "adequate_under_configured_thresholds",
+        "absence_conclusion": "not_established",
+        "confidence": "limited_evidence",
+        "limiting_factors": [],
+        "evidence_items": [
+          {
+            "item": "usable_observations",
+            "value": 950,
+            "type": "measured"
+          },
+          {
+            "item": "total_observations",
+            "value": 1000,
+            "type": "measured"
+          },
+          {
+            "item": "observed_fraction",
+            "value": 0.95,
+            "type": "measured"
+          },
+          {
+            "item": "relative_sensitivity",
+            "value": 1.0,
+            "type": "measured"
+          },
+          {
+            "item": "noise_level",
+            "value": 0.1,
+            "type": "measured"
+          },
+          {
+            "item": "event_coverage",
+            "value": 0.9,
+            "type": "measured"
+          },
+          {
+            "item": "candidate_present",
+            "value": false,
+            "type": "upstream_pipeline_result",
+            "method": null,
+            "statistic_name": null,
+            "statistic_value": null
+          }
+        ],
+        "alternative_explanations": [],
+        "recommended_next_observation": {
+          "priority": "independent_review_or_additional_evidence",
+          "reason": "The observations satisfy configured synthetic quality criteria, but physical absence has not been independently established."
+        },
+        "limitations": [
+          "The candidate has not been marked as independently validated.",
+          "Assessment is conditional on the supplied search scope and provenance."
+        ],
+        "search_scope": "Controlled inconclusive observation",
+        "provenance": {
+          "mission": "SYNTHETIC",
+          "instrument": "SIMULATED-INSTRUMENT-C",
+          "dataset": "Controlled synthetic test"
+        },
+        "method_version": "1.0"
+      }
+    },
+    {
+      "investigation_id": "SYN-GEN-004",
+      "target_id": "CONTROL-004",
+      "comparison_group_id": "GROUP-004",
+      "mission": "SYNTHETIC",
+      "instrument": "SIMULATED-INSTRUMENT-D",
+      "assessment": {
+        "investigation_id": "SYN-GEN-004",
+        "target_id": "CONTROL-004",
+        "signal_status": "not_observed",
+        "observation_quality": "unusable",
+        "absence_conclusion": "not_supported",
+        "confidence": "insufficient_evidence",
+        "limiting_factors": [
+          "no_usable_observations"
+        ],
+        "evidence_items": [
+          {
+            "item": "usable_observations",
+            "value": 0,
+            "type": "measured"
+          },
+          {
+            "item": "total_observations",
+            "value": 1000,
+            "type": "measured"
+          },
+          {
+            "item": "observed_fraction",
+            "value": 0.0,
+            "type": "measured"
+          },
+          {
+            "item": "relative_sensitivity",
+            "value": null,
+            "type": "unknown"
+          },
+          {
+            "item": "noise_level",
+            "value": null,
+            "type": "unknown"
+          },
+          {
+            "item": "event_coverage",
+            "value": 0.0,
+            "type": "measured"
+          }
+        ],
+        "alternative_explanations": [],
+        "recommended_next_observation": {
+          "priority": "obtain_usable_observations",
+          "reason": "No usable observations are available. Obtain or recover usable data before assessing presence or absence."
+        },
+        "limitations": [
+          "Assessment is conditional on the supplied search scope and provenance."
+        ],
+        "search_scope": "No usable observation",
+        "provenance": {
+          "mission": "SYNTHETIC",
+          "instrument": "SIMULATED-INSTRUMENT-D",
+          "dataset": "Controlled synthetic test"
+        },
+        "method_version": "1.0"
+      }
+    }
+  ],
+  "cross_mission_comparisons": [],
+  "benchmark_evaluation": {
+    "evaluation_count": 4,
+    "accuracy": 1.0,
+    "macro_f1": 0.8,
+    "per_class_metrics": {
+      "absence_supported_within_scope": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0
+      },
+      "missed_due_to_observation": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1
+      },
+      "inconclusive": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1
+      },
+      "not_observed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1
+      },
+      "signal_detected": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1
+      }
+    },
+    "confusion_matrix": {
+      "absence_supported_within_scope": {
+        "absence_supported_within_scope": 0,
+        "missed_due_to_observation": 0,
+        "inconclusive": 0,
+        "not_observed": 0,
+        "signal_detected": 0
+      },
+      "missed_due_to_observation": {
+        "absence_supported_within_scope": 0,
+        "missed_due_to_observation": 1,
+        "inconclusive": 0,
+        "not_observed": 0,
+        "signal_detected": 0
+      },
+      "inconclusive": {
+        "absence_supported_within_scope": 0,
+        "missed_due_to_observation": 0,
+        "inconclusive": 1,
+        "not_observed": 0,
+        "signal_detected": 0
+      },
+      "not_observed": {
+        "absence_supported_within_scope": 0,
+        "missed_due_to_observation": 0,
+        "inconclusive": 0,
+        "not_observed": 1,
+        "signal_detected": 0
+      },
+      "signal_detected": {
+        "absence_supported_within_scope": 0,
+        "missed_due_to_observation": 0,
+        "inconclusive": 0,
+        "not_observed": 0,
+        "signal_detected": 1
+      }
+    },
+    "excluded": [],
+    "ground_truth_source": "separate_external_label_file",
+    "interpretation": "Metrics describe agreement with the supplied independent labels. They do not establish scientific validity unless the labels and evaluation design are independently justified."
+  },
+  "ground_truth_separation": {
+    "enabled": true,
+    "ground_truth_used_during_assessment": false
+  }
+}

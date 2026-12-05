@@ -1,0 +1,112 @@
+{
+  "observations": [
+    {
+      "investigation_id": "SYN-GEN-001",
+      "target_id": "CONTROL-001",
+      "comparison_group_id": "GROUP-001",
+      "mission": "SYNTHETIC",
+      "instrument": "SIMULATED-INSTRUMENT-A",
+      "search_scope": "Controlled signal detection",
+      "observation": {
+        "observed_fraction": 0.95,
+        "relative_sensitivity": 1.0,
+        "noise_level": 0.10,
+        "event_coverage": 0.90,
+        "largest_gap_days": 0.1,
+        "cadence_days": 0.01,
+        "usable_observations": 950,
+        "total_observations": 1000,
+        "measurement_notes": []
+      },
+      "signal": {
+        "candidate_present": true,
+        "period_days": 3.0,
+        "depth_fraction": 0.005,
+        "duration_hours": 2.0,
+        "detection_method": "Controlled detector",
+        "detection_statistic": null,
+        "detection_statistic_name": null,
+        "independent_validation": false,
+        "notes": []
+      },
+      "provenance": {
+        "dataset": "Controlled synthetic test"
+      }
+    },
+    {
+      "investigation_id": "SYN-GEN-002",
+      "target_id": "CONTROL-002",
+      "comparison_group_id": "GROUP-002",
+      "mission": "SYNTHETIC",
+      "instrument": "SIMULATED-INSTRUMENT-B",
+      "search_scope": "Controlled incomplete observation",
+      "observation": {
+        "observed_fraction": 0.30,
+        "relative_sensitivity": 0.30,
+        "noise_level": 0.50,
+        "event_coverage": 0.20,
+        "largest_gap_days": 2.0,
+        "cadence_days": 0.01,
+        "usable_observations": 300,
+        "total_observations": 1000,
+        "measurement_notes": []
+      },
+      "signal": {
+        "candidate_present": false,
+        "notes": []
+      },
+      "provenance": {
+        "dataset": "Controlled synthetic test"
+      }
+    },
+    {
+      "investigation_id": "SYN-GEN-003",
+      "target_id": "CONTROL-003",
+      "comparison_group_id": "GROUP-003",
+      "mission": "SYNTHETIC",
+      "instrument": "SIMULATED-INSTRUMENT-C",
+      "search_scope": "Controlled inconclusive observation",
+      "observation": {
+        "observed_fraction": 0.95,
+        "relative_sensitivity": 1.0,
+        "noise_level": 0.10,
+        "event_coverage": 0.90,
+        "largest_gap_days": 0.1,
+        "cadence_days": 0.01,
+        "usable_observations": 950,
+        "total_observations": 1000,
+        "measurement_notes": []
+      },
+      "signal": {
+        "candidate_present": false,
+        "notes": []
+      },
+      "provenance": {
+        "dataset": "Controlled synthetic test"
+      }
+    },
+    {
+      "investigation_id": "SYN-GEN-004",
+      "target_id": "CONTROL-004",
+      "comparison_group_id": "GROUP-004",
+      "mission": "SYNTHETIC",
+      "instrument": "SIMULATED-INSTRUMENT-D",
+      "search_scope": "No usable observation",
+      "observation": {
+        "observed_fraction": 0.0,
+        "relative_sensitivity": null,
+        "noise_level": null,
+        "event_coverage": 0.0,
+        "largest_gap_days": null,
+        "cadence_days": null,
+        "usable_observations": 0,
+        "total_observations": 1000,
+        "measurement_notes": []
+      },
+      "signal": null,
+      "provenance": {
+        "dataset": "Controlled synthetic test"
+      }
+    }
+  ]
+}
