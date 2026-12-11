@@ -1,0 +1,85 @@
+{
+  "dataset": "THE UNSEEN Independent Benchmark",
+  "dataset_version": "IB1.0",
+  "environment": {
+    "numpy_version": "2.5.4",
+    "python_version": "3.12.3"
+  },
+  "family_partition_is_disjoint": true,
+  "files_sha256": {
+    "labels.json": "2d3412da29e2367765a3591c90a884addea205504375025f9b3ec49b54ec268d",
+    "observations.json": "823f77b8a86c8fcc9b185c723cb9092fef3815ca01b346b25f96ddd568beaf8f",
+    "partitions.json": "0a5052bfad80a64db8e8183d95836d2be95e961abc2ff8e89b80e7948d384ae6"
+  },
+  "generator": "unseen.generate_independent_benchmark",
+  "generator_version": "1.0.0",
+  "hidden_labels_file": "labels.json",
+  "independent_quality_rule": {
+    "event_coverage_min": 0.5,
+    "noise_level_max": 0.3,
+    "note": "IB1 outcome-label oracle; separately implemented and intentionally distinct from the V3 generator thresholds.",
+    "observed_fraction_min": 0.6,
+    "relative_sensitivity_min": 0.5,
+    "usable_observations_min": 1
+  },
+  "label_counts_by_partition": {
+    "test": {
+      "absence_supported_within_scope": 71,
+      "inconclusive": 188,
+      "missed_due_to_observation": 67,
+      "not_observed": 19,
+      "signal_detected": 155
+    },
+    "train": {
+      "absence_supported_within_scope": 170,
+      "inconclusive": 261,
+      "missed_due_to_observation": 68,
+      "not_observed": 40,
+      "signal_detected": 211
+    },
+    "validation": {
+      "absence_supported_within_scope": 108,
+      "inconclusive": 169,
+      "missed_due_to_observation": 55,
+      "not_observed": 25,
+      "signal_detected": 143
+    }
+  },
+  "leakage_controls": {
+    "expected_label_in_public_evidence": false,
+    "ground_truth_loaded_only_after_assessment": true,
+    "partition_by_scenario_family": true,
+    "physical_truth_in_public_evidence": false,
+    "public_evidence_records_shuffled": true,
+    "scenario_family_in_public_evidence": false
+  },
+  "measurement_model": {
+    "description": "Simplified periodic-event statistic with varied observing windows, cadence, sensitivity, normalized noise, and a small false-alarm component.",
+    "limitations": [
+      "Not a physical simulator of TESS, Kepler, Gaia, or any other mission.",
+      "Noise is not a validated model of correlated astronomical or instrument noise.",
+      "Signal morphology is summarized by a scalar statistic rather than raw photometry.",
+      "Labels are generated simulator truth and are not a substitute for expert-annotated astronomical data."
+    ]
+  },
+  "partition_index_file": "partitions.json",
+  "per_family": 250,
+  "public_evidence_file": "observations.json",
+  "random_seed": 20261205,
+  "record_count": 1750,
+  "scenario_families_by_partition": {
+    "test": [
+      "instrument_state_shift",
+      "multi_window_alias"
+    ],
+    "train": [
+      "dense_transit_windows",
+      "scattered_visit_sequence",
+      "low_snr_long_period"
+    ],
+    "validation": [
+      "seasonal_observing_blocks",
+      "irregular_cadence_noise"
+    ]
+  }
+}

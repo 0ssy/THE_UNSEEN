@@ -1,0 +1,443 @@
+{
+  "baselines": {
+    "majority_class": {
+      "accuracy": 0.376,
+      "balanced_accuracy": 0.2,
+      "confusion_matrix": {
+        "absence_supported_within_scope": {
+          "absence_supported_within_scope": 0,
+          "inconclusive": 71,
+          "missed_due_to_observation": 0,
+          "not_observed": 0,
+          "signal_detected": 0
+        },
+        "inconclusive": {
+          "absence_supported_within_scope": 0,
+          "inconclusive": 188,
+          "missed_due_to_observation": 0,
+          "not_observed": 0,
+          "signal_detected": 0
+        },
+        "missed_due_to_observation": {
+          "absence_supported_within_scope": 0,
+          "inconclusive": 67,
+          "missed_due_to_observation": 0,
+          "not_observed": 0,
+          "signal_detected": 0
+        },
+        "not_observed": {
+          "absence_supported_within_scope": 0,
+          "inconclusive": 19,
+          "missed_due_to_observation": 0,
+          "not_observed": 0,
+          "signal_detected": 0
+        },
+        "signal_detected": {
+          "absence_supported_within_scope": 0,
+          "inconclusive": 155,
+          "missed_due_to_observation": 0,
+          "not_observed": 0,
+          "signal_detected": 0
+        }
+      },
+      "evaluation_count": 500,
+      "inconclusive_as_abstention": {
+        "abstention_count": 500,
+        "abstention_rate": 1.0,
+        "coverage": 0.0,
+        "covered_count": 0,
+        "definition": "An inconclusive class prediction is counted as an abstention; coverage is the fraction assigned another outcome.",
+        "selective_accuracy": null
+      },
+      "macro_f1": 0.10930232558139534,
+      "per_class_metrics": {
+        "absence_supported_within_scope": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 71
+        },
+        "inconclusive": {
+          "f1": 0.5465116279069767,
+          "precision": 0.376,
+          "recall": 1.0,
+          "support": 188
+        },
+        "missed_due_to_observation": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 67
+        },
+        "not_observed": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 19
+        },
+        "signal_detected": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 155
+        }
+      }
+    },
+    "random_forest": {
+      "hyperparameters": {
+        "class_weight": "balanced_subsample",
+        "imputation": "median with missingness indicators",
+        "min_samples_leaf": 2,
+        "n_estimators": 400,
+        "random_state": 20261208
+      },
+      "metrics": {
+        "accuracy": 0.87,
+        "balanced_accuracy": 0.8465354527929725,
+        "confusion_matrix": {
+          "absence_supported_within_scope": {
+            "absence_supported_within_scope": 24,
+            "inconclusive": 47,
+            "missed_due_to_observation": 0,
+            "not_observed": 0,
+            "signal_detected": 0
+          },
+          "inconclusive": {
+            "absence_supported_within_scope": 3,
+            "inconclusive": 171,
+            "missed_due_to_observation": 14,
+            "not_observed": 0,
+            "signal_detected": 0
+          },
+          "missed_due_to_observation": {
+            "absence_supported_within_scope": 0,
+            "inconclusive": 1,
+            "missed_due_to_observation": 66,
+            "not_observed": 0,
+            "signal_detected": 0
+          },
+          "not_observed": {
+            "absence_supported_within_scope": 0,
+            "inconclusive": 0,
+            "missed_due_to_observation": 0,
+            "not_observed": 19,
+            "signal_detected": 0
+          },
+          "signal_detected": {
+            "absence_supported_within_scope": 0,
+            "inconclusive": 0,
+            "missed_due_to_observation": 0,
+            "not_observed": 0,
+            "signal_detected": 155
+          }
+        },
+        "evaluation_count": 500,
+        "inconclusive_as_abstention": {
+          "abstention_count": 219,
+          "abstention_rate": 0.43799999999999994,
+          "coverage": 0.562,
+          "covered_count": 281,
+          "definition": "An inconclusive class prediction is counted as an abstention; coverage is the fraction assigned another outcome.",
+          "selective_accuracy": 0.9395017793594306
+        },
+        "macro_f1": 0.8456099884671314,
+        "per_class_metrics": {
+          "absence_supported_within_scope": {
+            "f1": 0.4897959183673469,
+            "precision": 0.8888888888888888,
+            "recall": 0.3380281690140845,
+            "support": 71
+          },
+          "inconclusive": {
+            "f1": 0.8402948402948403,
+            "precision": 0.7808219178082192,
+            "recall": 0.9095744680851063,
+            "support": 188
+          },
+          "missed_due_to_observation": {
+            "f1": 0.8979591836734694,
+            "precision": 0.825,
+            "recall": 0.9850746268656716,
+            "support": 67
+          },
+          "not_observed": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 19
+          },
+          "signal_detected": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 155
+          }
+        },
+        "probability_metrics": {
+          "macro_roc_auc_ovr": 0.9875587208091927,
+          "multiclass_brier_score_sum_over_classes": 0.17926967995426768,
+          "multiclass_log_loss": 0.2778626999552585,
+          "selective_performance_by_top_confidence_threshold": [
+            {
+              "abstention_rate": 0.0020000000000000018,
+              "coverage": 0.998,
+              "retained_count": 499,
+              "selective_accuracy": 0.8697394789579158,
+              "selective_balanced_accuracy": 0.8464387409941331,
+              "threshold": 0.5
+            },
+            {
+              "abstention_rate": 0.03600000000000003,
+              "coverage": 0.964,
+              "retained_count": 482,
+              "selective_accuracy": 0.8796680497925311,
+              "selective_balanced_accuracy": 0.8492307692307692,
+              "threshold": 0.6
+            },
+            {
+              "abstention_rate": 0.08799999999999997,
+              "coverage": 0.912,
+              "retained_count": 456,
+              "selective_accuracy": 0.8925438596491229,
+              "selective_balanced_accuracy": 0.8517293233082708,
+              "threshold": 0.7
+            },
+            {
+              "abstention_rate": 0.22799999999999998,
+              "coverage": 0.772,
+              "retained_count": 386,
+              "selective_accuracy": 0.9637305699481865,
+              "selective_balanced_accuracy": 0.9044623655913979,
+              "threshold": 0.8
+            },
+            {
+              "abstention_rate": 0.478,
+              "coverage": 0.522,
+              "retained_count": 261,
+              "selective_accuracy": 0.9961685823754789,
+              "selective_balanced_accuracy": 0.9974358974358974,
+              "threshold": 0.9
+            }
+          ],
+          "top_label_calibration": {
+            "bins": [
+              {
+                "accuracy": null,
+                "count": 0,
+                "lower": 0.0,
+                "mean_confidence": null,
+                "upper": 0.1
+              },
+              {
+                "accuracy": null,
+                "count": 0,
+                "lower": 0.1,
+                "mean_confidence": null,
+                "upper": 0.2
+              },
+              {
+                "accuracy": null,
+                "count": 0,
+                "lower": 0.2,
+                "mean_confidence": null,
+                "upper": 0.30000000000000004
+              },
+              {
+                "accuracy": null,
+                "count": 0,
+                "lower": 0.30000000000000004,
+                "mean_confidence": null,
+                "upper": 0.4
+              },
+              {
+                "accuracy": 1.0,
+                "count": 1,
+                "lower": 0.4,
+                "mean_confidence": 0.48796069243272144,
+                "upper": 0.5
+              },
+              {
+                "accuracy": 0.5882352941176471,
+                "count": 17,
+                "lower": 0.5,
+                "mean_confidence": 0.5494046456961506,
+                "upper": 0.6000000000000001
+              },
+              {
+                "accuracy": 0.6538461538461539,
+                "count": 26,
+                "lower": 0.6000000000000001,
+                "mean_confidence": 0.6637862254239936,
+                "upper": 0.7000000000000001
+              },
+              {
+                "accuracy": 0.5,
+                "count": 70,
+                "lower": 0.7000000000000001,
+                "mean_confidence": 0.7560765788335446,
+                "upper": 0.8
+              },
+              {
+                "accuracy": 0.896,
+                "count": 125,
+                "lower": 0.8,
+                "mean_confidence": 0.8542594183396603,
+                "upper": 0.9
+              },
+              {
+                "accuracy": 0.9961685823754789,
+                "count": 261,
+                "lower": 0.9,
+                "mean_confidence": 0.9762858928626139,
+                "upper": 1.0
+              }
+            ],
+            "top_label_ece_10_equal_width_bins": 0.0595258347610098
+          }
+        }
+      },
+      "training_partition_only": true
+    },
+    "transparent_rule": {
+      "metrics": {
+        "accuracy": 0.794,
+        "balanced_accuracy": 0.7213814803715912,
+        "confusion_matrix": {
+          "absence_supported_within_scope": {
+            "absence_supported_within_scope": 48,
+            "inconclusive": 23,
+            "missed_due_to_observation": 0,
+            "not_observed": 0,
+            "signal_detected": 0
+          },
+          "inconclusive": {
+            "absence_supported_within_scope": 13,
+            "inconclusive": 175,
+            "missed_due_to_observation": 0,
+            "not_observed": 0,
+            "signal_detected": 0
+          },
+          "missed_due_to_observation": {
+            "absence_supported_within_scope": 0,
+            "inconclusive": 67,
+            "missed_due_to_observation": 0,
+            "not_observed": 0,
+            "signal_detected": 0
+          },
+          "not_observed": {
+            "absence_supported_within_scope": 0,
+            "inconclusive": 0,
+            "missed_due_to_observation": 0,
+            "not_observed": 19,
+            "signal_detected": 0
+          },
+          "signal_detected": {
+            "absence_supported_within_scope": 0,
+            "inconclusive": 0,
+            "missed_due_to_observation": 0,
+            "not_observed": 0,
+            "signal_detected": 155
+          }
+        },
+        "evaluation_count": 500,
+        "inconclusive_as_abstention": {
+          "abstention_count": 265,
+          "abstention_rate": 0.53,
+          "coverage": 0.47,
+          "covered_count": 235,
+          "definition": "An inconclusive class prediction is counted as an abstention; coverage is the fraction assigned another outcome.",
+          "selective_accuracy": 0.9446808510638298
+        },
+        "macro_f1": 0.6999799317680113,
+        "per_class_metrics": {
+          "absence_supported_within_scope": {
+            "f1": 0.7272727272727273,
+            "precision": 0.7868852459016393,
+            "recall": 0.676056338028169,
+            "support": 71
+          },
+          "inconclusive": {
+            "f1": 0.7726269315673289,
+            "precision": 0.660377358490566,
+            "recall": 0.9308510638297872,
+            "support": 188
+          },
+          "missed_due_to_observation": {
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 67
+          },
+          "not_observed": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 19
+          },
+          "signal_detected": {
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 155
+          }
+        }
+      },
+      "profile_id": "IB1-evaluation-profile-v1",
+      "rule": "no usable observations -> not_observed; primary candidate -> signal_detected; adequate fixed-profile observations without a primary candidate -> absence_supported_within_scope; otherwise inconclusive. It does not inspect independent-reference evidence and cannot predict missed_due_to_observation."
+    }
+  },
+  "class_counts_in_training_partition": {
+    "absence_supported_within_scope": 170,
+    "inconclusive": 261,
+    "missed_due_to_observation": 68,
+    "not_observed": 40,
+    "signal_detected": 211
+  },
+  "dataset_version": "IB1.0",
+  "environment": {
+    "python_version": "3.12.3",
+    "scikit_learn_version": "1.9.1"
+  },
+  "feature_names": [
+    "observed_fraction",
+    "relative_sensitivity",
+    "noise_level",
+    "event_coverage",
+    "largest_gap_days",
+    "cadence_days",
+    "usable_observations",
+    "total_observations",
+    "candidate_present",
+    "detection_statistic",
+    "period_days",
+    "depth_fraction",
+    "duration_hours",
+    "independent_reference_candidate_present",
+    "independent_reference_validated",
+    "independent_reference_statistic"
+  ],
+  "held_out_test_scenario_families": [
+    "instrument_state_shift",
+    "multi_window_alias"
+  ],
+  "hidden_truth_features_passed_to_model_or_rule_inputs": false,
+  "input_file_sha256": {
+    "labels.json": "2d3412da29e2367765a3591c90a884addea205504375025f9b3ec49b54ec268d",
+    "observations.json": "823f77b8a86c8fcc9b185c723cb9092fef3815ca01b346b25f96ddd568beaf8f",
+    "partitions.json": "0a5052bfad80a64db8e8183d95836d2be95e961abc2ff8e89b80e7948d384ae6"
+  },
+  "interpretation": "All baseline scores are comparisons on the synthetic IB1 held-out test partition. IB1 signal_detected labels directly inherit the primary detector candidate flag. No result measures real astronomical or mission performance.",
+  "majority_class_from_training_partition": "inconclusive",
+  "partition": "test",
+  "random_seed": 20261208,
+  "scenario_family_disjointness_verified": true,
+  "test_count": 500,
+  "test_labels_indexed_after_predictions": true,
+  "train_count": 750,
+  "train_scenario_families": [
+    "dense_transit_windows",
+    "scattered_visit_sequence",
+    "low_snr_long_period"
+  ],
+  "training_outcome_labels_used_as_supervised_targets": true
+}

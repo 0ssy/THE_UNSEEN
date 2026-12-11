@@ -26,4 +26,8 @@ data/training/
 # Temporary files
 *.log
 .DS_Store
+tmp/
 
+
+# Original private metadata and local user paths
+data/private/

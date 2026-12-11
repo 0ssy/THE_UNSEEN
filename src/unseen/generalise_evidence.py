@@ -29,7 +29,7 @@ from unseen.evidence_models import (
     SignalEvidence,
 )
 
-from unseen.evidence_engine import EvidenceReasoningEngine
+from unseen.evidence_engine import EvidenceReasoningEngine, ReasoningConfig
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -72,7 +72,12 @@ class ObservationEvidenceInterface:
         "mission",
         "instrument",
         "observation",
+        "search_scope",
     ]
+
+    ALLOWED_FIELDS = set(REQUIRED_FIELDS) | {
+        "signal", "provenance", "method_version", "comparison_group_id",
+    }
 
     OBSERVATION_FIELDS = {
         "observed_fraction",
@@ -88,6 +93,10 @@ class ObservationEvidenceInterface:
 
     SIGNAL_FIELDS = {
         "candidate_present",
+        "independent_reference_candidate_present",
+        "independent_reference_validated",
+        "independent_reference_method",
+        "independent_reference_statistic",
         "period_days",
         "depth_fraction",
         "duration_hours",
@@ -99,6 +108,16 @@ class ObservationEvidenceInterface:
     }
 
     def validate_record(self, record):
+        if not isinstance(record, dict):
+            raise ValueError("Each evidence record must be a JSON object.")
+
+        unexpected = set(record) - self.ALLOWED_FIELDS
+        if unexpected:
+            raise ValueError(
+                "Unsupported evidence fields: "
+                f"{sorted(unexpected)}. Ground truth and private labels must be kept outside evidence records."
+            )
+
         missing = [
             field
             for field in self.REQUIRED_FIELDS
@@ -117,6 +136,14 @@ class ObservationEvidenceInterface:
 
         if not isinstance(record["observation"], dict):
             raise ValueError("Observation must be a JSON object.")
+
+        for name in ("investigation_id", "target_id", "instrument", "search_scope"):
+            value = record[name]
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string.")
+
+        if "provenance" in record and not isinstance(record["provenance"], dict):
+            raise ValueError("Provenance must be a JSON object.")
 
         unknown_observation_fields = (
             set(record["observation"]) - self.OBSERVATION_FIELDS
@@ -158,6 +185,7 @@ class ObservationEvidenceInterface:
         observation_data.setdefault("measurement_notes", [])
 
         observation = ObservationMetrics(**observation_data)
+        observation.validate()
 
         signal_data = record.get("signal")
 
@@ -168,6 +196,7 @@ class ObservationEvidenceInterface:
             signal_data.setdefault("notes", [])
 
             signal = SignalEvidence(**signal_data)
+            signal.validate()
 
         return EvidenceCase(
             investigation_id=str(record["investigation_id"]),
@@ -235,6 +264,17 @@ class CrossMissionComparator:
     not automatic proof that one mission is incorrect.
     """
 
+    METRICS = (
+        "observed_fraction",
+        "relative_sensitivity",
+        "noise_level",
+        "event_coverage",
+        "largest_gap_days",
+        "cadence_days",
+        "usable_observations",
+        "total_observations",
+    )
+
     def compare(self, results):
         groups = defaultdict(list)
 
@@ -265,6 +305,84 @@ class CrossMissionComparator:
                 for item in group
             )
 
+            details = []
+            for item in group:
+                assessment = item["assessment"]
+                source_provenance = assessment.get("provenance", {}).get("source_provenance", {})
+                evidence_values = {
+                    evidence.get("item"): evidence.get("value")
+                    for evidence in assessment.get("evidence_items", [])
+                }
+                details.append({
+                    "investigation_id": item["investigation_id"],
+                    "target_id": item["target_id"],
+                    "comparison_target_id": source_provenance.get("comparison_target_id") or item["target_id"],
+                    "mission": item["mission"],
+                    "instrument": item["instrument"],
+                    "signal_status": assessment["signal_status"],
+                    "observation_quality": assessment["observation_quality"],
+                    "limiting_factors": assessment["limiting_factors"],
+                    "search_scope": assessment["search_scope"],
+                    "observation_metrics": {
+                        metric: evidence_values.get(metric)
+                        for metric in self.METRICS
+                    },
+                    "source_provenance": source_provenance,
+                })
+
+            scope_definitions = {
+                item["source_provenance"].get("scope_definition_id")
+                for item in details
+            }
+            scopes = {item["search_scope"] for item in details}
+            scope_compatible = (
+                len(scopes) == 1
+                and bool(next(iter(scopes), ""))
+                and len(scope_definitions) == 1
+                and None not in scope_definitions
+                and "" not in scope_definitions
+            )
+            target_identities = {item["comparison_target_id"] for item in details}
+            target_identity_compatible = (
+                len(target_identities) == 1
+                and bool(next(iter(target_identities), ""))
+            )
+            comparison_eligible = scope_compatible and target_identity_compatible
+
+            metric_comparison = {}
+            for metric in self.METRICS:
+                values = {
+                    f"{item['mission']}:{item['instrument']}:{item['investigation_id']}": item["observation_metrics"].get(metric)
+                    for item in details
+                }
+                semantics = {
+                    f"{item['mission']}:{item['instrument']}:{item['investigation_id']}": item["source_provenance"].get("metric_semantics", {}).get(metric)
+                    for item in details
+                }
+                all_known = all(value is not None for value in values.values())
+                semantics_declared = all(
+                    isinstance(value, str) and bool(value.strip())
+                    for value in semantics.values()
+                )
+                comparable = (
+                    all_known
+                    and semantics_declared
+                    and len(set(semantics.values())) == 1
+                    and target_identity_compatible
+                )
+                numeric_values = [value for value in values.values() if isinstance(value, (int, float)) and not isinstance(value, bool)]
+                metric_comparison[metric] = {
+                    "values_by_case": values,
+                    "semantics_by_case": semantics,
+                    "comparable": comparable,
+                    "range": (max(numeric_values) - min(numeric_values)) if comparable and len(numeric_values) == len(values) else None,
+                    "interpretation": (
+                        "Comparable measurements under matching declared semantics for the same declared target identity."
+                        if comparable
+                        else "Values are displayed for diagnosis but not differenced because a measurement, common semantics, or shared target identity is missing."
+                    ),
+                }
+
             comparisons.append({
                 "comparison_group_id": group_id,
                 "missions": missions,
@@ -272,30 +390,18 @@ class CrossMissionComparator:
                 "signal_status_distribution": dict(statuses),
                 "observation_quality_distribution": dict(qualities),
                 "outcome_consistent": len(statuses) == 1,
-                "assessments": [
-                    {
-                        "investigation_id": item["investigation_id"],
-                        "mission": item["mission"],
-                        "instrument": item["instrument"],
-                        "signal_status": (
-                            item["assessment"]["signal_status"]
-                        ),
-                        "observation_quality": (
-                            item["assessment"]["observation_quality"]
-                        ),
-                        "limiting_factors": (
-                            item["assessment"]["limiting_factors"]
-                        ),
-                    }
-                    for item in group
-                ],
+                "search_scope_compatible": scope_compatible,
+                "target_identity_compatible": target_identity_compatible,
+                "comparison_eligible": comparison_eligible,
+                "metric_comparison": metric_comparison,
+                "assessments": details,
                 "interpretation": (
-                    "Different mission outcomes require investigation "
-                    "of their respective observation conditions."
+                    "Different outcomes require investigation of the stated mission-specific coverage, sensitivity, noise, cadence and gaps. Outcome disagreement is not scientifically interpretable as a head-to-head comparison unless search scopes and target identity are both compatible."
+                    if len(statuses) > 1 and not comparison_eligible
+                    else "Different outcomes occur for the same declared target under declared compatible scopes; inspect the mission-specific observation metrics and comparability declarations before explaining the disagreement."
                     if len(statuses) > 1
                     else
-                    "The assessments report the same signal status. "
-                    "This does not independently establish physical truth."
+                    "The assessments report the same signal status. This does not independently establish physical truth or show that the instruments were equally capable."
                 ),
             })
 
@@ -455,10 +561,10 @@ class GeneralisedUERE:
     Coordinates ingestion, assessment, comparison and evaluation.
     """
 
-    def __init__(self):
+    def __init__(self, reasoning_config=None):
         self.interface = ObservationEvidenceInterface()
         self.registry = MissionAdapterRegistry()
-        self.engine = EvidenceReasoningEngine()
+        self.engine = EvidenceReasoningEngine(reasoning_config or ReasoningConfig())
 
         self.comparator = CrossMissionComparator()
         self.evaluator = BenchmarkEvaluator()
@@ -468,9 +574,8 @@ class GeneralisedUERE:
         seen_ids = set()
 
         for record in records:
-            mission = self.registry.validate_mission(
-                record["mission"]
-            )
+            mission = self.interface.validate_record(record)
+            mission = self.registry.validate_mission(mission)
 
             investigation_id = str(record["investigation_id"])
 
@@ -503,6 +608,9 @@ class GeneralisedUERE:
         with open(evidence_path, "r", encoding="utf-8") as file:
             evidence_document = json.load(file)
 
+        if not isinstance(evidence_document, dict) or "observations" not in evidence_document:
+            raise ValueError("Evidence document must be an object containing an 'observations' list.")
+
         records = evidence_document["observations"]
 
         if not isinstance(records, list):
@@ -520,6 +628,9 @@ class GeneralisedUERE:
         if labels_path is not None:
             with open(labels_path, "r", encoding="utf-8") as file:
                 label_document = json.load(file)
+
+            if not isinstance(label_document, dict) or "labels" not in label_document:
+                raise ValueError("Ground-truth document must be an object containing a 'labels' object.")
 
             ground_truth = label_document["labels"]
 

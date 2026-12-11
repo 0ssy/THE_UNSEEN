@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel>=0.41"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "the-unseen-research"
+version = "0.1.0"
+description = "Evidence-aware reasoning for astronomical signal searches; research prototype"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "scikit-learn>=1.4",
+  "lightkurve>=2.5",
+  "astropy>=6.0",
+]
+
+[project.scripts]
+unseen-generate-ib1 = "unseen.generate_independent_benchmark:main"
+unseen-evaluate-ib1 = "unseen.evaluate_independent_benchmark:main"
+unseen-evaluate-ib1-baselines = "unseen.evaluate_independent_baselines:main"
+unseen-evaluate-ib1-follow-up = "unseen.evaluate_follow_up_ib1:main"
+unseen-tess-adapter = "unseen.tess_evidence_adapter:main"
+unseen-tess-archive-adapter = "unseen.tess_archive_adapter:main"
+unseen-kepler-adapter = "unseen.kepler_evidence_adapter:main"
+unseen-gaia-adapter = "unseen.gaia_evidence_adapter:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

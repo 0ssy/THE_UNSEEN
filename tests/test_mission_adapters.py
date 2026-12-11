@@ -1,0 +1,298 @@
+"""Regression tests for real-mission evidence adapters."""
+
+import csv
+import json
+import tempfile
+import unittest
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+from astropy.io import fits
+
+from unseen.evidence_engine import EvidenceReasoningEngine
+from unseen.generalise_evidence import ObservationEvidenceInterface
+from unseen.gaia_evidence_adapter import build_evidence_case as build_gaia_case, to_record as gaia_to_record
+from unseen.kepler_evidence_adapter import build_evidence_case as build_kepler_case, to_record as kepler_to_record
+from unseen.tess_archive_adapter import build_evidence_case as build_tess_archive_case, to_record as tess_archive_to_record
+from unseen.tess_evidence_adapter import build_evidence_case as build_tess_case
+
+
+class TessAdapterTests(unittest.TestCase):
+    def test_existing_tess_pilot_produces_measured_but_uncalibrated_case(self):
+        case = build_tess_case()
+        self.assertEqual(case.mission, "TESS")
+        self.assertEqual(case.observation.usable_observations, 80954)
+        self.assertEqual(case.observation.total_observations, 91316)
+        self.assertGreater(case.observation.observed_fraction, 0.7)
+        self.assertLessEqual(case.observation.observed_fraction, 1.0)
+        self.assertGreater(case.observation.cadence_days, 0)
+        self.assertGreater(case.observation.largest_gap_days, 1.0)
+        self.assertIsNone(case.observation.relative_sensitivity)
+        self.assertAlmostEqual(case.signal.depth_fraction, 0.006496868366725387, places=12)
+        self.assertFalse(case.signal.independent_validation)
+        self.assertEqual(case.provenance["dataset_type"], "real_tess_processed_observation")
+        products = case.provenance["archive_products"]
+        self.assertEqual([product["sector"] for product in products], [1, 2, 3, 4, 5])
+        self.assertTrue(all(product["obs_id"] and product["data_uri"] for product in products))
+        self.assertIn("data/raw/TIC_25155310_mast_search.csv", case.provenance["source_file_checksums_sha256"])
+        self.assertNotIn("C:\\Users\\", json.dumps(case.provenance))
+        record = json.loads(json.dumps({"observations": [asdict(case)]}))
+        self.assertEqual(ObservationEvidenceInterface().validate_record(record["observations"][0]), "TESS")
+
+
+class TessArchiveAdapterTests(unittest.TestCase):
+    def test_reads_fits_filters_quality_and_joins_mast_metadata_with_portable_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            light_curve = root / "tess-test-s0014_lc.fits"
+            times = np.array([10.00, 10.02, 10.04, 10.06, 10.08, 10.10])
+            flux = np.array([1000.0, 1001.0, 999.0, 1002.0, 1000.0, 998.0])
+            quality = np.array([0, 0, 0, 1, 0, 0], dtype=np.int32)
+            columns = [
+                fits.Column(name="TIME", format="D", array=times),
+                fits.Column(name="PDCSAP_FLUX", format="D", array=flux),
+                fits.Column(name="QUALITY", format="J", array=quality),
+            ]
+            primary = fits.PrimaryHDU()
+            primary.header["OBJECT"] = "TIC 123"
+            primary.header["TICID"] = 123
+            primary.header["SECTOR"] = 14
+            primary.header["PROCVER"] = "spoc-test"
+            table = fits.BinTableHDU.from_columns(columns, name="LIGHTCURVE")
+            table.header["TIMEDEL"] = 0.02
+            table.header["BJDREFI"] = 2457000
+            fits.HDUList([primary, table]).writeto(light_curve)
+
+            search_record = root / "mast_search.json"
+            search_record.write_text(json.dumps({
+                "searches": [{
+                    "mission": "TESS",
+                    "target_query": "TIC 123",
+                    "filters": {"author": "SPOC", "exptime": 120},
+                    "products": [{
+                        "obsid": "321",
+                        "mission": "TESS Sector 14",
+                        "author": "SPOC",
+                        "sequence_number": "14",
+                        "productFilename": light_curve.name,
+                        "dataURI": "mast:TESS/product/tess-test-s0014_lc.fits",
+                        "dataRights": "PUBLIC",
+                        "t_exptime": "120.0",
+                    }],
+                }],
+            }), encoding="utf-8")
+
+            case = build_tess_archive_case(
+                [light_curve], "TIC 123", mast_search_record=search_record,
+                comparison_group_id="PAIR-1", scope_definition_id="descriptive-coverage-v1",
+                comparison_target_id="GaiaDR3Source:123",
+                comparison_crossmatch_method="fixture catalog cross-match",
+            )
+            record = tess_archive_to_record(case)
+            serialized = json.dumps(record)
+            light_curve_name = light_curve.name
+
+        product = case.provenance["products"][0]
+        self.assertEqual(case.mission, "TESS")
+        self.assertEqual(case.observation.usable_observations, 5)
+        self.assertEqual(case.observation.total_observations, 6)
+        self.assertAlmostEqual(case.observation.cadence_days, 0.02)
+        self.assertIsNone(case.observation.relative_sensitivity)
+        self.assertIsNone(case.observation.event_coverage)
+        self.assertIsNone(case.signal)
+        self.assertEqual(product["sector"], 14)
+        self.assertEqual(product["time_reference_bjd"], 2457000.0)
+        self.assertEqual(product["path"], light_curve_name)
+        self.assertNotIn("times", product)
+        self.assertNotIn("normalized_flux", product)
+        self.assertEqual(product["mast_product"]["obsid"], "321")
+        self.assertEqual(product["mast_product"]["dataURI"], "mast:TESS/product/tess-test-s0014_lc.fits")
+        self.assertEqual(product["mast_product"]["dataRights"], "PUBLIC")
+        self.assertEqual(case.provenance["mast_search_record"]["path"], "mast_search.json")
+        self.assertNotIn(str(root), serialized)
+        self.assertEqual(record["comparison_group_id"], "PAIR-1")
+        self.assertEqual(ObservationEvidenceInterface().validate_record(record), "TESS")
+        self.assertEqual(EvidenceReasoningEngine().assess(case).signal_status, "inconclusive")
+
+    def test_duplicate_mast_filename_matches_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            product = root / "same.fits"
+            primary = fits.PrimaryHDU()
+            primary.header["OBJECT"] = "TIC 123"
+            table = fits.BinTableHDU.from_columns([
+                fits.Column(name="TIME", format="D", array=np.array([1.0, 1.02])),
+                fits.Column(name="PDCSAP_FLUX", format="D", array=np.array([10.0, 11.0])),
+                fits.Column(name="QUALITY", format="J", array=np.array([0, 0], dtype=np.int32)),
+            ], name="LIGHTCURVE")
+            table.header["TIMEDEL"] = 0.02
+            fits.HDUList([primary, table]).writeto(product)
+            table_record = {
+                "searches": [{"mission": "TESS", "products": [
+                    {"productFilename": "same.fits"}, {"productFilename": "same.fits"},
+                ]}],
+            }
+            record_path = root / "mast.json"
+            record_path.write_text(json.dumps(table_record), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Expected one TESS MAST search row"):
+                build_tess_archive_case([product], "TIC 123", mast_search_record=record_path)
+
+
+class KeplerAdapterTests(unittest.TestCase):
+    def _make_fits(self, path):
+        times = np.array([100.0, 100.02, 100.04, 100.06, 100.08, 100.10])
+        flux = np.array([1000.0, 1001.0, 999.0, 1002.0, 1000.0, 998.0])
+        quality = np.array([0, 0, 0, 1, 0, 0], dtype=np.int32)
+        columns = [
+            fits.Column(name="TIME", format="D", array=times),
+            fits.Column(name="PDCSAP_FLUX", format="D", array=flux),
+            fits.Column(name="SAP_FLUX", format="D", array=flux),
+            fits.Column(name="SAP_QUALITY", format="J", array=quality),
+        ]
+        primary = fits.PrimaryHDU()
+        primary.header["QUARTER"] = 2
+        table = fits.BinTableHDU.from_columns(columns, name="LIGHTCURVE")
+        table.header["TIMEDEL"] = 0.02
+        fits.HDUList([primary, table]).writeto(path)
+
+    def test_reads_quality_filtered_kepler_fits_and_keeps_unknown_search_status(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "kplr-test-llc.fits"
+            self._make_fits(path)
+            case = build_kepler_case([path], "KIC 1234567")
+            path_name = path.name
+
+        self.assertEqual(case.mission, "KEPLER")
+        self.assertEqual(case.observation.usable_observations, 5)
+        self.assertEqual(case.observation.total_observations, 6)
+        self.assertAlmostEqual(case.observation.cadence_days, 0.02)
+        self.assertEqual(case.provenance["products"][0]["path"], path_name)
+        self.assertNotIn("times", case.provenance["products"][0])
+        self.assertNotIn("normalized_flux", case.provenance["products"][0])
+        self.assertIsNone(case.observation.event_coverage)
+        self.assertIsNone(case.observation.relative_sensitivity)
+        self.assertIsNone(case.signal)
+        self.assertIn("Kepler light-curve products", case.search_scope)
+        self.assertEqual(case.provenance["products"][0]["quarter"], 2)
+        self.assertEqual(EvidenceReasoningEngine().assess(case).signal_status, "inconclusive")
+        payload = {"observations": [asdict(case)]}
+        self.assertEqual(ObservationEvidenceInterface().validate_record(payload["observations"][0]), "KEPLER")
+
+    def test_kepler_non_detection_requires_method_and_scope(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "kplr-test-llc.fits"
+            self._make_fits(path)
+            with self.assertRaisesRegex(ValueError, "search_scope and detection_method"):
+                build_kepler_case([path], "KIC 1234567", candidate_present=False)
+
+    def test_kepler_serializer_exports_group_and_crossmatch_identity(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "kplr-test-llc.fits"
+            self._make_fits(path)
+            case = build_kepler_case(
+                [path], "KIC 1234567", comparison_group_id="PAIR-1",
+                scope_definition_id="variability-search-v1",
+                comparison_target_id="GaiaDR3Source:123",
+                comparison_crossmatch_method="documented catalog cross-match",
+            )
+        record = kepler_to_record(case)
+        self.assertEqual(record["comparison_group_id"], "PAIR-1")
+        self.assertEqual(record["provenance"]["comparison_target_id"], "GaiaDR3Source:123")
+        self.assertEqual(ObservationEvidenceInterface().validate_record(record), "KEPLER")
+
+    def test_kepler_mast_product_join_preserves_uri_and_sanitizes_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            path = root / "kplr-test-llc.fits"
+            self._make_fits(path)
+            search_record = root / "mast.json"
+            search_record.write_text(json.dumps({
+                "searches": [{
+                    "mission": "Kepler",
+                    "target_query": "KIC 1234567",
+                    "filters": {"author": "Kepler", "exptime": "long"},
+                    "products": [{
+                        "obsid": "582316",
+                        "obs_id": "kplr-test",
+                        "mission": "Kepler Quarter 02",
+                        "author": "Kepler",
+                        "productFilename": path.name,
+                        "dataURI": "mast:KEPLER/url/example.fits",
+                        "dataRights": "PUBLIC",
+                    }],
+                }],
+            }), encoding="utf-8")
+            case = build_kepler_case([path], "KIC 1234567", mast_search_record=search_record)
+            root_name = str(root)
+
+        record = kepler_to_record(case)
+        product = record["provenance"]["products"][0]
+        self.assertEqual(product["path"], path.name)
+        self.assertEqual(product["mast_product"]["obsid"], "582316")
+        self.assertEqual(product["mast_product"]["dataURI"], "mast:KEPLER/url/example.fits")
+        self.assertEqual(product["mast_product"]["dataRights"], "PUBLIC")
+        self.assertEqual(record["provenance"]["mast_search_record"]["path"], "mast.json")
+        self.assertNotIn(root_name, json.dumps(record))
+
+
+class GaiaAdapterTests(unittest.TestCase):
+    def _make_csv(self, path):
+        rows = [
+            {"source_id": "123", "band": "G", "time": "10.0", "flux": "100.0", "flux_error": "1.0", "rejected_by_photometry": "false", "solution_id": "dr3", "rejected_by_variability": "false"},
+            {"source_id": "123", "band": "G", "time": "10.5", "flux": "102.0", "flux_error": "1.0", "rejected_by_photometry": "false", "solution_id": "dr3", "rejected_by_variability": "true"},
+            {"source_id": "123", "band": "G", "time": "11.0", "flux": "98.0", "flux_error": "1.0", "rejected_by_photometry": "true", "solution_id": "dr3", "rejected_by_variability": "false"},
+            {"source_id": "123", "band": "BP", "time": "11.2", "flux": "40.0", "flux_error": "1.0", "rejected_by_photometry": "false", "solution_id": "dr3", "rejected_by_variability": "false"},
+        ]
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+            writer.writeheader()
+            writer.writerows(rows)
+
+    def test_filters_by_source_band_and_photometry_quality_not_variability_flag(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "gaia_epoch.csv"
+            self._make_csv(path)
+            case = build_gaia_case(path, "123", band="G")
+            path_name = path.name
+
+        self.assertEqual(case.mission, "GAIA")
+        self.assertEqual(case.observation.usable_observations, 2)
+        self.assertEqual(case.observation.total_observations, 3)
+        self.assertEqual(case.observation.largest_gap_days, 0.5)
+        self.assertIsNone(case.observation.observed_fraction)
+        self.assertIsNone(case.observation.relative_sensitivity)
+        self.assertIsNone(case.observation.event_coverage)
+        self.assertIsNone(case.signal)
+        self.assertIn("no periodic-transit-search result", case.search_scope)
+        self.assertEqual(case.provenance["rows_rejected_by_photometry"], 1)
+        self.assertIn("retained as provenance", case.provenance["variability_processing_flags"])
+        self.assertEqual(case.provenance["source_file"], path_name)
+        self.assertEqual(EvidenceReasoningEngine().assess(case).signal_status, "inconclusive")
+        self.assertEqual(ObservationEvidenceInterface().validate_record(asdict(case)), "GAIA")
+
+    def test_gaia_candidate_requires_documented_search(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "gaia_epoch.csv"
+            self._make_csv(path)
+            with self.assertRaisesRegex(ValueError, "search_scope and detection_method"):
+                build_gaia_case(path, "123", candidate_present=False)
+
+    def test_gaia_serializer_exports_group_and_crossmatch_identity(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "gaia_epoch.csv"
+            self._make_csv(path)
+            case = build_gaia_case(
+                path, "123", comparison_group_id="PAIR-1",
+                scope_definition_id="variability-search-v1",
+                comparison_target_id="GaiaDR3Source:123",
+                comparison_crossmatch_method="documented catalog cross-match",
+            )
+        record = gaia_to_record(case)
+        self.assertEqual(record["comparison_group_id"], "PAIR-1")
+        self.assertEqual(record["provenance"]["comparison_target_id"], "GaiaDR3Source:123")
+        self.assertEqual(ObservationEvidenceInterface().validate_record(record), "GAIA")
+
+
+if __name__ == "__main__":
+    unittest.main()

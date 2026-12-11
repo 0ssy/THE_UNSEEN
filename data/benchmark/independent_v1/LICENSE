@@ -1,0 +1,18 @@
+CC BY 4.0 DATA LICENSE NOTICE
+
+This notice applies only to these project-generated IB1.0 files in this directory:
+
+- observations.json
+- labels.json
+- partitions.json
+- manifest.json
+
+Attribution: THE UNSEEN project contributors, Independent Benchmark IB1.0, 2026. Link to the project repository at https://github.com/0ssy/THE_UNSEEN and identify changes made to the dataset.
+
+Licensed under the Creative Commons Attribution 4.0 International license (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+The full legal code is available at:
+https://creativecommons.org/licenses/by/4.0/legalcode.en
+
+This notice does not apply to the generator/evaluator software, the quarantine directory, other project data, mission archive products, model weights, or third-party materials.

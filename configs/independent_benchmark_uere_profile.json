@@ -1,0 +1,15 @@
+{
+  "profile_id": "IB1-evaluation-profile-v1",
+  "mission_profiles": {
+    "SYNTHETIC": {
+      "profile_id": "IB1-evaluation-profile-v1",
+      "min_observed_fraction": 0.65,
+      "min_relative_sensitivity": 0.55,
+      "max_noise_level": 0.25,
+      "min_event_coverage": 0.55,
+      "min_usable_observations": 1,
+      "absence_supported_within_scope": true
+    }
+  },
+  "note": "Fixed benchmark-only configuration. Uses the pre-existing UERE synthetic thresholds, not IB1 label-oracle thresholds. It is not a calibrated profile for any real mission."
+}

@@ -1,0 +1,185 @@
+{
+  "cost_interpretation": "Action units and budgets are simulator bookkeeping only. They are not telescope time, money, or observing-cost estimates.",
+  "dataset_version": "IB1.0",
+  "deterministic_quality_follow_up_budget_sweep": {
+    "budget_results": {
+      "0": {
+        "largest_quality_gap": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 0.0,
+          "resolution_rate_among_initially_inadequate": 0.0,
+          "resolved_quality_deficiency_count": 0,
+          "simulated_action_units": 0
+        },
+        "random": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 0.0,
+          "resolution_rate_among_initially_inadequate": 0.0,
+          "resolved_quality_deficiency_count": 0,
+          "simulated_action_units": 0
+        },
+        "recommender": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 0.0,
+          "resolution_rate_among_initially_inadequate": 0.0,
+          "resolved_quality_deficiency_count": 0,
+          "simulated_action_units": 0
+        }
+      },
+      "1": {
+        "largest_quality_gap": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.0,
+          "resolution_rate_among_initially_inadequate": 0.9452449567723343,
+          "resolved_quality_deficiency_count": 328,
+          "simulated_action_units": 347
+        },
+        "random": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.0,
+          "resolution_rate_among_initially_inadequate": 0.9452449567723343,
+          "resolved_quality_deficiency_count": 328,
+          "simulated_action_units": 347
+        },
+        "recommender": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.0,
+          "resolution_rate_among_initially_inadequate": 0.9452449567723343,
+          "resolved_quality_deficiency_count": 328,
+          "simulated_action_units": 347
+        }
+      },
+      "2": {
+        "largest_quality_gap": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.0547550432276658,
+          "resolution_rate_among_initially_inadequate": 0.9798270893371758,
+          "resolved_quality_deficiency_count": 340,
+          "simulated_action_units": 366
+        },
+        "random": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.0547550432276658,
+          "resolution_rate_among_initially_inadequate": 0.9798270893371758,
+          "resolved_quality_deficiency_count": 340,
+          "simulated_action_units": 366
+        },
+        "recommender": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.0547550432276658,
+          "resolution_rate_among_initially_inadequate": 0.9798270893371758,
+          "resolved_quality_deficiency_count": 340,
+          "simulated_action_units": 366
+        }
+      },
+      "3": {
+        "largest_quality_gap": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.07492795389049,
+          "resolution_rate_among_initially_inadequate": 1.0,
+          "resolved_quality_deficiency_count": 347,
+          "simulated_action_units": 373
+        },
+        "random": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.07492795389049,
+          "resolution_rate_among_initially_inadequate": 1.0,
+          "resolved_quality_deficiency_count": 347,
+          "simulated_action_units": 373
+        },
+        "recommender": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.07492795389049,
+          "resolution_rate_among_initially_inadequate": 1.0,
+          "resolved_quality_deficiency_count": 347,
+          "simulated_action_units": 373
+        }
+      },
+      "4": {
+        "largest_quality_gap": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.07492795389049,
+          "resolution_rate_among_initially_inadequate": 1.0,
+          "resolved_quality_deficiency_count": 347,
+          "simulated_action_units": 373
+        },
+        "random": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.07492795389049,
+          "resolution_rate_among_initially_inadequate": 1.0,
+          "resolved_quality_deficiency_count": 347,
+          "simulated_action_units": 373
+        },
+        "recommender": {
+          "mean_simulated_action_units_per_initially_inadequate_case": 1.07492795389049,
+          "resolution_rate_among_initially_inadequate": 1.0,
+          "resolved_quality_deficiency_count": 347,
+          "simulated_action_units": 373
+        }
+      }
+    },
+    "budgets_in_single_dimension_actions": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "simulated_response": "Each action raises the selected quality metric to the fixed IMPROVED_VALUES in this module and assumes at least one usable sample. No new detector statistic or outcome label is simulated.",
+    "strategies": {
+      "largest_quality_gap": "Choose the largest normalized remaining gap under the IB1 oracle quality rule; this is a simple transparent comparator using public measurements, not a learned model.",
+      "random": "Choose uniformly among currently deficient IB1 dimensions using a recorded seed.",
+      "recommender": "Recompute the existing rule after each simulated improvement."
+    },
+    "unit_action_cost": 1
+  },
+  "evaluation_count": 500,
+  "ground_truth_or_labels_passed_to_recommender": false,
+  "held_out_scenario_families": [
+    "instrument_state_shift",
+    "multi_window_alias"
+  ],
+  "information_gain": {
+    "reason": "IB1 does not model new photometric measurements, detector outcomes, posterior updates, or information content after follow-up. The deterministic quality changes are not information gain.",
+    "status": "not_estimable"
+  },
+  "input_file_sha256": {
+    "labels.json": "2d3412da29e2367765a3591c90a884addea205504375025f9b3ec49b54ec268d",
+    "observations.json": "823f77b8a86c8fcc9b185c723cb9092fef3815ca01b346b25f96ddd568beaf8f",
+    "partitions.json": "0a5052bfad80a64db8e8183d95836d2be95e961abc2ff8e89b80e7948d384ae6"
+  },
+  "interpretation": "This evaluates agreement with a fixed synthetic observation-quality rule and a deterministic response assumption. It does not validate scientific follow-up decisions, information gain, or real observatory scheduling.",
+  "legacy_recommender_thresholds": {
+    "coverage": 0.65,
+    "event_coverage": 0.55,
+    "noise": 0.25,
+    "sensitivity": 0.55
+  },
+  "partition": "test",
+  "primary_recommendation_correctness": {
+    "by_held_out_family": {
+      "instrument_state_shift": {
+        "count": 250,
+        "inadequate_count": 193,
+        "primary_hit_count": 193
+      },
+      "multi_window_alias": {
+        "count": 250,
+        "inadequate_count": 154,
+        "primary_hit_count": 154
+      }
+    },
+    "definition": "Among IB1-quality-inadequate cases, a hit means the recommender's primary dimension is deficient under the fixed IB1 quality rule. The hidden outcome label is not a recommendation input.",
+    "initially_adequate_count": 153,
+    "initially_inadequate_count": 347,
+    "primary_hit_count": 347,
+    "primary_hit_rate": 1.0,
+    "primary_miss_count": 0,
+    "recommendation_dimension_counts": {
+      "coverage": 77,
+      "documentation": 44,
+      "event_coverage": 117,
+      "follow_up": 13,
+      "independent_verification": 45,
+      "noise": 108,
+      "sensitivity": 96
+    },
+    "unnecessary_quality_action_count_on_initially_adequate_cases": 51
+  },
+  "quality_rule": {
+    "event_coverage_min": 0.5,
+    "noise_level_max": 0.3,
+    "note": "IB1 outcome-label oracle; separately implemented and intentionally distinct from the V3 generator thresholds.",
+    "observed_fraction_min": 0.6,
+    "relative_sensitivity_min": 0.5,
+    "usable_observations_min": 1
+  },
+  "random_seed": 20261208,
+  "recommendations_generated_before_hidden_labels_opened": true
+}

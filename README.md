@@ -1,107 +1,87 @@
-# THE UNSEEN — starter research prototype
+# THE UNSEEN — research prototype
 
-This starter kit creates a **synthetic pilot dataset**, runs a transparent baseline agent,
-and provides an optional TESS light-curve retrieval script.
+THE UNSEEN is an evidence-reasoning research prototype for astronomical signal searches. It separates observation quality from upstream detector results and limits interpretation to a declared search scope. It is not a validated astronomical discovery system.
 
-It is a research prototype, not a validated scientific benchmark. Synthetic scenarios are
-controlled teaching/evaluation cases; they do not yet reproduce the full TESS instrument
-and pipeline response.
+The repository preserves the legacy synthetic V3 benchmark and model, TESS pilot and injection/recovery work, UERE, standardized mission adapters, and the newer IB1 independent benchmark. See [`docs/architecture.md`](docs/architecture.md) for component boundaries and [`docs/closeout_status.md`](docs/closeout_status.md) for ordered phase status.
 
-## 1. Setup
+## Install
 
-Python 3.10+ is recommended.
+Python 3.10 or later is required.
 
 ```bash
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
 # macOS/Linux:
-# source .venv/bin/activate
-
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+. .venv/bin/activate
+# Windows PowerShell:
+# .venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -e .
 ```
 
-## 2. Generate the first dataset
+The editable install registers the IB1 generator and evaluators plus the mission-adapter commands. `requirements-lock.txt` records a pinned dependency snapshot for Python 3.12 on Linux aarch64. `pyproject.toml` specifies lower-bound constraints, so a fresh install without the lock file may resolve newer compatible versions.
+
+## Legacy synthetic V3 quickstart
+
+Generate legacy public scenarios and separate hidden labels:
 
 ```bash
 python -m unseen.generate_dataset --n 500 --seed 42
-```
-
-This creates:
-- `data/processed/scenarios.jsonl` — agent-visible scenario records
-- `data/processed/labels.jsonl` — hidden ground-truth labels for evaluation
-
-**Do not give `labels.jsonl` to the agent.** Keep it separate from model inputs.
-
-## 3. Run the baseline agent and score it
-
-```bash
 python -m unseen.evaluate
 ```
 
-The baseline is intentionally transparent and heuristic-based. It is a reference point,
-not an advanced AI model. Improve it only after preserving the baseline results.
+The generator writes `data/processed/scenarios.jsonl` and `data/processed/labels.jsonl`. Do not provide the label file to the reasoning system. The V3 simulator is not a validated TESS or other mission instrument model. Its outcomes use a legacy label vocabulary documented in [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 
-## 4. Retrieve a real TESS light curve (optional)
+## Independent benchmark IB1.0
 
-Use a target identifier or name that you have verified in MAST:
+The frozen benchmark in `data/benchmark/independent_v1/` separates public evidence from hidden labels and truth. Its partitions hold out scenario families. Generation details, the oracle, leakage checks, held-out metrics, and limitations are in [`docs/benchmark.md`](docs/benchmark.md).
+
+Generate a separate copy without overwriting the frozen build:
 
 ```bash
-python -m unseen.fetch_tess --target "TIC 25155310"
+mkdir -p tmp
+python -m unseen.generate_independent_benchmark \
+  --per-family 250 --seed 20261205 \
+  --output-dir ./tmp/ib1-reproduction
 ```
 
-The example target is illustrative. Check the target and available products before using
-any downloaded curve in the research dataset. The script saves the first available
-downloaded light curve as CSV under `data/raw/`.
+Run the UERE test evaluation and simple baselines:
 
-The TESS archive provides programmatic access through MAST and Astroquery:
-https://archive.stsci.edu/missions-and-data/tess
-https://outerspace.stsci.edu/pages/viewpage.action?pageId=30278358
+```bash
+python -m unseen.evaluate_independent_benchmark --split test
+python -m unseen.evaluate_independent_baselines --seed 20261208
+```
 
-## 5. Dataset design
+The current UERE accuracy is 0.934 on 500 held-out IB1 cases. The fixed rule and Random Forest score 0.794 and 0.870 accuracy. These are synthetic simulator results, not astronomical or mission-performance results. UERE emits categorical confidence rather than class probabilities.
 
-Each scenario contains observation-process features:
-- fraction of the planned observation window actually observed
-- relative instrument sensitivity
-- noise level
-- event coverage
-- signal-to-noise estimate
+Evaluate the existing next-observation heuristic on the same held-out families:
 
-The hidden label records whether a signal/object was injected and whether the observation
-conditions were sufficient to detect it under this simplified simulator.
+```bash
+python -m unseen.evaluate_follow_up_ib1 --split test --seed 20261208
+```
 
-The four classes are:
-- `signal_detected`
-- `missed_due_to_observation`
-- `absence_supported_within_assumptions`
-- `inconclusive`
+Its result and limits are recorded in [`docs/follow_up_evaluation.md`](docs/follow_up_evaluation.md). IB1 does not model follow-up measurements, detector outcomes, or information gain.
 
-The wording "absence supported" is deliberately qualified: a finite observation cannot
-prove universal absence. It only supports absence within the simulated search scope and
-sensitivity assumptions.
+## Mission adapters and real archive products
 
-## 6. Important scientific limitations
+TESS, Kepler, and Gaia adapters emit the common UERE evidence schema. Adapter contracts are in [`docs/mission_adapters.md`](docs/mission_adapters.md). One public Kepler Q1 product and one public TESS Sector 14 product for the catalog-crossmatched Kepler-10 target were adapted and assessed by UERE. This is a descriptive archive coverage/cadence comparison, not a paired transit search or mission-performance comparison.
 
-1. The synthetic generator is not a validated TESS instrument simulator.
-2. Real TESS light curves do not automatically provide ground truth for every non-detection.
-3. A real-data evaluation set needs carefully documented labels, injection/recovery tests,
-   and domain-expert review.
-4. Do not report synthetic performance as real astronomical discovery performance.
-5. Do not publish or redistribute archive products until the applicable source terms and
-   attribution requirements have been checked.
+No Gaia epoch-photometry product was retrieved. The source service returned a maintenance page, so availability for this target remains unresolved. Gaia photometry is not treated as interchangeable with Kepler or TESS light curves. The legacy mission-labelled experiment is simulated data.
 
-## 7. Proposed next milestone
+The real-data source log records query parameters, product IDs, URIs, hashes, and processing choices in [`docs/real_data_source_log.md`](docs/real_data_source_log.md). Raw products are excluded from version control. Restore them and reproduce the standardized evidence workflow using [`docs/reproducibility.md`](docs/reproducibility.md).
 
-After this pilot runs:
-1. inspect generated scenarios and label balance;
-2. test the baseline and save metrics;
-3. select a small set of TESS targets;
-4. implement transit injection/recovery into real light curves;
-5. have an astronomy reviewer validate the assumptions;
-6. only then build the Kaggle Benchmark task.
+## UERE and data formats
 
-## 8. Citation and provenance
+UERE accepts standardized evidence, rejects unexpected input fields, and keeps missing measurements distinct from measured poor quality. It only supports scoped absence when an explicit complete profile permits that conclusion. The five outcomes and profile rules are documented in [`docs/uere_reasoning.md`](docs/uere_reasoning.md). The field-level data reference is [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 
-Record the MAST product URI, target identifier, sector, author/pipeline, download date,
-processing steps, and any applicable data-use/attribution conditions for every real file.
+## Tests and current status
+
+Run the regression suite and compile check from the project root:
+
+```bash
+python -m unittest discover -s tests -v
+python -m compileall -q src tests
+```
+
+The closeout verification passed 38 tests after a fresh editable installation. Passing software tests do not establish scientific validity. Observation-condition robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. No release DOI exists, and no agency endorsement is claimed.
+
+Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.

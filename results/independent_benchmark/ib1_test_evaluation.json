@@ -1,0 +1,113 @@
+{
+  "assessment_count": 500,
+  "dataset_version": "IB1.0",
+  "evaluation_profile": "IB1-evaluation-profile-v1",
+  "ground_truth_passed_to_reasoning_engine": false,
+  "held_out_scenario_families": [
+    "instrument_state_shift",
+    "multi_window_alias"
+  ],
+  "interpretation": "Results are a controlled IB1 simulator evaluation for the selected family-held-out partition. They do not measure real mission or astronomical performance.",
+  "leakage_audit": {
+    "ground_truth_loaded_after_assessment": true,
+    "hidden_truth_fields_absent": true,
+    "public_evidence_schema_validated": true,
+    "scenario_family_names_absent_from_evidence": true,
+    "sha256_fingerprints_verified": true
+  },
+  "metrics": {
+    "accuracy": 0.934,
+    "balanced_accuracy": 0.9245729697332934,
+    "confusion_matrix": {
+      "absence_supported_within_scope": {
+        "absence_supported_within_scope": 48,
+        "inconclusive": 23,
+        "missed_due_to_observation": 0,
+        "not_observed": 0,
+        "signal_detected": 0
+      },
+      "inconclusive": {
+        "absence_supported_within_scope": 2,
+        "inconclusive": 178,
+        "missed_due_to_observation": 8,
+        "not_observed": 0,
+        "signal_detected": 0
+      },
+      "missed_due_to_observation": {
+        "absence_supported_within_scope": 0,
+        "inconclusive": 0,
+        "missed_due_to_observation": 67,
+        "not_observed": 0,
+        "signal_detected": 0
+      },
+      "not_observed": {
+        "absence_supported_within_scope": 0,
+        "inconclusive": 0,
+        "missed_due_to_observation": 0,
+        "not_observed": 19,
+        "signal_detected": 0
+      },
+      "signal_detected": {
+        "absence_supported_within_scope": 0,
+        "inconclusive": 0,
+        "missed_due_to_observation": 0,
+        "not_observed": 0,
+        "signal_detected": 155
+      }
+    },
+    "evaluation_count": 500,
+    "excluded": [],
+    "ground_truth_source": "separate_external_label_file",
+    "inconclusive_as_abstention": {
+      "abstention_count": 201,
+      "abstention_rate": 0.402,
+      "coverage": 0.598,
+      "covered_count": 299,
+      "definition": "A UERE inconclusive outcome is counted as an abstention. Coverage is the fraction assigned one of the other four outcomes; selective accuracy is exact-label accuracy among those covered cases.",
+      "selective_accuracy": 0.9665551839464883
+    },
+    "interpretation": "Metrics describe agreement with the supplied independent labels. They do not establish scientific validity unless the labels and evaluation design are independently justified.",
+    "macro_f1": 0.9304434993397466,
+    "per_class_metrics": {
+      "absence_supported_within_scope": {
+        "f1": 0.7933884297520661,
+        "precision": 0.96,
+        "recall": 0.676056338028169,
+        "support": 71
+      },
+      "inconclusive": {
+        "f1": 0.9151670951156812,
+        "precision": 0.8855721393034826,
+        "recall": 0.9468085106382979,
+        "support": 188
+      },
+      "missed_due_to_observation": {
+        "f1": 0.9436619718309859,
+        "precision": 0.8933333333333333,
+        "recall": 1.0,
+        "support": 67
+      },
+      "not_observed": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "support": 19
+      },
+      "signal_detected": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "support": 155
+      }
+    }
+  },
+  "partition": "test",
+  "prediction_counts": {
+    "absence_supported_within_scope": 50,
+    "inconclusive": 201,
+    "missed_due_to_observation": 75,
+    "not_observed": 19,
+    "signal_detected": 155
+  },
+  "scenario_family_disjointness_verified": true
+}
