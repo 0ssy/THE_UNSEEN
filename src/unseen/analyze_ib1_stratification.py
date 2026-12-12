@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 
 from unseen.evidence_engine import ReasoningConfig
 from unseen.generalise_evidence import BENCHMARK_CLASSES, GeneralisedUERE
@@ -59,6 +59,33 @@ def _metrics(truth, predictions):
             label: {guess: int(value) for guess, value in zip(labels, row)}
             for label, row in zip(labels, matrix)
         },
+    }
+
+
+def _bootstrap_intervals(truth, predictions, *, resamples=2000, seed=20261212):
+    """Percentile intervals from paired case bootstrap; descriptive for this test set."""
+    if not truth:
+        return {"resamples": resamples, "seed": seed, "accuracy_95_percentile_interval": None,
+                "macro_f1_95_percentile_interval": None}
+    actual = np.asarray(truth, dtype=object)
+    predicted = np.asarray(predictions, dtype=object)
+    rng = np.random.default_rng(seed)
+    accuracy_values = np.empty(resamples, dtype=float)
+    f1_values = np.empty(resamples, dtype=float)
+    labels = list(BENCHMARK_CLASSES)
+    for index in range(resamples):
+        sample = rng.integers(0, len(actual), size=len(actual))
+        accuracy_values[index] = accuracy_score(actual[sample], predicted[sample])
+        f1_values[index] = f1_score(
+            actual[sample], predicted[sample], labels=labels, average="macro", zero_division=0
+        )
+    return {
+        "method": "paired non-parametric case bootstrap with replacement; percentile interval",
+        "resamples": resamples,
+        "seed": seed,
+        "accuracy_95_percentile_interval": [float(value) for value in np.percentile(accuracy_values, [2.5, 97.5])],
+        "macro_f1_95_percentile_interval": [float(value) for value in np.percentile(f1_values, [2.5, 97.5])],
+        "warning": "Intervals quantify resampling variation within this fixed simulator test set; they do not cover simulator or domain-model uncertainty.",
     }
 
 
@@ -166,6 +193,10 @@ def analyze(dataset_dir, *, profile_path, output_path=None):
         _rank_quartiles(rows, field, source)
         for field, source in STRATIFICATION_FIELDS
     ]
+    bootstrap = _bootstrap_intervals(
+        [row["truth"] for row in rows],
+        [row["prediction"] for row in rows],
+    )
     errors = []
     for row in rows:
         if row["truth"] == row["prediction"]:
