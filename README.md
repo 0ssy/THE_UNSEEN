@@ -89,7 +89,7 @@ The real-data source log records query parameters, product IDs, URIs, hashes, an
 
 ## NASA/TESS operational-readiness work
 
-MAST retains prior and replacement versions of some TESS TCE statistics files, but the current prototype has no TCE-level evidence adapter or validated TCE benchmark. The proposed first use is an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
+MAST retains prior and replacement versions of some TESS TCE statistics files. THE UNSEEN now has an experimental candidate-level evidence adapter for SPOC DV XML, but no semantically validated CSV candidate-row adapter or validated TCE benchmark. The proposed first use remains an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
 
 Inventory the MAST TCE archive without saving candidate rows:
 
@@ -122,6 +122,19 @@ python -m unseen.tess_dvr_xml_adapter --xml path/to/tess_target_dvr.xml.gz --pla
 ```
 
 It extracts the TPS period, trial pulse duration, multiple-event statistic, converged fitted depth (when valid), and available DV diagnostic inventory. It does **not** infer observation completeness, sensitivity, cadence, or gaps from the DV XML; those remain unknown. A TCE is an upstream pipeline detection, not a planet confirmation. See [the adapter contract and limits](docs/tess_dvr_xml_adapter.md). This is a candidate-evidence adapter, not a non-detection catalogue or a real-data benchmark.
+
+For a public archive product, download by its exact MAST dataURI and build the card in one reproducible step (the example URI is from the STScI L98-59 tutorial):
+
+```bash
+python -m unseen.download_tess_dvr_product \
+  --data-uri "mast:TESS/product/tess2019141104532-s0012-s0012-0000000307210830-00219_dvr.xml" \
+  --xml-output data/raw/tess_dv/l98_59_sector12_dvr.xml \
+  --planet-number 1 \
+  --card-output data/processed/uere/l98_59_sector12_evidence.json \
+  --manifest-output data/processed/uere/l98_59_sector12_download_manifest.json
+```
+
+The downloader requires MAST network access, validates the XML before replacing the destination, and records the exact URI, retrieval timestamp, and file hash. Retrieval time is not first-public-availability evidence. The resulting real-product run is still a required acceptance gate; the checked-in unit fixture is not a substitute.
 
 ## Tests and current status
 
