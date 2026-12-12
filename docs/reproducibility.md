@@ -22,7 +22,7 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
-The clean editable installation passed all 38 tests and compiled all source and test modules. The eight registered console commands were smoke-tested. The pilot TESS adapter command runs its bundled analysis directly and does not expose a conventional `--help` option.
+The latest GitHub Actions run passed all 44 tests and compiled all source and test modules on Python 3.10, 3.11, and 3.12 after clean editable installs. It also ran the frozen-test stratification analysis on all three versions and the five-seed analysis on Python 3.12. The earlier closeout smoke-tested the eight then-registered package commands. The pilot TESS adapter command runs its bundled analysis directly and does not expose a conventional `--help` option.
 
 ## Rebuild IB1 without overwriting the frozen build
 
