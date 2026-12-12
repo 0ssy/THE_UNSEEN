@@ -129,6 +129,10 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
         self.assertIsNone(case.observation.event_coverage)
         self.assertEqual(diagnostics["bootstrap"]["false_alarm_probability"], 0.017)
         self.assertEqual(diagnostics["bootstrap"]["transit_count"], 2)
+        self.assertEqual(
+            diagnostics["bootstrap"]["raw_element"]["histogram"][0]["statistics"][0]["text"],
+            "-2.0 -1.0 0.0 1.0 2.0",
+        )
         self.assertEqual(diagnostics["centroid"]["mean_sky_offsets"][0]["value_arcsec"], 19.0)
         self.assertEqual(diagnostics["difference_images"][0]["sector"], "1")
         self.assertEqual(
