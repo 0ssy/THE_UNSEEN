@@ -89,11 +89,16 @@ The real-data source log records query parameters, product IDs, URIs, hashes, an
 
 ## Multi-target blind TESS injection-recovery cohort
 
-The earlier TESS injection pilot used one target, one deterministic epoch per configuration, and a local period search around the injected period. A separate cohort workflow now supports manifest-driven preprocessing, multiple targets/observations, random injection epochs, and a blind BLS period search over a fixed range:
+The earlier TESS injection pilot used one target, one deterministic epoch per configuration, and a local period search around the injected period. A separate cohort workflow now supports user-selected public MAST downloads, manifest-driven preprocessing, multiple targets/observations, random injection epochs, and a blind BLS period search over a fixed range:
 
 ```bash
+python -m unseen.fetch_tess_cohort \
+  --target-manifest data/manifests/tess_cohort_targets_pilot.example.json \
+  --output-dir data/raw/tess_cohort/pilot \
+  --sector-ids 1 2 3 4 5
+
 python -m unseen.preprocess_tess_cohort \
-  --manifest data/manifests/tess_injection_cohort_pilot.example.json \
+  --manifest data/raw/tess_cohort/pilot/raw_cohort_manifest.json \
   --output-dir data/processed/tess_cohort/pilot
 
 python -m unseen.evaluate_tess_injection_cohort \
