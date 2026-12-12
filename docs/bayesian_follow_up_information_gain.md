@@ -16,7 +16,7 @@ The output is written to `results/independent_benchmark/ib1_bayesian_follow_up.j
 
 ## Decision model
 
-The prior probability of physical-signal presence is fixed at 0.5 for this controlled experiment. The initial scalar detector statistic is interpreted under a simplified model:
+The prior probability of physical-signal presence is fixed at 0.5 for this controlled experiment. Because eligible cases are explicit primary non-detections, the initial statistic likelihood is conditioned on the simulator's candidate threshold (statistic < 5.0) and is truncated at that threshold. Follow-up statistics are treated as newly observed, uncensored scalar measurements. The simplified model is:
 - absence: Normal(mean 0, standard deviation 1.35);
 - presence: a mixture over a uniform depth prior from 0.0004 to 0.018 and integer event counts 1–14;
 - signal mean: depth divided by the noise-dependent scale, multiplied by relative sensitivity and the square root of effective event coverage;
@@ -30,7 +30,7 @@ Four actions change one public observation metric:
 - noise: normalized noise −0.10, cost 1.0;
 - event coverage: event coverage +0.20, cost 1.0.
 
-The experiment compares expected-information-gain, random, largest-quality-gap, legacy heuristic, and no-follow-up policies under a budget of three simulated cost units. Each action generates a new scalar measurement, and the posterior is updated sequentially.
+The experiment compares expected-information-gain, random, largest-quality-gap, legacy heuristic, and no-follow-up policies under a budget of three simulated cost units. Each action generates a new scalar measurement using the same uniform 1–14 event-count prior, and the posterior is updated sequentially.
 
 ## Leakage boundary
 
