@@ -207,7 +207,20 @@ def _extract_diagnostics(planet_results):
     difference_images = []
     for element in _children(planet_results, "differenceImageResults"):
         difference_images.append({
-            key: value for key, value in element.attrib.items()
+            "attributes": dict(element.attrib),
+            "child_element_names": [_local_name(child.tag) for child in list(element)],
+            "ccd": [dict(child.attrib) for child in _children(element, "ccd")],
+            "quality_metrics": [
+                dict(child.attrib) for child in _children(element, "qualityMetric")
+            ],
+            "tic_centroid_offsets": [
+                _element_summary(child)
+                for child in _children(element, "ticCentroidOffsets")
+            ],
+            "control_centroid_offsets": [
+                _element_summary(child)
+                for child in _children(element, "controlCentroidOffsets")
+            ],
         })
 
     ghost = _child(planet_results, "ghostDiagnosticResults")
@@ -218,6 +231,7 @@ def _extract_diagnostics(planet_results):
         "diagnostic_inventory": _diagnostic_inventory(planet_results),
         "bootstrap": {
             "raw_attributes": bootstrap_raw,
+            "raw_element": _element_summary(bootstrap) if bootstrap is not None else None,
             "false_alarm_probability": bootstrap_significance,
             "transit_count": (
                 _int_value(bootstrap.attrib.get("transitCount"), "bootstrapResults.transitCount")
