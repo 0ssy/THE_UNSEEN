@@ -51,12 +51,6 @@ jobs:
           PYTHONPATH: src
         run: python -m unittest discover -s tests -v
 
-      - name: Run Bayesian IB1 follow-up information-gain experiment
-        if: matrix.python-version == '3.12'
-        env:
-          PYTHONPATH: src
-        run: python -m unseen.evaluate_bayesian_follow_up_ib1 --split test --seed 20261214 --budget 3 --draws 64 --output "$RUNNER_TEMP/ib1_bayesian_follow_up.json"
-
       - name: Run frozen IB1 stratification analysis
         env:
           PYTHONPATH: src
@@ -76,6 +70,5 @@ jobs:
           path: |
             ${{ runner.temp }}/ib1_stratified_analysis.json
             ${{ runner.temp }}/ib1_seed_sensitivity.json
-            ${{ runner.temp }}/ib1_bayesian_follow_up.json
           if-no-files-found: error
           retention-days: 30
