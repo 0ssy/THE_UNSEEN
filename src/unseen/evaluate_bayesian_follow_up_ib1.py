@@ -274,54 +274,6 @@ def expected_information_gain(state, metrics, action, *, seed=0, draws=DEFAULT_D
     )
     return float(max(0.0, information))
 
-def apply_action(metrics, action):
-    if action not in ACTION_EFFECTS:
-        raise ValueError(f"Unsupported follow-up action: {action}")
-    updated = dict(metrics)
-    field, amount, direction = ACTION_EFFECTS[action]
-    if direction == "increase":
-        updated[field] = min(1.0, float(updated[field]) + amount)
-    else:
-        updated[field] = max(0.01, float(updated[field]) - amount)
-    return updated
-
-
-def expected_information_gain(prior, metrics, action, *, seed=0, draws=DEFAULT_DRAWS):
-    """Estimate mutual information I(signal state; future statistic) in nats."""
-    p = float(np.clip(prior, 1e-9, 1.0 - 1e-9))
-    updated = apply_action(metrics, action)
-    field = ACTION_EFFECTS[action][0]
-    if math.isclose(float(updated[field]), float(metrics[field])):
-        return 0.0
-
-    rng = np.random.default_rng(seed)
-    means = _latent_signal_means(updated, rng, draws)
-    z_absent = rng.normal(0.0, DETECTOR_NOISE_SIGMA, size=draws)
-    z_present = means + rng.normal(0.0, DETECTOR_NOISE_SIGMA, size=draws)
-
-    log_h0_absent = -0.5 * (z_absent / DETECTOR_NOISE_SIGMA) ** 2
-    log_h0_absent -= math.log(DETECTOR_NOISE_SIGMA * math.sqrt(2.0 * math.pi))
-    log_h1_absent = _log_normal_density(z_absent, means, DETECTOR_NOISE_SIGMA)
-    log_mix_absent = np.logaddexp(
-        math.log1p(-p) + log_h0_absent,
-        math.log(p) + log_h1_absent,
-    )
-
-    log_h0_present = -0.5 * (z_present / DETECTOR_NOISE_SIGMA) ** 2
-    log_h0_present -= math.log(DETECTOR_NOISE_SIGMA * math.sqrt(2.0 * math.pi))
-    log_h1_present = _log_normal_density(z_present, means, DETECTOR_NOISE_SIGMA)
-    log_mix_present = np.logaddexp(
-        math.log1p(-p) + log_h0_present,
-        math.log(p) + log_h1_present,
-    )
-
-    information = (
-        (1.0 - p) * float(np.mean(log_h0_absent - log_mix_absent))
-        + p * float(np.mean(log_h1_present - log_mix_present))
-    )
-    return float(max(0.0, information))
-
-
 def _quality_gaps(metrics, quality_rule):
     return {
         "coverage": max(0.0, (quality_rule["observed_fraction_min"] - metrics["observed_fraction"]) / quality_rule["observed_fraction_min"]),
