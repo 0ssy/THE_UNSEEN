@@ -53,6 +53,24 @@ python -m unseen.evaluate_independent_baselines --seed 20261208
 
 The current UERE accuracy is 0.934 on 500 held-out IB1 cases. The fixed rule and Random Forest score 0.794 and 0.870 accuracy. These are synthetic simulator results, not astronomical or mission-performance results. UERE emits categorical confidence rather than class probabilities.
 
+Measure variation across five new random draws from the same seven IB1 scenario families:
+
+```bash
+python -m unseen.evaluate_ib1_seed_sensitivity
+```
+
+This is within-simulator seed sensitivity, not validation on new scenario families or real astronomical observations.
+
+The current five-seed and stratified analysis snapshot is recorded in [`ib1_analysis_summary.json`](results/independent_benchmark/ib1_analysis_summary.json). UERE mean accuracy across the five draws was 0.9124 (population SD 0.0148); these samples use the same seven scenario families and do not establish new-family or astronomical generalisation.
+
+Inspect performance across observation conditions and review individual errors without tuning the frozen profile:
+
+```bash
+python -m unseen.analyze_ib1_stratification
+```
+
+The output is a post-hoc descriptive analysis of the same held-out test cases, not an additional independent test.
+
 Evaluate the existing next-observation heuristic on the same held-out families:
 
 ```bash
@@ -94,6 +112,6 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
-The latest local verification passed all 42 regression tests and the source compile check. Passing tests do not establish scientific validity. Observation-condition robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
+The latest GitHub Actions verification passed editable installation, compilation, all 44 regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 robustness analysis also passed on Python 3.12. Passing tests do not establish scientific validity. New-family/alternative-model robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
 
 Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.

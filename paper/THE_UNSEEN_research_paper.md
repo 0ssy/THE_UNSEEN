@@ -1,7 +1,7 @@
 # THE UNSEEN: Evidence-aware interpretation of astronomical search outcomes under observation constraints
 
-**Draft prepared by:** Manus AI  
-**Scientific authorship and affiliations:** To be assigned by the project owner before submission
+**Manuscript status:** Working draft  
+**Scientific author(s) and affiliation(s):** To be supplied and approved by the project owner before submission
 
 ## Abstract
 
@@ -111,6 +111,14 @@ UERE returned `inconclusive` on 201 cases and assigned one of the other four out
 
 The Random Forest’s multiclass Brier score was 0.1793, macro one-vs-rest ROC AUC was 0.9876, and log loss was 0.2779. Its top-label expected calibration error was 0.0595 using ten equal-width bins. At maximum predicted probability thresholds of 0.8 and 0.9, coverage was 0.772 and 0.522, with selective accuracy 0.9637 and 0.9962, respectively. These probability measurements apply only to the single IB1 test split and do not establish calibrated confidence for real astronomical observations.
 
+### Observation-condition and multi-seed analysis
+
+For the frozen 500-case test split, a paired case bootstrap with 2,000 resamples gave 95% percentile intervals of 0.910–0.954 for accuracy and 0.9061–0.9518 for macro F1. These intervals describe resampling variation within this test set only.
+
+Post-hoc rank-quartile analysis across six observation metrics found accuracy decreasing from 0.984 to 0.872 across increasing normalized-noise quartiles. The other observation dimensions showed non-monotonic patterns. The quartiles each contained 125 cases and are slices of the same test partition; they do not establish causal effects. The 33 errors comprised 23 oracle-absence cases predicted as inconclusive, eight oracle-inconclusive cases predicted as missed, and two oracle-inconclusive cases predicted as scoped absence.
+
+A five-seed sensitivity experiment generated five new IB1 datasets within the same seven scenario families, with 500 test cases per seed. Mean accuracy was 0.9124 (population SD 0.0148) for UERE, 0.8568 (0.0143) for Random Forest, 0.7908 (0.0215) for the fixed rule, and 0.3920 (0.0147) for the majority baseline. UERE also had the highest mean balanced accuracy (0.9153) and macro F1 (0.9164). These new samples vary random cases within the existing family definitions; they do not constitute validation on new scenario families, new physical models, or astronomical data [aggregate analysis](../results/independent_benchmark/ib1_analysis_summary.json).
+
 ### Follow-up quality-rule evaluation
 
 Of the 500 held-out cases, 347 failed at least one IB1 quality condition and 153 met all conditions. The recommender’s primary dimension matched a deficient dimension in 347 of 347 initially inadequate cases. It also proposed a quality action for 51 of the 153 cases that already met the IB1 rule. This evaluation measures agreement between a recommendation heuristic and a fixed quality rule, not whether follow-up improves a physical detection [follow-up results](../results/independent_benchmark/ib1_follow_up_evaluation.json).
@@ -145,7 +153,7 @@ The follow-up experiment shows that the existing heuristic’s primary recommend
 
 IB1 is a simplified scalar simulator, not a validated model of Kepler, TESS, Gaia, or astronomical photometry generally. Its noise process, signal statistic, false-alarm behavior, reference-validation mechanism, and observation distributions are design choices. It does not model raw time-series effects such as correlated stellar variability, instrumental systematics, eclipsing binaries, or blended sources. Its label counts are simulator frequencies, not astronomical prevalence. The direct relationship between the primary detector flag and the `signal_detected` label also makes that class less independent as a measure of detection reasoning [benchmark documentation](../docs/benchmark.md).
 
-The IB1 benchmark has only two held-out test families and one frozen seed. The project has not yet reported accuracy stratified by coverage, sensitivity, or noise; wider robustness analysis; or a consolidated case-by-case failure audit. UERE produces categorical outputs without numerical class probabilities, so probability calibration and confidence-threshold analysis do not apply to its current output format. The Random Forest probability results are from one synthetic partition and are not transferable to observations without external validation.
+The IB1 benchmark still has only two held-out test families. The project now reports post-hoc stratification across six observation metrics, bootstrap intervals on the frozen test split, and five additional random draws within the same seven families. It has not tested new family definitions or alternative physical/detector models. The 33-case disagreement list is available for case-level review, but no independent expert has yet adjudicated those errors. UERE produces categorical outputs without numerical class probabilities, so probability calibration and confidence-threshold analysis do not apply to its current output format. The Random Forest probability results are from one synthetic partition and are not transferable to observations without external validation.
 
 The follow-up evaluator does not simulate actual new measurements, detector outcomes, posterior updates, information gain, or real observation cost. Its action units are bookkeeping units. It cannot determine when additional astronomical observation is unlikely to resolve uncertainty.
 
@@ -155,13 +163,13 @@ The TESS pilot is a single-target, five-sector exercise, and its candidate diagn
 
 THE UNSEEN provides a software framework for assessing supplied astronomical search evidence in relation to observation conditions, declared scope, and provenance. On the synthetic IB1.0 test split, UERE achieved 0.934 accuracy and 0.930 macro F1, compared with accuracies of 0.376 for the majority baseline, 0.794 for the fixed rule, and 0.870 for the Random Forest. Those results describe agreement with a controlled simulator oracle and do not measure astronomical performance.
 
-The real-data work demonstrates adapters and descriptive archive processing, not cross-mission transit sensitivity or candidate confirmation. The present release is therefore a reproducible software and simulator study with limited real-archive integration. Mission-calibrated evaluation, observation-condition stratification, information-gain follow-up modeling, public release, and independent review remain future closeout work.
+The real-data work demonstrates adapters and descriptive archive processing, not cross-mission transit sensitivity or candidate confirmation. The present release is therefore a reproducible software and simulator study with limited real-archive integration. Mission-calibrated evaluation, new-family and alternative-model robustness, information-gain follow-up modeling, public release, and independent review remain future closeout work.
 
 ## Reproducibility statement
 
 The project records the IB1 generator version, seed, family partitions, label rules, runtime versions, file hashes, and frozen result JSON files. UERE assessment is performed before hidden labels are opened. Baseline training uses only the training partition, and the test labels are joined after predictions are generated. The follow-up recommendations are likewise generated before hidden labels are opened. The saved reports record these leakage-control checks [benchmark documentation](../docs/benchmark.md) [reproducibility instructions](../docs/reproducibility.md).
 
-From the repository root, install the declared dependencies and run the unit tests with `python -m pip install -e .` followed by `python -m unittest discover -s tests -v`. Reproduce the frozen UERE test, baselines, and follow-up results with the commands in `docs/reproducibility.md`. The documented clean editable and pinned-dependency installations both passed 38 tests; source and test compilation also passed. The Kepler Q1 and TESS Sector 14 products are not versioned with the project. Their recorded public MAST URIs and SHA-256 hashes are in `docs/real_data_source_log.md`; retrieve them before replaying the adapters. The project has an MIT notice for original software and a CC BY 4.0 notice limited to the four generated IB1.0 core files; [`docs/licensing.md`](../docs/licensing.md) defines their scope. No public release tag, archive DOI, or preprint exists.
+From the repository root, install the declared dependencies and run the unit tests with `python -m pip install -e .` followed by `python -m unittest discover -s tests -v`. Reproduce the frozen UERE test, baselines, and follow-up results with the commands in `docs/reproducibility.md`. The latest GitHub Actions run passed 44 tests, editable installation, and source/test compilation on Python 3.10, 3.11, and 3.12. It also ran the frozen-test stratification analysis on all three versions and the five-seed robustness analysis on Python 3.12. The Kepler Q1 and TESS Sector 14 products are not versioned with the project. Their recorded public MAST URIs and SHA-256 hashes are in `docs/real_data_source_log.md`; retrieve them before replaying the adapters. The project has an MIT notice for original software and a CC BY 4.0 notice limited to the four generated IB1.0 core files; [`docs/licensing.md`](../docs/licensing.md) defines their scope. No public release tag, archive DOI, or preprint exists.
 
 ## References
 

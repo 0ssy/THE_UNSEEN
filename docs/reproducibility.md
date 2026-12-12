@@ -22,7 +22,7 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
-The clean editable installation passed all 38 tests and compiled all source and test modules. The eight registered console commands were smoke-tested. The pilot TESS adapter command runs its bundled analysis directly and does not expose a conventional `--help` option.
+The latest GitHub Actions run passed all 44 tests and compiled all source and test modules on Python 3.10, 3.11, and 3.12 after clean editable installs. It also ran the frozen-test stratification analysis on all three versions and the five-seed analysis on Python 3.12. The earlier closeout smoke-tested the eight then-registered package commands. The pilot TESS adapter command runs its bundled analysis directly and does not expose a conventional `--help` option.
 
 ## Rebuild IB1 without overwriting the frozen build
 
@@ -62,6 +62,24 @@ python -m unseen.evaluate_follow_up_ib1 \
 ```
 
 The frozen test includes 500 cases from two held-out scenario families. Expected UERE accuracy is 0.9340. Expected majority, transparent-rule, and Random Forest accuracy is 0.3760, 0.7940, and 0.8700. The Random Forest uses training labels as supervised targets, not as features; test labels are joined for scoring after predictions are generated. All scores describe IB1's simulator.
+
+Run the post-hoc observation-condition and case-level error analysis without tuning the frozen profile:
+
+```bash
+python -m unseen.analyze_ib1_stratification
+```
+
+The output is saved to `results/independent_benchmark/ib1_stratified_analysis.json`. It re-assesses the test evidence before opening labels and reports descriptive rank-quartile slices for six observation metrics. These slices are exploratory diagnostics of the same frozen test set, not new independent validation.
+
+Measure seed sensitivity across five independently generated IB1 samples, keeping the family split fixed:
+
+```bash
+python -m unseen.evaluate_ib1_seed_sensitivity
+```
+
+This writes `results/independent_benchmark/ib1_seed_sensitivity.json` and does not overwrite the frozen IB1.0 build.
+
+The two additional analysis commands also write detailed JSON outputs under `results/independent_benchmark/`: `ib1_stratified_analysis.json` and `ib1_seed_sensitivity.json`. Their checked aggregate snapshot is `ib1_analysis_summary.json`. The five-seed analysis was executed in CI on Python 3.12; the stratification command and regression suite were executed on Python 3.10, 3.11, and 3.12.
 
 The follow-up output reports recommendation agreement with the IB1 quality rule and a deterministic quality-change budget experiment. It marks information gain as not estimable because no new measurements or detector outcomes are simulated. See [`benchmark.md`](benchmark.md) and [`follow_up_evaluation.md`](follow_up_evaluation.md) for metrics and interpretation.
 

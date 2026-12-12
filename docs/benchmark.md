@@ -1,6 +1,7 @@
 # Independent benchmark IB1
 
-**Prepared by:** THE UNSEEN project team, with implementation notes from the project closeout assistant (draft for scientific-owner review)
+**Prepared by:** THE UNSEEN project team  
+**Status:** Research draft for scientific-owner review
 
 ## Purpose and status
 
@@ -100,7 +101,7 @@ At seed `20261205`, the class counts are:
 
 These are simulator counts, not estimated astronomical prevalence.
 
-### Provisional held-out UERE result
+### Frozen held-out UERE result
 
 Using the fixed `configs/independent_benchmark_uere_profile.json` configuration and the 500 test cases from the two held-out families, the current assessment produced:
 
@@ -138,6 +139,60 @@ For the Random Forest, the five-class Brier score (sum over classes, averaged by
 UERE emits categorical outcomes rather than numerical class probabilities, so Brier score, ROC AUC, probability calibration, and confidence-threshold curves are not available for its current output schema. Its `inconclusive` outcome can be counted as an abstention: on this test split, UERE abstained on 201 cases (0.402) and covered 299 (0.598), with selective accuracy 0.9666 among covered cases. The false-absence count—predictions of `absence_supported_within_scope` where the IB1 oracle label differs—was 2 for UERE, 13 for the fixed rule, and 3 for the Random Forest.
 
 The held-out scores and confusion matrices are saved in `results/independent_benchmark/ib1_test_evaluation.json` and `results/independent_benchmark/ib1_baseline_evaluation.json`. They remain synthetic benchmark measurements, not evidence of mission or astronomical performance. No statistical or domain-specific baseline was added: IB1 uses a simplified scalar simulator without a validated astronomical signal model that would support such a comparison.
+
+## Post-hoc observation-condition analysis
+
+The frozen test partition can also be examined by observation-condition rank quartiles without changing the benchmark, profile, or primary score:
+
+```bash
+python -m unseen.analyze_ib1_stratification
+```
+
+The analysis re-runs the fixed UERE assessment using public evidence, then loads the hidden labels only after predictions are complete. It reports overall accuracy and macro-F1 percentile intervals from a deterministic 2,000-resample paired case bootstrap, plus accuracy, macro F1, per-class metrics, and confusion matrices for rank quartiles of observed fraction, relative sensitivity, normalized noise, event coverage, largest gap, and cadence. Misclassified test cases are listed with their evidence fields for error review. Ties are ordered by investigation ID and may span adjacent quartiles; missing or non-numeric metrics are reported as excluded. The analysis is post-hoc and descriptive: quartiles are not independent experiments, small slices are unstable, and no thresholds are tuned from them. It must not be used to revise the frozen test profile and then report the same test set as an untouched evaluation.
+
+## Multi-seed robustness within the fixed IB1 families
+
+A separate experiment generates five new IB1 datasets with seeds 20261206 through 20261210, keeping the seven scenario-family definitions and the family-disjoint train/validation/test assignment fixed:
+
+```bash
+python -m unseen.evaluate_ib1_seed_sensitivity
+```
+
+Each generated dataset contains 1,750 cases (250 per family) and a 500-case test partition. UERE, the majority baseline, the fixed transparent rule, and the training-only Random Forest are evaluated on each seed. The Random Forest uses a fixed model random seed across runs. The report includes per-seed metrics and mean, population standard deviation, minimum, and maximum for accuracy, balanced accuracy, and macro F1. The original frozen IB1.0 files and reported primary test result are not overwritten.
+
+This is a seed-sensitivity analysis within the same seven simulator families. It does not establish generalisation to new families, alternative physical or detector models, real mission data, or astronomical populations.
+
+## Additional IB1.0 analysis results
+
+The post-hoc analysis of the original 500-case test split produced a 95% paired case-bootstrap percentile interval of [0.910, 0.954] for accuracy and [0.9061, 0.9518] for macro F1, using 2,000 resamples and seed 20261212. These intervals quantify case-resampling variation within this one fixed test partition; they do not account for simulator uncertainty.
+
+Rank-quartile accuracy by observation metric was:
+
+| Observation metric | Q1 | Q2 | Q3 | Q4 |
+|---|---:|---:|---:|---:|
+| Observed fraction | 0.976 | 0.944 | 0.896 | 0.920 |
+| Relative sensitivity | 0.944 | 0.944 | 0.912 | 0.936 |
+| Normalized noise | 0.984 | 0.968 | 0.912 | 0.872 |
+| Event coverage | 0.936 | 0.904 | 0.952 | 0.944 |
+| Largest gap | 0.944 | 0.928 | 0.888 | 0.976 |
+| Cadence | 0.904 | 0.952 | 0.944 | 0.936 |
+
+Each quartile contains 125 cases. Quartiles are rank-based, ordered by metric value and investigation ID; ties may span adjacent quartiles. The strongest monotonic pattern is the reduction in accuracy across increasing noise quartiles. The other dimensions are not monotonic. Class composition also affects macro F1: for example, the observed-fraction quartiles have macro F1 values 0.9546, 0.7501, 0.7141, and 0.7029. These are descriptive slices, not causal effects or independent tests.
+
+The 33 UERE disagreements comprise 23 oracle-absence cases predicted as inconclusive, eight oracle-inconclusive cases predicted as missed, and two oracle-inconclusive cases predicted as scoped absence. The largest error group is therefore conservative abstention on cases where the oracle applies its simulator-defined absence label. The two false-absence predictions remain important and require case-level review; no causal defect is inferred from the aggregate counts alone.
+
+The five-seed experiment used 2,500 new cases per seed across the same seven families, with 500 test cases per seed and the same family-disjoint split. Mean accuracy (population standard deviation) across the five seeds was:
+
+| Method | Accuracy | Balanced accuracy | Macro F1 |
+|---|---:|---:|---:|
+| UERE | 0.9124 (0.0148) | 0.9153 (0.0132) | 0.9164 (0.0132) |
+| Random Forest | 0.8568 (0.0143) | 0.8516 (0.0139) | 0.8492 (0.0156) |
+| Fixed transparent rule | 0.7908 (0.0215) | 0.7133 (0.0141) | 0.6958 (0.0140) |
+| Majority class | 0.3920 (0.0147) | 0.2000 (0.0000) | 0.1126 (0.0030) |
+
+UERE had the highest accuracy, balanced accuracy, and macro F1 in each of the five generated samples. This supports stability across random draws within the current simulator families, not generalisation to unseen families or astronomical data. The frozen seed-20261205 test score of 0.934 remains the primary held-out result; the five-seed mean is a separate sensitivity analysis and does not replace it.
+
+The machine-readable aggregate is saved in [IB1 analysis summary](../results/independent_benchmark/ib1_analysis_summary.json). Full reproducible outputs can be regenerated with the two analysis commands above.
 
 ## Limitations and required review
 
