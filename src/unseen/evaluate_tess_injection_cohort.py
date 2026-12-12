@@ -147,8 +147,12 @@ def inject_box_transit(time, relative_flux, usable, *, period_days, depth, durat
     period_days = float(period_days)
     depth = float(depth)
     duration_days = float(duration_hours) / 24.0
-    if period_days <= 0 or not 0 < depth < 1 or duration_days <= 0:
-        raise ValueError("Injection period, depth and duration must be positive and physical.")
+    if (
+        not np.isfinite(period_days) or not np.isfinite(depth)
+        or not np.isfinite(duration_days) or not np.isfinite(float(epoch))
+        or period_days <= 0 or not 0 < depth < 1 or duration_days <= 0
+    ):
+        raise ValueError("Injection period, depth, duration and epoch must be finite and physical.")
     if duration_days >= period_days:
         raise ValueError("Transit duration must be shorter than the orbital period.")
 
@@ -345,6 +349,15 @@ def evaluate_tess_injection_cohort(
     loaded = []
     observation_ids = set()
     for observation in observations:
+        if not isinstance(observation, dict):
+            raise ValueError("Every observation entry must be a JSON object.")
+        for field in (
+            "observation_id", "target_id", "mission", "instrument",
+            "time_system", "selection_rationale",
+        ):
+            value = observation.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"Every observation requires a non-empty {field}.")
         observation_id = observation.get("observation_id")
         if not isinstance(observation_id, str) or not observation_id:
             raise ValueError("Every observation requires a non-empty observation_id.")
