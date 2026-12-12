@@ -49,6 +49,7 @@ def _safe_slug(value):
 def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids=None):
     """Select public products using explicit author/exposure/sector metadata."""
     table = search_table.copy().reset_index(drop=True)
+    table["_search_index"] = np.arange(len(table), dtype=int)
     required = {"exptime", "dataRights", "productFilename", "dataURI"}
     missing = sorted(required - set(table.columns))
     if missing:
@@ -235,7 +236,7 @@ def fetch_tess_cohort(
                 })
                 continue
 
-            selected_indices = selected.index.to_list()
+            selected_indices = selected["_search_index"].astype(int).to_list()
             selected_search = search[selected_indices]
             downloaded = selected_search.download_all(
                 download_dir=str(fits_dir),
@@ -274,9 +275,9 @@ def fetch_tess_cohort(
                 fits_hash = _sha256(fits_candidates[0]) if fits_candidates else None
                 metadata["fits_sha256"] = fits_hash
                 metadata["raw_csv_sha256"] = csv_hash
-                metadata["flux_field"] = (
-                    light_curve.meta.get("FLUX_COLUMN")
-                    if hasattr(light_curve, "meta") else None
+                light_curve_metadata = getattr(light_curve, "meta", None) or {}
+                metadata["flux_field"] = _json_value(
+                    light_curve_metadata.get("FLUX_COLUMN")
                 )
                 metadata["flux_semantics_note"] = (
                     "CSV flux is the Lightkurve LightCurve.flux field for this exact SPOC product; "
