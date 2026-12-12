@@ -61,3 +61,14 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -m unseen.evaluate_ib1_seed_sensitivity --output "$RUNNER_TEMP/ib1_seed_sensitivity.json"
+
+      - name: Upload reproducible IB1 analysis outputs
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ib1-analysis-${{ github.run_id }}
+          path: |
+            $RUNNER_TEMP/ib1_stratified_analysis.json
+            $RUNNER_TEMP/ib1_seed_sensitivity.json
+          if-no-files-found: error
+          retention-days: 30
