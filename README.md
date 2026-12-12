@@ -125,4 +125,4 @@ A separate synthetic follow-up experiment now models new scalar measurements and
 python -m unseen.evaluate_bayesian_follow_up_ib1 --split test --seed 20261214 --budget 3 --draws 64
 ```
 
-Its expected information gain is conditional on an explicit simplified IB1 likelihood and prior; it is not a real-mission observing optimizer. See [the model assumptions and limitations](docs/bayesian_follow_up_information_gain.md).
+Its expected information gain uses a particle posterior over signal depth and event count under an explicit simplified IB1 likelihood and prior; it is not a real-mission observing optimizer. See [the model assumptions and limitations](docs/bayesian_follow_up_information_gain.md).
