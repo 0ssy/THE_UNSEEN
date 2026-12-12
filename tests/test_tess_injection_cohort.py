@@ -1,0 +1,208 @@
+"""Tests for multi-observation TESS preprocessing and blind injection recovery."""
+
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import numpy as np
+import pandas as pd
+
+from unseen.preprocess_tess_cohort import preprocess_tess_cohort_manifest
+from unseen.evaluate_tess_injection_cohort import (
+    classify_period_recovery,
+    evaluate_tess_injection_cohort,
+    inject_box_transit,
+    load_processed_observation,
+)
+
+
+def make_raw_source(path, seed=1):
+    rng = np.random.default_rng(seed)
+    time = np.arange(0.0, 30.0, 0.02)
+    flux = 1000.0 * (1.0 + rng.normal(0.0, 0.0001, size=time.size))
+    quality = np.zeros(time.size, dtype=int)
+    quality[100:105] = 1
+    quality[720:724] = 2
+    pd.DataFrame({
+        "time": time,
+        "pdcsap_flux": flux,
+        "quality": quality,
+        "flux_err": np.full(time.size, 0.1),
+    }).to_csv(path, index=False)
+
+
+def make_source_manifest(directory, *, duplicate=False):
+    directory = Path(directory)
+    raw_dir = directory / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    observations = []
+    for index, tic in enumerate(("TIC 100001", "TIC 200002"), start=1):
+        filename = f"target_{index}_sector_01.csv"
+        make_raw_source(raw_dir / filename, seed=index)
+        source_files = [{
+            "path": f"raw/{filename}",
+            "sector_id": "1",
+            "time_column": "time",
+            "flux_column": "pdcsap_flux",
+            "quality_column": "quality",
+            "mast_product_metadata": {
+                "data_rights": "PUBLIC",
+                "product_filename": f"target_{index}_sector_01.fits",
+            },
+        }]
+        if duplicate and index == 1:
+            source_files.append(dict(source_files[0]))
+        observations.append({
+            "observation_id": f"obs_{index}",
+            "target_id": tic,
+            "mission": "TESS",
+            "instrument": "SPOC",
+            "time_system": "BTJD",
+            "selection_rationale": "Synthetic test observation; no astronomical label is assigned.",
+            "sector_or_quarter_ids": ["1"],
+            "source_files": source_files,
+        })
+    manifest = {
+        "schema_version": "1.0",
+        "cohort_id": "TEST-TESS-COHORT",
+        "observations": observations,
+    }
+    path = directory / "source_manifest.json"
+    path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return path
+
+
+class TessCohortPreprocessingTests(unittest.TestCase):
+    def test_preprocesses_multiple_targets_and_preserves_provenance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_manifest = make_source_manifest(directory)
+            result, output_path = preprocess_tess_cohort_manifest(
+                source_manifest, Path(directory) / "processed"
+            )
+            self.assertTrue(output_path.is_file())
+            self.assertEqual(len(result["observations"]), 2)
+            self.assertEqual(result["observations"][0]["target_id"], "TIC 100001")
+            source = result["observations"][0]["source_products"][0]
+            self.assertEqual(source["raw_rows"], 1500)
+            self.assertGreater(source["usable_rows"], 1400)
+            self.assertEqual(source["quality_equals"], 0.0)
+            self.assertEqual(len(source["source_sha256"]), 64)
+            self.assertEqual(len(source["processed_sha256"]), 64)
+            processed = pd.read_csv(
+                Path(directory) / "processed" / result["observations"][0]["processed_files"][0]
+            )
+            self.assertIn("relative_flux", processed.columns)
+            self.assertIn("usable_for_initial_analysis", processed.columns)
+            self.assertFalse(bool(processed.loc[100, "usable_for_initial_analysis"]))
+
+    def test_preprocessor_rejects_non_spoc_mission(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_manifest = make_source_manifest(directory)
+            manifest = json.loads(source_manifest.read_text())
+            manifest["observations"][0]["mission"] = "KEPLER"
+            source_manifest.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "must describe TESS SPOC"):
+                preprocess_tess_cohort_manifest(
+                    source_manifest, Path(directory) / "processed"
+                )
+
+    def test_preprocessor_rejects_duplicate_source_basenames(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_manifest = make_source_manifest(directory, duplicate=True)
+            with self.assertRaisesRegex(ValueError, "duplicate source basenames"):
+                preprocess_tess_cohort_manifest(
+                    source_manifest, Path(directory) / "processed"
+                )
+
+
+class TessBlindInjectionCohortTests(unittest.TestCase):
+    def test_box_injection_reports_observed_and_expected_transits(self):
+        time = np.arange(0.0, 12.0, 0.02)
+        flux = np.zeros_like(time)
+        usable = np.ones(time.size, dtype=bool)
+        usable[200:300] = False
+        result = inject_box_transit(
+            time, flux, usable,
+            period_days=2.0, depth=0.01, duration_hours=2.0, epoch=0.2,
+        )
+        self.assertGreaterEqual(result["expected_transit_count"], 5)
+        self.assertGreaterEqual(result["observed_transit_count"], 4)
+        self.assertLessEqual(
+            result["in_transit_cadences_usable"],
+            result["in_transit_cadences_all"],
+        )
+        self.assertIsNotNone(result["observed_transit_fraction"])
+
+    def test_period_recovery_classifies_exact_harmonic_and_miss(self):
+        status, error, harmonic = classify_period_recovery(2.0, 2.01, tolerance=0.01)
+        self.assertEqual(status, "exact_period_recovery")
+        self.assertIsNone(harmonic)
+        status, _, harmonic = classify_period_recovery(2.0, 1.0, tolerance=0.01)
+        self.assertEqual(status, "harmonic_alias")
+        self.assertEqual(harmonic, "half_period")
+        status, _, harmonic = classify_period_recovery(2.0, 2.8, tolerance=0.01)
+        self.assertEqual(status, "not_recovered")
+        self.assertIsNone(harmonic)
+
+    def test_two_target_multi_epoch_blind_evaluation_is_reproducible(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_manifest = make_source_manifest(directory)
+            _, processed_manifest = preprocess_tess_cohort_manifest(
+                source_manifest, Path(directory) / "processed"
+            )
+            kwargs = {
+                "periods_days": [2.3],
+                "depths": [0.01],
+                "injection_durations_hours": [2.0],
+                "epochs_per_configuration": 2,
+                "min_period_days": 1.0,
+                "max_period_days": 4.0,
+                "duration_grid_hours": [1.0, 2.0, 3.0],
+                "period_grid_size": 400,
+                "period_tolerance": 0.01,
+                "seed": 73,
+            }
+            first = evaluate_tess_injection_cohort(processed_manifest, **kwargs)
+            second = evaluate_tess_injection_cohort(processed_manifest, **kwargs)
+
+        self.assertEqual(first["summary"]["target_count"], 2)
+        self.assertEqual(first["summary"]["observation_count"], 2)
+        self.assertEqual(first["summary"]["trial_count"], 4)
+        self.assertEqual(first["summary"]["eligible_trial_count"], 4)
+        self.assertEqual(
+            [row["epoch_injected"] for row in first["trial_results"]],
+            [row["epoch_injected"] for row in second["trial_results"]],
+        )
+        self.assertEqual(
+            [row["recovered_period_days"] for row in first["trial_results"]],
+            [row["recovered_period_days"] for row in second["trial_results"]],
+        )
+        self.assertGreaterEqual(
+            first["summary"]["exact_period_recovery_rate"], 0.5
+        )
+        self.assertTrue(all(
+            row["blind_search_grid_points"] == 400
+            for row in first["trial_results"]
+        ))
+
+    def test_combined_products_with_duplicate_times_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_manifest = make_source_manifest(directory, duplicate=True)
+            _, processed_manifest = preprocess_tess_cohort_manifest(
+                source_manifest, Path(directory) / "processed"
+            )
+            processed = json.loads(processed_manifest.read_text())
+            processed["observations"][0]["processed_files"] = (
+                processed["observations"][0]["processed_files"][:2]
+            )
+            processed_manifest.write_text(json.dumps(processed))
+            with self.assertRaisesRegex(ValueError, "duplicate or non-increasing timestamps"):
+                load_processed_observation(
+                    processed_manifest,
+                    processed["observations"][0],
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()
