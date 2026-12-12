@@ -245,10 +245,20 @@ def _select_planet_results(root, planet_number):
         candidate = _child(result, "planetCandidate")
         if candidate is None:
             continue
-        number = _int_value(
-            result.attrib.get("planetNumber") or candidate.attrib.get("planetNumber"),
-            "planetResults.planetNumber",
+        parent_number = _int_value(
+            result.attrib.get("planetNumber"), "planetResults.planetNumber"
         )
+        candidate_number = _int_value(
+            candidate.attrib.get("planetNumber"), "planetCandidate.planetNumber"
+        )
+        if (
+            parent_number is not None and candidate_number is not None
+            and parent_number != candidate_number
+        ):
+            raise ValueError(
+                "planetResults and planetCandidate planetNumber attributes disagree."
+            )
+        number = parent_number if parent_number is not None else candidate_number
         matches.append((number, result, candidate))
     if not matches:
         raise ValueError("No planetResults/planetCandidate elements were found.")
@@ -348,6 +358,7 @@ def parse_tess_dvr_xml(xml_path, *, planet_number=None, source_url=None):
         "candidate_fields": candidate_fields,
         "all_transits_fit_full_convergence": fit_converged,
         "model_parameters": parameters,
+        "candidate_element": _element_summary(candidate),
     }
 
     filename = path.name
