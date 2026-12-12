@@ -53,6 +53,14 @@ python -m unseen.evaluate_independent_baselines --seed 20261208
 
 The current UERE accuracy is 0.934 on 500 held-out IB1 cases. The fixed rule and Random Forest score 0.794 and 0.870 accuracy. These are synthetic simulator results, not astronomical or mission-performance results. UERE emits categorical confidence rather than class probabilities.
 
+Measure variation across five new random draws from the same seven IB1 scenario families:
+
+```bash
+python -m unseen.evaluate_ib1_seed_sensitivity
+```
+
+This is within-simulator seed sensitivity, not validation on new scenario families or real astronomical observations.
+
 Inspect performance across observation conditions and review individual errors without tuning the frozen profile:
 
 ```bash
