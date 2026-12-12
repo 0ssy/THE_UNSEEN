@@ -159,6 +159,37 @@ class TessCohortFetcherTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dataRights"):
             select_public_spoc_products(table)
 
+    def test_no_matching_products_are_recorded_as_archive_unavailability(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target_manifest = root / "targets.json"
+            target_manifest.write_text(json.dumps({
+                "schema_version": "1.0",
+                "cohort_id": "TEST-UNAVAILABLE",
+                "targets": [{
+                    "target_id": "TIC 999999",
+                    "selection_rationale": "Synthetic test target.",
+                    "sector_ids": [99],
+                }],
+            }))
+            fake_module = ModuleType("lightkurve")
+            fake_module.LightCurve = FakeLightCurve
+            fake_module.search_lightcurve = (
+                lambda target_id, mission, author: FakeSearch(make_search_table())
+            )
+            with patch.dict(sys.modules, {"lightkurve": fake_module}):
+                result, _ = fetch_tess_cohort(
+                    target_manifest,
+                    root / "raw_download",
+                    max_products_per_target=10,
+                )
+        self.assertEqual(result["observations"], [])
+        self.assertEqual(len(result["unavailable_targets"]), 1)
+        self.assertIn(
+            "not evidence of no TCE",
+            result["unavailable_targets"][0]["interpretation"],
+        )
+
     def test_fetcher_preserves_correct_filtered_product_rows_and_preprocessor_consumes_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
