@@ -17,7 +17,7 @@ The output is written to `results/independent_benchmark/ib1_bayesian_follow_up.j
 
 ## Decision model
 
-The prior probability of physical-signal presence is fixed at 0.5 for this controlled experiment. Because eligible cases are explicit primary non-detections, the initial statistic likelihood is conditioned on the simulator's candidate threshold (statistic < 5.0) and is truncated at that threshold. Follow-up statistics are treated as newly observed, uncensored scalar measurements. The simplified model is:
+The prior probability of physical-signal presence is fixed at 0.5 for this controlled experiment. Eligible cases are filtered to primary non-detections, but the exact scalar detector statistic is also observed. The statistic therefore uses its ordinary, untruncated density under each hypothesis. Applying a truncated density while retaining the population prior would double-count the selection condition. The false-alarm non-trigger factor is common to both physical-state hypotheses at a fixed noise level and cancels in the likelihood ratio. Follow-up statistics are treated as newly observed scalar measurements. The simplified model is:
 - absence: Normal(mean 0, standard deviation 1.35);
 - presence: a mixture over a uniform depth prior from 0.0004 to 0.018 and integer event counts 1–14;
 - signal mean: depth divided by the noise-dependent scale, multiplied by relative sensitivity and the square root of effective event coverage;
