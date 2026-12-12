@@ -680,7 +680,16 @@ def main():
         "evaluation_count": result["evaluation_count"],
         "initial_brier_score": result["initial_posterior_metrics"]["brier_score"],
         "expected_information_gain_status": result["information_gain"]["status"],
-        "strategies": {name: report["metrics"]["brier_score"] for name, report in result["strategies"].items()},
+        "strategies": {
+            name: {
+                **report["metrics"],
+                "mean_simulated_cost_units": report["mean_simulated_cost_units"],
+                "mean_model_expected_information_gain_nats": report["mean_model_expected_information_gain_nats"],
+                "mean_realized_entropy_reduction_nats": report["mean_realized_entropy_reduction_nats"],
+                "action_counts": report["action_counts"],
+            }
+            for name, report in result["strategies"].items()
+        },
         "output": args.output,
     }, indent=2))
 
