@@ -1,0 +1,92 @@
+# TESS SPOC DV XML evidence adapter
+
+## Purpose and boundary
+
+This adapter reads one local TESS Science Processing Operations Center (SPOC) Data Validation Results XML product and creates a standardized UERE evidence case plus an inventory of the diagnostics present in that product. It is an evidence-extraction and provenance utility for human review. It is not a transit detector, a planet classifier, a completeness estimator, or an independent validation system.
+
+A TESS Threshold Crossing Event (TCE) is a detection made by the Transiting Planet Search (TPS) algorithm. It represents a statistically significant periodic transit-like dimming, but a TCE is not confirmation of a transiting planet. The SPOC Data Validation (DV) products provide further diagnostics for the detected event. [1]
+
+A crucial scope limit: MAST states that DV products are generated only for targets with detected TCEs. This XML product is therefore a candidate-level record, not a catalogue of targets with no detected signal. It cannot by itself benchmark THE UNSEEN's ability to reason about non-detections. [2]
+
+## Reproduction
+
+Install the project in editable mode, then run:
+
+```bash
+python -m unseen.tess_dvr_xml_adapter \
+  --xml path/to/tess_target_dvr.xml.gz \
+  --planet-number 1 \
+  --output data/processed/uere/tess_dvr_case.json
+```
+
+The adapter reads a local `_dvr.xml` or `_dvr.xml.gz` file. It does not download archive products. If the exact MAST product URL is known, provide it with `--source-url`; the URL is never inferred from the filename. If a target has multiple TCEs, `--planet-number` must identify the `planetResults.planetNumber` to extract.
+
+The output contains:
+- the standardized UERE evidence case;
+- the UERE assessment;
+- the diagnostic inventory, with each diagnostic marked `present` or `missing_from_product`;
+- raw source attributes and normalized values for selected TCE and DV diagnostic fields;
+- the SHA-256 digest of the uncompressed XML payload;
+- the namespace, product filename, and root target/pipeline/sector metadata.
+
+No mission products, candidate rows, or derived case files should be committed unless the project owner has explicitly approved the exact data and license scope.
+
+## Field mapping
+
+The adapter uses the documented TESS DV XML vocabulary and namespace `http://www.nasa.gov/2018/TESS/DV`. The current supported namespace is intentionally explicit. If a future product uses a new namespace or schema revision, the parser fails rather than silently assuming compatibility. MAST documents the DV XML product and a separate XSD schema; the XSD is updated when the structure changes. [1]
+
+| Source field | UERE mapping | Interpretation |
+|---|---|---|
+| `dvTargetResults@ticId` | `target_id` | Target identifier, prefixed as TIC. |
+| `dvTargetResults@pipelineTaskId` | Provenance | Pipeline task identifier. |
+| `dvTargetResults@sectorsObserved` | Search scope and provenance | Preserved exactly as supplied. |
+| `planetResults@planetNumber` | Investigation identifier | TCE selector within the target DV file. |
+| `planetCandidate@orbitalPeriodInDays` | `signal.period_days` | TCE period determined in TPS. |
+| `planetCandidate@trialTransitPulseDurationInHours` | `signal.duration_hours` | Trial pulse duration used by TPS, not necessarily the fitted physical transit duration. |
+| `planetCandidate@maxMultipleEventSigma` | `signal.detection_statistic` | Maximum multiple-event statistic; the TESS data dictionary describes it as a point estimate of transit SNR. |
+| `allTransitsFit/modelParameters/modelParameter[name=transitDepthPpm]` | `signal.depth_fraction` | Converted from ppm to a fraction only if the all-transits fit reports full convergence and the uncertainty is present and valid. |
+| `bootstrapResults@significance` | Diagnostic provenance | Bootstrap probability of false alarm; the raw value is preserved and values outside [0,1], including the documented -1 invalid sentinel, are not normalized as a probability. |
+| `centroidResults` and `differenceImageResults` | Diagnostic provenance | Difference-image centroid and per-sector diagnostics; offsets retain their source units and uncertainties. |
+| `binaryDiscriminationResults` | Diagnostic provenance | Odd/even and period-comparison diagnostic attributes. |
+
+The adapter also preserves all raw `planetCandidate` attributes, fitted model parameter attributes, bootstrap attributes, centroid fields, and per-sector difference-image attributes. It does not convert `observedTransitCount / expectedTransitCount` into UERE `event_coverage`: the documented expected count is the number that would have been observed with complete coverage, while the observed count alone does not describe the fraction of in-transit cadences or the full search window. Both raw counts remain available in provenance. [1]
+
+## Missing evidence and interpretation
+
+The DV XML product does not, by itself, provide enough information to populate:
+- observed fraction of the planned observation window;
+- calibrated relative sensitivity or injection/recovery completeness;
+- a normalized noise measure for the full search window;
+- cadence and largest observation gap;
+- full event-window coverage.
+
+These fields therefore remain null in `ObservationMetrics`. The adapter explicitly records this limitation in measurement notes. It does not infer sensitivity from the number of observed transits, the detection statistic, or the presence of a fitted model.
+
+A diagnostic absent from the selected XML element is marked `missing_from_product`. That means only that the diagnostic was not present in this file. It does not mean the test failed, that the test was not performed elsewhere, or that the diagnostic was scientifically not applicable. A full review may need the TCE summary PDF, full or mini DV report, DV time-series FITS product, light curve, target-pixel file, and their own product versions. [1] [2]
+
+The presence of a `planetCandidate` element sets `signal.candidate_present=true` and the UERE outcome is `signal_detected`, with confidence `candidate_reported_upstream`. This describes the upstream TESS SPOC TPS report only. The adapter sets `independent_validation=false` and does not populate an independent reference candidate. It does not label the TCE as a planet, false positive, or confirmed object.
+
+## Product provenance and versioning
+
+The TESS Data Products Description Document states that DV products can be replaced when DV is rerun, including products with the same filename. It describes the DV XML schema as a separate product that can change during the mission. [1] Therefore:
+- the exact local product bytes are fingerprinted with SHA-256;
+- the product filename and namespace are preserved;
+- the exact source URL is stored only when supplied by the caller;
+- a filename timestamp, local file timestamp, or current archive presence is not treated as first public availability;
+- the local file hash is not a substitute for a release note or point-in-time availability record.
+
+MAST's product table documents the `_dvr.xml` product and the related TCE summary, full DV report, schema, and DV time-series products. TESS-SPOC's product documentation gives the HLSP filename pattern for its DV products. [2] [3]
+
+## Validation status
+
+The automated tests use a compact XML fixture constructed from field names and structures in the TESS Science Data Products Description Document. They test field mapping, multiple-TCE selection, missing diagnostics, invalid sentinels, gzip input, namespace rejection, XML entity-declaration rejection, hashing, and the boundary between pipeline detection and independent validation.
+
+**The fixture is specification-derived, not a downloaded MAST archive file.** The adapter has not yet been verified against a real TESS archive DV XML product in this branch. Before treating it as an archive-ready adapter, run it on at least one exact, locally retrieved MAST product, verify its XML namespace and field structure against the corresponding XSD/product version, and record the product URL, retrieval date, file hash, and any schema differences. Do not use a synthetic fixture run as evidence of real archive compatibility.
+
+## References
+
+[1] Twicken et al. (2020), *TESS Science Data Products Description Document*, EXP-TESS-ARC-ICD-TM-0014 Rev F, especially Sections 10, 11, 13, 14 and Appendix A: https://archive.stsci.edu/files/live/sites/mast/files/home/missions-and-data/active-missions/tess/_documents/EXP-TESS-ARC-ICD-TM-0014-Rev-F.pdf
+
+[2] MAST, *TESS Data Products*: https://archive.stsci.edu/missions-and-data/tess/data-products
+
+[3] MAST, *TESS-SPOC*: https://archive.stsci.edu/hlsp/tess-spoc
