@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 from urllib.parse import quote
 
@@ -27,10 +28,10 @@ def _validate_data_uri(data_uri):
     if not isinstance(data_uri, str) or not data_uri.startswith("mast:TESS/product/"):
         raise ValueError("data_uri must be an exact mast:TESS/product/ URI.")
     relative = data_uri.removeprefix("mast:TESS/product/")
-    if not relative or "/" in relative or relative in {".", ".."}:
-        raise ValueError("Only a single TESS product filename is accepted.")
-    if not (relative.endswith("_dvr.xml") or relative.endswith("_dvr.xml.gz")):
-        raise ValueError("The MAST product must be a TESS SPOC _dvr.xml or _dvr.xml.gz file.")
+    if not re.fullmatch(r"[A-Za-z0-9._-]+_dvr\\.xml(?:\\.gz)?", relative):
+        raise ValueError(
+            "Only a single safe TESS SPOC _dvr.xml or _dvr.xml.gz filename is accepted."
+        )
     return relative
 
 
