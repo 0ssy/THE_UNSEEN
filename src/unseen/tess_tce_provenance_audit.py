@@ -229,7 +229,7 @@ def build_registry(inventory, *, decision_time, availability_ledger=None):
     filename_schema_changes = [
         {
             "filename": filename,
-            "schema_hashes": sorted(hashes),
+            "column_layout_hashes": sorted(hashes),
             "schema_change_detected": len(hashes) > 1,
         }
         for filename, hashes in sorted(filename_schemas.items())
