@@ -45,6 +45,18 @@ def _child(parent, name):
     return matches[0] if matches else None
 
 
+def _element_summary(element):
+    """Preserve a bounded, JSON-compatible summary of a DV XML subtree."""
+    result = {"attributes": dict(element.attrib)}
+    text = (element.text or "").strip()
+    if text:
+        result["text"] = text[:5000]
+    for child in list(element):
+        name = _local_name(child.tag)
+        result.setdefault(name, []).append(_element_summary(child))
+    return result
+
+
 def _float_value(value, field_name):
     if value is None or value == "":
         return None
@@ -210,8 +222,8 @@ def _extract_diagnostics(planet_results):
             "mean_sky_offsets": centroid_values,
         },
         "difference_images": difference_images,
-        "ghost_diagnostic": dict(ghost.attrib) if ghost is not None else None,
-        "secondary_event": dict(secondary.attrib) if secondary is not None else None,
+        "ghost_diagnostic": _element_summary(ghost) if ghost is not None else None,
+        "secondary_event": _element_summary(secondary) if secondary is not None else None,
         "all_transits_fit": {
             "attributes": dict(all_transits_fit.attrib),
             "model_parameters": _model_parameters(all_transits_fit),
