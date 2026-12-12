@@ -35,6 +35,15 @@ def _validate_data_uri(data_uri):
     return relative
 
 
+def _validate_distinct_output_paths(xml_output, card_output, manifest_output):
+    resolved = [
+        Path(value).expanduser().resolve()
+        for value in (xml_output, card_output, manifest_output)
+    ]
+    if len(set(resolved)) != 3:
+        raise ValueError("XML, evidence-card, and manifest output paths must be distinct.")
+
+
 def download_tess_dvr_evidence_card(
     data_uri,
     xml_output,
@@ -125,6 +134,12 @@ def main():
     parser.add_argument("--manifest-output", required=True, help="Download provenance JSON output path.")
     parser.add_argument("--overwrite", action="store_true", help="Replace an existing XML output after successful validation.")
     args = parser.parse_args()
+    try:
+        _validate_distinct_output_paths(
+            args.xml_output, args.card_output, args.manifest_output
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
 
     card, manifest = download_tess_dvr_evidence_card(
         args.data_uri,
