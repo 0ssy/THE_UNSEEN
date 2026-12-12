@@ -1,0 +1,68 @@
+name: Bayesian IB1 follow-up experiment
+
+on:
+  push:
+    branches: [main, "work/**"]
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/unseen/evaluate_bayesian_follow_up_ib1.py"
+      - "tests/test_bayesian_follow_up_ib1.py"
+      - "docs/bayesian_follow_up_information_gain.md"
+      - "configs/independent_benchmark_uere_profile.json"
+      - "src/unseen/generate_independent_benchmark.py"
+      - "pyproject.toml"
+      - ".github/workflows/bayesian-followup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bayesian-follow-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements.txt
+            requirements-lock.txt
+
+      - name: Install package and declared dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Compile source and tests
+        run: python -m compileall -q src tests
+
+      - name: Run Bayesian follow-up regression tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_bayesian_follow_up_ib1.py" -v
+
+      - name: Generate frozen IB1.0 benchmark
+        env:
+          PYTHONPATH: src
+        run: python -m unseen.generate_independent_benchmark --per-family 250 --seed 20261205 --output-dir "$RUNNER_TEMP/ib1"
+
+      - name: Run Bayesian follow-up information-gain evaluation
+        env:
+          PYTHONPATH: src
+        run: python -m unseen.evaluate_bayesian_follow_up_ib1 --dataset-dir "$RUNNER_TEMP/ib1" --split test --seed 20261214 --budget 3 --draws 64 --output "$RUNNER_TEMP/ib1_bayesian_follow_up.json"
+
+      - name: Upload Bayesian follow-up results
+        uses: actions/upload-artifact@v4
+        with:
+          name: ib1-bayesian-follow-up-${{ github.run_id }}
+          path: ${{ runner.temp }}/ib1_bayesian_follow_up.json
+          if-no-files-found: error
+          retention-days: 30
