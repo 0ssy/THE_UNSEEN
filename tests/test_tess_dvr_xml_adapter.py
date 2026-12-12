@@ -209,8 +209,13 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
             payload = VALID_XML.encode("utf-8")
             with gzip.open(path, "wb") as handle:
                 handle.write(payload)
+            compressed_payload = path.read_bytes()
             case, _ = parse_tess_dvr_xml(path, planet_number=1)
         self.assertEqual(case.provenance["product_sha256"], hashlib.sha256(payload).hexdigest())
+        self.assertEqual(
+            case.provenance["product_file_sha256"],
+            hashlib.sha256(compressed_payload).hexdigest(),
+        )
 
     def test_evidence_card_is_pipeline_candidate_not_independent_confirmation(self):
         with tempfile.TemporaryDirectory() as directory:
