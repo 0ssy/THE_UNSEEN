@@ -22,7 +22,9 @@ The prior probability of physical-signal presence is fixed at 0.5 for this contr
 - signal mean: depth divided by the noise-dependent scale, multiplied by relative sensitivity and the square root of effective event coverage;
 - future measurements have independent Normal noise with standard deviation 1.35.
 
-The expected information gain is the mutual information between binary signal presence and a future scalar statistic, estimated by Monte Carlo and reported in nats. The action policy selects the available action with the largest expected information gain per simulated cost unit.
+The initial measurement updates both the binary signal-presence probability and a particle approximation to the conditional depth/event-count distribution under the signal-present hypothesis. Each follow-up measurement updates those latent-particle weights again. The follow-up simulator uses the hidden physical-presence indicator only to select the null or signal-present branch; when signal-present, it samples depth and event count from the current model posterior rather than reading the hidden physical depth.
+
+The expected information gain is the mutual information between binary signal presence and a future scalar statistic, conditional on the current binary posterior and latent-particle weights. It is estimated by Monte Carlo and reported in nats. The action policy selects the available action with the largest expected information gain per simulated cost unit.
 
 Four actions change one public observation metric:
 - coverage: observed fraction +0.15, cost 1.0;
@@ -34,10 +36,10 @@ The experiment compares expected-information-gain, random, largest-quality-gap, 
 
 ## Leakage boundary
 
-Eligible cases are public primary non-detections with at least one usable observation. The initial posterior and each policy's first action are calculated from public evidence before the hidden labels file is opened. Hidden physical truth is used only by the follow-up measurement simulator and final scoring; it is not passed to the action-selection function. The final metrics compare posterior probabilities with the simulator's physical-presence variable, not with the five-class UERE outcome label.
+Eligible cases are public primary non-detections with at least one usable observation. The initial posterior and each policy's first action are calculated from public evidence before the hidden labels file is opened. Hidden physical truth is used only by the follow-up measurement simulator and final scoring; it is not passed to the action-selection function. The simulator reads only the physical-presence bit to choose the null or signal-present branch; the hidden physical depth is not used. Signal depth and event count for a simulated follow-up are sampled from the current model posterior. The final metrics compare posterior probabilities with the simulator's physical-presence variable, not with the five-class UERE outcome label.
 
 ## Interpretation and limitations
 
-This is a controlled Bayesian experiment under an assumed IB1 likelihood. The depth prior, event-count prior, scalar Gaussian noise, action effects, costs, and prior signal prevalence are design assumptions. The model is not calibrated against TESS or any other mission, does not simulate raw photometry, correlated stellar variability, instrumental systematics, or real observing constraints, and does not estimate telescope time or financial cost.
+This is a controlled Bayesian experiment under an assumed IB1 likelihood. The depth prior, event-count prior, scalar Gaussian noise, action effects, costs, and prior signal prevalence are design assumptions. The event-count prior is an approximation because the IB1 generator caps event counts in some long-period/family cases. The model is not calibrated against TESS or any other mission, does not simulate raw photometry, correlated stellar variability, instrumental systematics, or real observing constraints, and does not estimate telescope time or financial cost.
 
 The IB1 generator caps event counts for some long-period and family-specific cases. The non-detection evidence does not expose the hidden period or scenario family to the action policy, so this experiment uses a uniform 1–14 event-count prior instead. This is an explicit likelihood approximation and possible source of model mismatch. Expected information gain is conditional on the stated prior and likelihood. It is not a universal ranking of follow-up observations. The action-unit costs are bookkeeping only. Do not describe this result as validated observatory scheduling or mission performance. A later real-data study requires instrument-aware likelihood calibration and domain review.
