@@ -71,6 +71,14 @@ python -m unseen.analyze_ib1_stratification
 
 The output is saved to `results/independent_benchmark/ib1_stratified_analysis.json`. It re-assesses the test evidence before opening labels and reports descriptive rank-quartile slices for six observation metrics. These slices are exploratory diagnostics of the same frozen test set, not new independent validation.
 
+Measure seed sensitivity across five independently generated IB1 samples, keeping the family split fixed:
+
+```bash
+python -m unseen.evaluate_ib1_seed_sensitivity
+```
+
+This writes `results/independent_benchmark/ib1_seed_sensitivity.json` and does not overwrite the frozen IB1.0 build.
+
 The follow-up output reports recommendation agreement with the IB1 quality rule and a deterministic quality-change budget experiment. It marks information gain as not estimable because no new measurements or detector outcomes are simulated. See [`benchmark.md`](benchmark.md) and [`follow_up_evaluation.md`](follow_up_evaluation.md) for metrics and interpretation.
 
 ## Restore the recorded Kepler and TESS FITS products
