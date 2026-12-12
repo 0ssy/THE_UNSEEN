@@ -122,6 +122,20 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
         self.assertEqual(case.signal.period_days, 5.0)
         self.assertIsNone(case.signal.depth_fraction)
 
+    def test_absent_diagnostics_are_marked_missing_not_failed(self):
+        xml = VALID_XML.replace(
+            '<dv:bootstrapResults significance="0.017" transitCount="4"\n      bootstrapThresholdForDesiredPfa="10.1"/>',
+            "",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_xml(directory, xml)
+            _, diagnostics = parse_tess_dvr_xml(path, planet_number=1)
+        self.assertEqual(
+            diagnostics["diagnostic_inventory"]["bootstrapResults"],
+            "missing_from_product",
+        )
+        self.assertIsNone(diagnostics["bootstrap"]["false_alarm_probability"])
+
     def test_missing_or_unconverged_model_fit_does_not_invent_depth(self):
         xml = VALID_XML.replace(
             'fullConvergence="true"', 'fullConvergence="false"'
