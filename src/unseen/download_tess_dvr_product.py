@@ -28,7 +28,7 @@ def _validate_data_uri(data_uri):
     if not isinstance(data_uri, str) or not data_uri.startswith("mast:TESS/product/"):
         raise ValueError("data_uri must be an exact mast:TESS/product/ URI.")
     relative = data_uri.removeprefix("mast:TESS/product/")
-    if not re.fullmatch(r"[A-Za-z0-9._-]+_dvr\\.xml(?:\\.gz)?", relative):
+    if not re.fullmatch(r"[A-Za-z0-9._-]+_dvr\.xml(?:\.gz)?", relative):
         raise ValueError(
             "Only a single safe TESS SPOC _dvr.xml or _dvr.xml.gz filename is accepted."
         )
