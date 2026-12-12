@@ -286,20 +286,42 @@ def _summarize_trials(rows):
     exact = sum(row["recovery_status"] == "exact_period_recovery" for row in eligible)
     harmonic = sum(row["recovery_status"] == "harmonic_alias" for row in eligible)
     not_recovered = sum(row["recovery_status"] == "not_recovered" for row in eligible)
+    baseline_known = [
+        row for row in eligible if row["baseline_period_status"] is not None
+    ]
+    baseline_exact = sum(
+        row["baseline_period_already_matched"] is True for row in baseline_known
+    )
+    incremental_known = [
+        row for row in eligible
+        if row["incremental_exact_period_recovery"] is not None
+    ]
+    incremental_exact = sum(
+        row["incremental_exact_period_recovery"] is True for row in incremental_known
+    )
     return {
         "trial_count": total,
         "eligible_trial_count": len(eligible),
-        "exact_period_recovery_count": exact,
+        "exact_period_match_count": exact,
         "harmonic_alias_count": harmonic,
         "not_recovered_count": not_recovered,
+        "baseline_exact_period_match_count": baseline_exact,
+        "incremental_exact_period_recovery_count": incremental_exact,
         "insufficient_observed_transits_count": sum(
             row["recovery_status"] == "insufficient_observed_transits" for row in rows
         ),
         "insufficient_usable_cadences_count": sum(
             row["recovery_status"] == "insufficient_usable_cadences" for row in rows
         ),
-        "exact_period_recovery_rate": (
+        "exact_period_match_rate": (
             float(exact / len(eligible)) if eligible else None
+        ),
+        "incremental_exact_period_recovery_rate": (
+            float(incremental_exact / len(incremental_known))
+            if incremental_known else None
+        ),
+        "baseline_exact_period_match_rate": (
+            float(baseline_exact / len(baseline_known)) if baseline_known else None
         ),
         "harmonic_alias_rate": (
             float(harmonic / len(eligible)) if eligible else None
@@ -488,7 +510,15 @@ def evaluate_tess_injection_cohort(
                             "original_best_bls_power": (
                                 control_bls["power"] if control_bls else None
                             ),
+                            "baseline_period_status": None,
+                            "baseline_period_already_matched": None,
+                            "baseline_harmonic_alias_type": None,
+                            "incremental_exact_period_recovery": None,
                             "recovered_period_days": None,
+                            "recovered_transit_time": None,
+                            "epoch_phase_error_days": None,
+                            "depth_error_fraction": None,
+                            "duration_error_fraction": None,
                             "recovered_duration_hours": None,
                             "recovered_depth_fraction": None,
                             "injected_best_bls_power": None,
@@ -499,6 +529,20 @@ def evaluate_tess_injection_cohort(
                             "control_bls_status": control_error or "evaluated",
                             "selection_rationale": observation["selection_rationale"],
                         }
+
+                        if control_bls is not None:
+                            baseline_status, _, baseline_harmonic = classify_period_recovery(
+                                period,
+                                control_bls["period_days"],
+                                tolerance=period_tolerance,
+                            )
+                            row.update({
+                                "baseline_period_status": baseline_status,
+                                "baseline_period_already_matched": (
+                                    baseline_status == "exact_period_recovery"
+                                ),
+                                "baseline_harmonic_alias_type": baseline_harmonic,
+                            })
 
                         if usable_time.size < int(min_usable_cadences):
                             row["recovery_status"] = "insufficient_usable_cadences"
@@ -518,10 +562,23 @@ def evaluate_tess_injection_cohort(
                                 recovered["period_days"],
                                 tolerance=period_tolerance,
                             )
+                            phase_error = (
+                                (recovered["transit_time"] - float(epoch) + period / 2.0)
+                                % period
+                            ) - period / 2.0
                             row.update({
                                 "recovered_period_days": recovered["period_days"],
+                                "recovered_transit_time": recovered["transit_time"],
+                                "epoch_phase_error_days": float(phase_error),
                                 "recovered_duration_hours": recovered["duration_hours"],
+                                "duration_error_fraction": (
+                                    (recovered["duration_hours"] - injection_duration)
+                                    / injection_duration
+                                ),
                                 "recovered_depth_fraction": recovered["depth"],
+                                "depth_error_fraction": (
+                                    (recovered["depth"] - depth) / depth
+                                ),
                                 "injected_best_bls_power": recovered["power"],
                                 "bls_power_change_from_original": (
                                     recovered["power"] - control_bls["power"]
@@ -530,6 +587,10 @@ def evaluate_tess_injection_cohort(
                                 "period_error_fraction": period_error,
                                 "harmonic_alias_type": harmonic,
                                 "recovery_status": status,
+                                "incremental_exact_period_recovery": (
+                                    status == "exact_period_recovery"
+                                    and row["baseline_period_already_matched"] is False
+                                ),
                                 "blind_search_grid_points": recovered["coarse_grid_points"],
                             })
                         trial_results.append(row)
@@ -677,7 +738,10 @@ def main():
         "observation_count": result["summary"]["observation_count"],
         "trial_count": result["summary"]["trial_count"],
         "eligible_trial_count": result["summary"]["eligible_trial_count"],
-        "exact_period_recovery_rate": result["summary"]["exact_period_recovery_rate"],
+        "exact_period_match_rate": result["summary"]["exact_period_match_rate"],
+        "incremental_exact_period_recovery_rate": result["summary"][
+            "incremental_exact_period_recovery_rate"
+        ],
     }, indent=2))
 
 
