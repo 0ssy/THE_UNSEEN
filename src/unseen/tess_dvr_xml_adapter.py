@@ -131,6 +131,8 @@ def _model_parameters(all_transits_fit):
 
 def _diagnostic_inventory(planet_results):
     names = (
+        "planetCandidate",
+        "weakSecondary",
         "allTransitsFit",
         "oddTransitsFit",
         "evenTransitsFit",
@@ -141,10 +143,16 @@ def _diagnostic_inventory(planet_results):
         "differenceImageResults",
         "ghostDiagnosticResults",
         "secondaryEventResults",
+        "reducedParameterFits",
     )
     inventory = {}
     for name in names:
-        if name == "differenceImageResults":
+        if name == "planetCandidate":
+            present = _child(planet_results, name) is not None
+        elif name == "weakSecondary":
+            candidate = _child(planet_results, "planetCandidate")
+            present = candidate is not None and _child(candidate, name) is not None
+        elif name == "differenceImageResults":
             present = bool(_children(planet_results, name))
         else:
             present = _child(planet_results, name) is not None
@@ -315,10 +323,20 @@ def parse_tess_dvr_xml(xml_path, *, planet_number=None, source_url=None):
             depth_fraction = depth_ppm / 1_000_000.0
 
     diagnostics = _extract_diagnostics(planet_results)
+    parsed_planet_count = len(_children(root, "planetResults"))
+    declared_planet_count = _int_value(
+        root.attrib.get("planetCandidateCount"), "dvTargetResults.planetCandidateCount"
+    )
+    if declared_planet_count is not None and declared_planet_count != parsed_planet_count:
+        raise ValueError(
+            "planetCandidateCount ({}) does not match planetResults count ({}).".format(
+                declared_planet_count, parsed_planet_count
+            )
+        )
     root_metadata = {
         "tic_id": tic_id,
         "pipeline_task_id": root.attrib.get("pipelineTaskId"),
-        "sectors_observed": root.attrib.get("sectorsObserved"),
+        "sectors_observed": root.attrib.get("sectorsObserved") or root.attrib.get("sectorObserved"),
         "start_cadence": _int_value(root.attrib.get("startCadence"), "dvTargetResults.startCadence"),
         "end_cadence": _int_value(root.attrib.get("endCadence"), "dvTargetResults.endCadence"),
         "planet_candidate_count": _int_value(
