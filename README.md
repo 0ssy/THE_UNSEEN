@@ -63,6 +63,8 @@ This is within-simulator seed sensitivity, not validation on new scenario famili
 
 The current five-seed and stratified analysis snapshot is recorded in [`ib1_analysis_summary.json`](results/independent_benchmark/ib1_analysis_summary.json). UERE mean accuracy across the five draws was 0.9124 (population SD 0.0148); these samples use the same seven scenario families and do not establish new-family or astronomical generalisation.
 
+A separately versioned OOD1.1 stress set preserves the four observation-shift regimes while adding a profile-compatible anchor stratum, so scoped-absence recall can be measured under the frozen profile. OOD1.0 remains frozen as the deliberately unattainable profile-transfer case. See [the OOD stress evaluation design](docs/ib1_ood_stress.md).
+
 Inspect performance across observation conditions and review individual errors without tuning the frozen profile:
 
 ```bash
