@@ -87,6 +87,29 @@ No Gaia epoch-photometry product was retrieved. The source service returned a ma
 
 The real-data source log records query parameters, product IDs, URIs, hashes, and processing choices in [`docs/real_data_source_log.md`](docs/real_data_source_log.md). Raw products are excluded from version control. Restore them and reproduce the standardized evidence workflow using [`docs/reproducibility.md`](docs/reproducibility.md).
 
+## Multi-target blind TESS injection-recovery cohort
+
+The earlier TESS injection pilot used one target, one deterministic epoch per configuration, and a local period search around the injected period. A separate cohort workflow now supports user-selected public MAST downloads, manifest-driven preprocessing, multiple targets/observations, random injection epochs, and a blind BLS period search over a fixed range. The evaluator reports exact-period matches separately from incremental recovery; an incremental recovery requires no exact baseline match and a positive BLS-power change:
+
+```bash
+python -m unseen.fetch_tess_cohort \
+  --target-manifest data/manifests/tess_cohort_targets_pilot.example.json \
+  --output-dir data/raw/tess_cohort/pilot \
+  --sector-ids 1 2 3 4 5
+
+python -m unseen.preprocess_tess_cohort \
+  --manifest data/raw/tess_cohort/pilot/raw_cohort_manifest.json \
+  --output-dir data/processed/tess_cohort/pilot
+
+python -m unseen.evaluate_tess_injection_cohort \
+  --manifest data/processed/tess_cohort/pilot/processed_cohort_manifest.json \
+  --output data/processed/tess_cohort/pilot/injection_recovery_results.json \
+  --periods-days 2 4 7 --depths 0.001 0.003 0.005 \
+  --epochs-per-configuration 5 --seed 20261220
+```
+
+The example manifest contains only the existing TIC 25155310 five-sector pilot and is a pipeline smoke test, not a multi-target result. Add independently selected targets and record each selection rationale before making cohort-level claims. The blind BLS power is not a calibrated false-alarm probability, and these injections do not establish universal mission completeness. See [the cohort workflow and scientific limits](docs/tess_injection_cohort.md).
+
 ## NASA/TESS operational-readiness work
 
 MAST retains prior and replacement versions of some TESS TCE statistics files, but the current prototype has no TCE-level evidence adapter or validated TCE benchmark. The proposed first use is an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.

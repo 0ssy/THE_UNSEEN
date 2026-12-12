@@ -1,0 +1,298 @@
+"""Tests for public TESS SPOC cohort download selection and provenance."""
+
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import ModuleType, SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
+
+from unseen.fetch_tess_cohort import (
+    fetch_tess_cohort,
+    select_public_spoc_products,
+)
+from unseen.preprocess_tess_cohort import preprocess_tess_cohort_manifest
+
+
+def make_search_table():
+    return pd.DataFrame([
+        {
+            "productFilename": "p1.fits",
+            "dataURI": "mast:TESS/product/p1.fits",
+            "obsid": 101,
+            "sequence_number": 1,
+            "exptime": 120.0,
+            "author": "SPOC",
+            "dataRights": "PUBLIC",
+            "t_min": 100.0,
+            "t_max": 105.0,
+            "target_name": "TIC 100001",
+            "targetid": 100001,
+            "mission": "TESS",
+        },
+        {
+            "productFilename": "p2.fits",
+            "dataURI": "mast:TESS/product/p2.fits",
+            "obsid": 102,
+            "sequence_number": 1,
+            "exptime": 20.0,
+            "author": "SPOC",
+            "dataRights": "PUBLIC",
+            "t_min": 100.0,
+            "t_max": 105.0,
+            "target_name": "TIC 100001",
+            "targetid": 100001,
+            "mission": "TESS",
+        },
+        {
+            "productFilename": "p3.fits",
+            "dataURI": "mast:TESS/product/p3.fits",
+            "obsid": 103,
+            "sequence_number": 2,
+            "exptime": 120.0,
+            "author": "SPOC",
+            "dataRights": "PRIVATE",
+            "t_min": 110.0,
+            "t_max": 115.0,
+            "target_name": "TIC 100001",
+            "targetid": 100001,
+            "mission": "TESS",
+        },
+        {
+            "productFilename": "p4.fits",
+            "dataURI": "mast:TESS/product/p4.fits",
+            "obsid": 104,
+            "sequence_number": 2,
+            "exptime": 120.0,
+            "author": "SPOC",
+            "dataRights": "PUBLIC",
+            "t_min": 110.0,
+            "t_max": 115.0,
+            "target_name": "TIC 100001",
+            "targetid": 100001,
+            "mission": "TESS",
+        },
+        {
+            "productFilename": "p5.fits",
+            "dataURI": "mast:TESS/product/p5.fits",
+            "obsid": 105,
+            "sequence_number": 3,
+            "exptime": 120.0,
+            "author": "SPOC",
+            "dataRights": "PUBLIC",
+            "t_min": 120.0,
+            "t_max": 125.0,
+            "target_name": "TIC 100001",
+            "targetid": 100001,
+            "mission": "TESS",
+        },
+    ])
+
+
+def make_fake_light_curve(sector):
+    time = np.arange(200, dtype=float) * 0.02 + (0.0 if sector == 1 else 10.0)
+    flux = np.full(time.size, 1000.0) + np.sin(time) * 0.1
+    flux_err = np.full(time.size, 0.2)
+    quality = np.zeros(time.size, dtype=int)
+    return FakeLightCurve(time, flux, flux_err, quality)
+
+
+class FakeLightCurve:
+    def __init__(self, time, flux, flux_err, quality):
+        self.time = SimpleNamespace(value=time)
+        self.flux = SimpleNamespace(value=flux)
+        self.flux_err = SimpleNamespace(value=flux_err)
+        self.quality = quality
+        self.meta = {"FLUX_COLUMN": "PDCSAP_FLUX"}
+
+
+class FakeAstropyTable:
+    def __init__(self, frame):
+        self.frame = frame
+
+    def to_pandas(self):
+        return self.frame.copy()
+
+
+class FakeSearch:
+    def __init__(self, frame):
+        self.frame = frame.reset_index(drop=True)
+        self.table = FakeAstropyTable(self.frame)
+
+    def __getitem__(self, indices):
+        return FakeSearch(self.frame.iloc[list(indices)].reset_index(drop=True))
+
+    def download_all(self, *, download_dir, quality_bitmask):
+        assert quality_bitmask == "none"
+        directory = Path(download_dir)
+        directory.mkdir(parents=True, exist_ok=True)
+        curves = []
+        for row in self.frame.to_dict(orient="records"):
+            product = row["productFilename"]
+            (directory / product).write_bytes(("fake-fits-" + product).encode())
+            sector = int(row["sequence_number"])
+            curves.append(make_fake_light_curve(sector))
+        return curves
+
+
+def fake_lightkurve_module(frame):
+    module = ModuleType("lightkurve")
+    module.LightCurve = FakeLightCurve
+
+    def search_lightcurve(target_id, *, mission, author):
+        if mission != "TESS" or author != "SPOC":
+            raise AssertionError("Unexpected MAST query arguments.")
+        return FakeSearch(frame)
+
+    module.search_lightcurve = search_lightcurve
+    return module
+
+
+class TessCohortFetcherTests(unittest.TestCase):
+    def test_product_selection_uses_public_rights_exposure_and_sector(self):
+        selected, counts = select_public_spoc_products(
+            make_search_table(),
+            exptime_seconds=120,
+            sector_ids=[1, 2],
+        )
+        self.assertEqual(selected["productFilename"].tolist(), ["p1.fits", "p4.fits"])
+        self.assertEqual(selected["_search_index"].tolist(), [0, 3])
+        self.assertEqual(counts["search_result_count"], 5)
+        self.assertEqual(counts["selected_public_exposure_sector_count"], 2)
+        self.assertEqual(counts["excluded_non_public_count"], 1)
+        self.assertEqual(counts["excluded_exposure_count"], 1)
+        self.assertEqual(counts["excluded_sector_count"], 1)
+        self.assertEqual(counts["excluded_missing_provenance_count"], 0)
+
+    def test_fetcher_refuses_to_overwrite_nonempty_output_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target_manifest = root / "targets.json"
+            target_manifest.write_text(json.dumps({
+                "schema_version": "1.0",
+                "cohort_id": "TEST-OVERWRITE",
+                "targets": [{
+                    "target_id": "TIC 100001",
+                    "selection_rationale": "Synthetic test target.",
+                }],
+            }))
+            output_dir = root / "existing_run"
+            output_dir.mkdir()
+            (output_dir / "prior_manifest.json").write_text("{}")
+            with self.assertRaisesRegex(FileExistsError, "Use a new directory"):
+                fetch_tess_cohort(target_manifest, output_dir)
+
+    def test_empty_mast_search_result_is_archive_unavailability(self):
+        selected, counts = select_public_spoc_products(pd.DataFrame())
+        self.assertTrue(selected.empty)
+        self.assertEqual(counts["search_result_count"], 0)
+        self.assertEqual(counts["selected_public_exposure_sector_count"], 0)
+
+    def test_missing_product_rights_or_exposure_metadata_is_rejected(self):
+        table = make_search_table().drop(columns=["dataRights"])
+        with self.assertRaisesRegex(ValueError, "dataRights"):
+            select_public_spoc_products(table)
+
+    def test_no_matching_products_are_recorded_as_archive_unavailability(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target_manifest = root / "targets.json"
+            target_manifest.write_text(json.dumps({
+                "schema_version": "1.0",
+                "cohort_id": "TEST-UNAVAILABLE",
+                "targets": [{
+                    "target_id": "TIC 999999",
+                    "selection_rationale": "Synthetic test target.",
+                    "sector_ids": [99],
+                }],
+            }))
+            fake_module = fake_lightkurve_module(make_search_table())
+            with patch.dict(sys.modules, {"lightkurve": fake_module}):
+                result, raw_manifest_path = fetch_tess_cohort(
+                    target_manifest,
+                    root / "raw_download",
+                    max_products_per_target=10,
+                )
+            processed, processed_manifest = preprocess_tess_cohort_manifest(
+                raw_manifest_path,
+                root / "processed",
+            )
+            processed_manifest_exists = processed_manifest.is_file()
+        self.assertEqual(result["observations"], [])
+        self.assertEqual(len(result["unavailable_targets"]), 1)
+        self.assertIn(
+            "not evidence of no TCE",
+            result["unavailable_targets"][0]["interpretation"],
+        )
+        self.assertEqual(processed["observations"], [])
+        self.assertEqual(len(processed["unavailable_targets"]), 1)
+        self.assertTrue(processed_manifest_exists)
+
+    def test_fetcher_preserves_correct_filtered_product_rows_and_preprocessor_consumes_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target_manifest = root / "targets.json"
+            target_manifest.write_text(json.dumps({
+                "schema_version": "1.0",
+                "cohort_id": "TEST-MAST-COHORT",
+                "targets": [{
+                    "target_id": "TIC 100001",
+                    "selection_rationale": "Synthetic test target; no astronomical truth label is assigned.",
+                    "sector_ids": [1, 2],
+                    "selection_metadata": {"catalog_context": "synthetic test metadata"},
+                }],
+            }))
+            fake_module = fake_lightkurve_module(make_search_table())
+            with patch.dict(sys.modules, {"lightkurve": fake_module}):
+                result, raw_manifest_path = fetch_tess_cohort(
+                    target_manifest,
+                    root / "raw_download",
+                    sector_ids=[1, 2],
+                    max_products_per_target=10,
+                )
+
+            self.assertEqual(len(result["observations"]), 1)
+            observation = result["observations"][0]
+            self.assertEqual(observation["sector_or_quarter_ids"], ["1", "2"])
+            self.assertEqual(
+                [Path(item["path"]).name for item in observation["source_files"]],
+                ["p1.csv", "p4.csv"],
+            )
+            self.assertEqual(
+                [item["mast_product_metadata"]["data_uri"] for item in observation["source_files"]],
+                ["mast:TESS/product/p1.fits", "mast:TESS/product/p4.fits"],
+            )
+            self.assertTrue(all(
+                len(item["mast_product_metadata"]["fits_sha256"]) == 64
+                for item in observation["source_files"]
+            ))
+            processed, processed_manifest = preprocess_tess_cohort_manifest(
+                raw_manifest_path,
+                root / "processed",
+            )
+            self.assertEqual(len(processed["observations"]), 1)
+            self.assertEqual(
+                processed["target_manifest_sha256"],
+                result["target_manifest_sha256"],
+            )
+            self.assertEqual(processed["retrieval_started_at_utc"], result["retrieval_started_at_utc"])
+            self.assertEqual(processed["retrieved_at_utc"], result["retrieved_at_utc"])
+            self.assertIn("lightkurve", processed["fetcher_software_versions"])
+            self.assertIn("python", processed["preprocessor_software_versions"])
+            self.assertTrue(processed_manifest.is_file())
+            self.assertEqual(
+                processed["observations"][0]["source_products"][0]["mast_product_metadata"]["data_uri"],
+                "mast:TESS/product/p1.fits",
+            )
+            self.assertEqual(
+                processed["observations"][0]["target_selection_metadata"]["catalog_context"],
+                "synthetic test metadata",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
