@@ -31,7 +31,6 @@ DEFAULT_BUDGET = 3.0
 DEFAULT_SEED = 20261214
 DEFAULT_DRAWS = 64
 DETECTOR_NOISE_SIGMA = 1.35
-DETECTION_THRESHOLD = 5.0
 PRIOR_SIGNAL_PRESENCE = 0.5
 DEPTH_PRIOR = (0.0004, 0.018)
 
@@ -109,32 +108,23 @@ def initialize_bayesian_state(
     *,
     seed=0,
     draws=DEFAULT_DRAWS,
-    condition_on_non_detection=False,
+    prior=PRIOR_SIGNAL_PRESENCE,
 ):
-    """Initialize a binary-state posterior and its conditional latent-particle weights."""
+    """Initialize a binary-state posterior and conditional latent-particle weights."""
+    if not 0.0 < float(prior) < 1.0:
+        raise ValueError("prior must be strictly between zero and one.")
     rng = np.random.default_rng(seed)
     depths = rng.uniform(DEPTH_PRIOR[0], DEPTH_PRIOR[1], size=draws)
     event_counts = rng.integers(1, 15, size=draws)
     means = _signal_means(metrics, depths, event_counts)
+
+    # The exact primary statistic is observed. Use its ordinary, untruncated
+    # density; candidate_present=false is redundant once the statistic is known.
     log_h1_particles = _normal_logpdf(statistic, means)
     log_h0 = float(_normal_logpdf(statistic, np.asarray([0.0]))[0])
-
-    if condition_on_non_detection:
-        root_two_sigma = DETECTOR_NOISE_SIGMA * math.sqrt(2.0)
-        probability_h0_below_threshold = 0.5 * (
-            1.0 + math.erf(DETECTION_THRESHOLD / root_two_sigma)
-        )
-        probability_h1_below_threshold = np.asarray([
-            0.5 * (1.0 + math.erf((DETECTION_THRESHOLD - mean) / root_two_sigma))
-            for mean in means
-        ])
-        log_h0 -= math.log(max(probability_h0_below_threshold, 1e-300))
-        log_h1_particles -= np.log(np.maximum(probability_h1_below_threshold, 1e-300))
-
     log_h1 = _logsumexp(log_h1_particles) - math.log(draws)
-    prior = PRIOR_SIGNAL_PRESENCE
-    log_present = math.log(prior) + log_h1
-    log_absent = math.log1p(-prior) + log_h0
+    log_present = math.log(float(prior)) + log_h1
+    log_absent = math.log1p(-float(prior)) + log_h0
     normalizer = float(np.logaddexp(log_present, log_absent))
     return {
         "p_present": float(np.clip(math.exp(log_present - normalizer), 1e-12, 1.0 - 1e-12)),
@@ -177,38 +167,15 @@ def posterior_probability(
     *,
     seed=0,
     draws=DEFAULT_DRAWS,
-    condition_on_non_detection=False,
 ):
-    """Return the initial IB1 binary posterior under the declared particle likelihood."""
-    state = initialize_bayesian_state(
+    """Return the initial IB1 binary posterior under the untruncated statistic likelihood."""
+    return initialize_bayesian_state(
         statistic,
         metrics,
         seed=seed,
         draws=draws,
-        condition_on_non_detection=condition_on_non_detection,
-    )
-    if math.isclose(float(prior), PRIOR_SIGNAL_PRESENCE):
-        return state["p_present"]
-    # Allow a caller-specified prior while retaining the same latent likelihood.
-    rng = np.random.default_rng(seed)
-    depths = rng.uniform(DEPTH_PRIOR[0], DEPTH_PRIOR[1], size=draws)
-    events = rng.integers(1, 15, size=draws)
-    means = _signal_means(metrics, depths, events)
-    log_h1_particles = _normal_logpdf(statistic, means)
-    log_h0 = float(_normal_logpdf(statistic, np.asarray([0.0]))[0])
-    if condition_on_non_detection:
-        root_two_sigma = DETECTOR_NOISE_SIGMA * math.sqrt(2.0)
-        cdf0 = 0.5 * (1.0 + math.erf(DETECTION_THRESHOLD / root_two_sigma))
-        cdf1 = np.asarray([
-            0.5 * (1.0 + math.erf((DETECTION_THRESHOLD - mean) / root_two_sigma))
-            for mean in means
-        ])
-        log_h0 -= math.log(max(cdf0, 1e-300))
-        log_h1_particles -= np.log(np.maximum(cdf1, 1e-300))
-    log_h1 = _logsumexp(log_h1_particles) - math.log(draws)
-    log_present = math.log(float(np.clip(prior, 1e-12, 1.0 - 1e-12))) + log_h1
-    log_absent = math.log1p(-float(np.clip(prior, 1e-12, 1.0 - 1e-12))) + log_h0
-    return float(math.exp(log_present - float(np.logaddexp(log_present, log_absent))))
+        prior=prior,
+    )["p_present"]
 
 
 def _log_weighted_normal_density(values, means, weights):
@@ -531,7 +498,6 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
             state["metrics"],
             seed=_stable_seed(seed, identifier, "initial"),
             draws=draws,
-            condition_on_non_detection=True,
         )
         initial_states[identifier] = bayesian_state
         initial_actions[identifier] = {}
@@ -608,8 +574,7 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
                 "absence_statistic": "Normal(mean=0, sigma=1.35)",
                 "presence_depth_prior": {"distribution": "uniform", "minimum_fraction": DEPTH_PRIOR[0], "maximum_fraction": DEPTH_PRIOR[1]},
                 "event_count_prior": "Uniform integer 1..14 for expected information gain and follow-up simulation",
-                "primary_detection_threshold": DETECTION_THRESHOLD,
-                "primary_non_detection_conditioning": "Initial likelihood is truncated at statistic < 5.0 because only explicit candidate_present=false cases are evaluated.",
+                "primary_non_detection_selection": "Cases are filtered to candidate_present=false, but the exact scalar statistic is observed and scored with its untruncated density. The candidate flag is redundant conditional on the statistic; no second selection likelihood is applied.",
                 "signal_mean": "depth / (0.00025 + 0.0045 * noise_level) * relative_sensitivity * sqrt(max(0.05, event_count * observed_fraction * event_coverage))",
                 "followup_statistic_noise_sigma": DETECTOR_NOISE_SIGMA,
             },
