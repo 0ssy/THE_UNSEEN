@@ -79,6 +79,7 @@ VALID_XML = f"""<?xml version="1.0" encoding="UTF-8"?>
     <dv:planetCandidate expectedTransitCount="2" observedTransitCount="2"
       planetNumber="1" suspectedEclipsingBinary="false" epochTjd="1207.579"
       maxMultipleEventSigma="1.5624295" maxSingleEventSigma="3.88"
+      maxSesInMes="1.38" robustStatistic="1.11" thresholdForDesiredPfa="-1.0"
       orbitalPeriodInDays="0.4263889" trialTransitPulseDurationInHours="0.5">
       <dv:weakSecondary maxMes="0.59" mesMad="0.19">
         <dv:depthPpm value="686.6" uncertainty="2135.7"/>
@@ -168,6 +169,16 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
         self.assertEqual(
             case.provenance["selected_tce"]["candidate_element"]["weakSecondary"][0]["attributes"]["maxMes"],
             "0.59",
+        )
+        candidate_metrics = case.provenance["selected_tce"]["candidate_metrics"]
+        self.assertEqual(candidate_metrics["expected_transit_count"], 2)
+        self.assertEqual(candidate_metrics["observed_transit_count"], 2)
+        self.assertFalse(candidate_metrics["suspected_eclipsing_binary"])
+        self.assertIsNone(candidate_metrics["threshold_for_desired_pfa"])
+        self.assertEqual(candidate_metrics["max_single_event_sigma"], 3.88)
+        self.assertEqual(
+            case.provenance["selected_tce"]["tce_ephemeris"]["epoch_tjd"],
+            1207.579,
         )
         self.assertEqual(diagnostics["diagnostic_inventory"]["secondaryEventResults"], "present")
         self.assertEqual(
