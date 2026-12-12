@@ -115,3 +115,15 @@ python -m compileall -q src tests
 The latest GitHub Actions verification passed editable installation, compilation, all 44 regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 robustness analysis also passed on Python 3.12. Passing tests do not establish scientific validity. New-family/alternative-model robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
 
 Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.
+
+
+### Separate synthetic observation-shift stress test (IB1-OOD1)
+
+Generate a new test-only stress set from a different observation-condition and detector-noise process, then evaluate it with the frozen IB1 profile:
+
+```bash
+python -m unseen.generate_ib1_ood_stress --per-family 250 --seed 20261213
+python -m unseen.evaluate_independent_benchmark --dataset-dir data/benchmark/ood_stress_v1 --split test --profile configs/independent_benchmark_uere_profile.json --output results/independent_benchmark/ib1_ood_stress_evaluation.json
+```
+
+This is a synthetic out-of-generator stress test, not real-astronomy generalisation. Its four new regimes and inherited label assumptions are documented in [IB1-OOD1](docs/ib1_ood_stress.md). Do not tune the frozen profile on this test set.
