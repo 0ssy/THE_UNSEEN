@@ -15,12 +15,48 @@ from unseen.generalise_evidence import ObservationEvidenceInterface
 from unseen.gaia_evidence_adapter import build_evidence_case as build_gaia_case, to_record as gaia_to_record
 from unseen.kepler_evidence_adapter import build_evidence_case as build_kepler_case, to_record as kepler_to_record
 from unseen.tess_archive_adapter import build_evidence_case as build_tess_archive_case, to_record as tess_archive_to_record
+from unseen.tess_evidence_adapter import PROJECT_ROOT as TESS_PROJECT_ROOT
 from unseen.tess_evidence_adapter import build_evidence_case as build_tess_case
 
 
 class TessAdapterTests(unittest.TestCase):
     def test_existing_tess_pilot_produces_measured_but_uncalibrated_case(self):
-        case = build_tess_case()
+        # Raw MAST query/provenance files are intentionally excluded from Git.
+        # Build deterministic metadata fixtures so this integration test is hermetic.
+        raw_dir = TESS_PROJECT_ROOT / "data" / "raw"
+        with tempfile.TemporaryDirectory(dir=raw_dir) as temporary:
+            fixture_dir = Path(temporary)
+            mast_search = fixture_dir / "mast_search.csv"
+            provenance = fixture_dir / "provenance.json"
+            fields = [
+                "obs_id", "parent_obsid", "productFilename", "dataURI", "author",
+                "mission", "dataRights_products", "calib_level_products",
+                "exptime", "t_min", "t_max",
+            ]
+            with mast_search.open("w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=fields)
+                writer.writeheader()
+                for sector in range(1, 6):
+                    writer.writerow({
+                        "obs_id": f"TEST-OBS-{sector}",
+                        "parent_obsid": f"TEST-PARENT-{sector}",
+                        "productFilename": f"tess-test-s{sector:04d}-lc.fits",
+                        "dataURI": f"mast:TESS/product/tess-test-s{sector:04d}-lc.fits",
+                        "author": "SPOC",
+                        "mission": f"TESS Sector {sector}",
+                        "dataRights_products": "PUBLIC",
+                        "calib_level_products": "2",
+                        "exptime": "120.0",
+                        "t_min": str(58000 + sector),
+                        "t_max": str(58027 + sector),
+                    })
+            provenance.write_text(json.dumps({"fixture": "hermetic-test"}), encoding="utf-8")
+
+            case = build_tess_case(
+                mast_search_file=mast_search,
+                raw_provenance_file=provenance,
+            )
+
         self.assertEqual(case.mission, "TESS")
         self.assertEqual(case.observation.usable_observations, 80954)
         self.assertEqual(case.observation.total_observations, 91316)
@@ -35,8 +71,8 @@ class TessAdapterTests(unittest.TestCase):
         products = case.provenance["archive_products"]
         self.assertEqual([product["sector"] for product in products], [1, 2, 3, 4, 5])
         self.assertTrue(all(product["obs_id"] and product["data_uri"] for product in products))
-        self.assertIn("data/raw/TIC_25155310_mast_search.csv", case.provenance["source_file_checksums_sha256"])
-        self.assertNotIn("C:\\Users\\", json.dumps(case.provenance))
+        self.assertTrue(any(path.endswith("mast_search.csv") for path in case.provenance["source_file_checksums_sha256"]))
+        self.assertNotIn(str(raw_dir), json.dumps(case.provenance))
         record = json.loads(json.dumps({"observations": [asdict(case)]}))
         self.assertEqual(ObservationEvidenceInterface().validate_record(record["observations"][0]), "TESS")
 
