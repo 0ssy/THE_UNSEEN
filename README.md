@@ -134,7 +134,7 @@ python -m unseen.download_tess_dvr_product \
   --manifest-output data/processed/uere/l98_59_sector12_download_manifest.json
 ```
 
-The downloader requires MAST network access, validates the XML before replacing the destination, and records the exact URI, retrieval timestamp, and file hash. Retrieval time is not first-public-availability evidence. The resulting real-product run is still a required acceptance gate; the checked-in unit fixture is not a substitute.
+The downloader requires MAST network access, validates the XML before replacing the destination, and records the exact URI, retrieval timestamp, and file hash. Retrieval time is not first-public-availability evidence. A manual [real-MAST integration workflow](.github/workflows/tess-mast-integration.yml) downloads this example and checks the evidence boundaries; it is not considered passed until someone runs it successfully on the branch. The checked-in unit fixture is not a substitute.
 
 ## Tests and current status
 
