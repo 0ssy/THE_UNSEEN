@@ -104,6 +104,8 @@ The original, uninjected light curve is searched once with the same blind BLS co
 
 BLS power and its change after injection are descriptive search statistics. They are not calibrated false-alarm probabilities. The runner does not calculate a false-alarm rate, validate a planet, or infer true absence.
 
+Use a new result filename for each run; the CLI refuses to overwrite an existing result file.
+
 The pooled recovery rate is conditional on the supplied cohort, quality filter, time span, search interval, duration grid, injection distribution and BLS implementation. It is not a universal TESS completeness estimate. Do not compare missions or instruments as though they were interchangeable; any cross-mission comparison requires compatible target selection, product types, units, time systems, search scope and injection assumptions.
 
 ## 6. Current pilot status and next acceptance gate
