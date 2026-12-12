@@ -1,6 +1,7 @@
 # Independent benchmark IB1
 
-**Prepared by:** THE UNSEEN project team, with implementation notes from the project closeout assistant (draft for scientific-owner review)
+**Prepared by:** THE UNSEEN project team  
+**Status:** Research draft for scientific-owner review
 
 ## Purpose and status
 
