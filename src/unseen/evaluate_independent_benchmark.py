@@ -111,6 +111,14 @@ def evaluate(dataset_dir, *, split="test", profile_path=None, output_path=None):
     recalls = [metrics["per_class_metrics"][label]["recall"] for label in BENCHMARK_CLASSES]
     metrics["balanced_accuracy"] = sum(recalls) / len(recalls) if recalls else 0.0
     confusion = metrics["confusion_matrix"]
+    absence_label = "absence_supported_within_scope"
+    false_absence_count = sum(
+        confusion[truth][absence_label]
+        for truth in BENCHMARK_CLASSES
+        if truth != absence_label
+    )
+    metrics["false_absence_count"] = false_absence_count
+    metrics["false_absence_rate"] = false_absence_count / len(assessments)
     predicted_labels = [label for label in BENCHMARK_CLASSES if label != "inconclusive"]
     covered_count = sum(
         confusion[truth][prediction]
