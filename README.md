@@ -99,6 +99,14 @@ python -m unseen.tess_tce_archive_inventory
 
 The command stores only directory, HTTP, preamble, and column-schema metadata under ignored `data/raw/`. Product creation and server-modification timestamps alone do not establish when an analyst first had access.
 
+Build a schema registry and conservative point-in-time availability audit from that metadata-only inventory:
+
+```bash
+python -m unseen.tess_tce_provenance_audit --inventory data/raw/tess_tce_archive_inventory/archive_inventory.json --decision-time 2021-05-13T00:00:00Z
+```
+
+The audit groups exact header layouts and flags same-filename schema changes. It treats first public availability as unknown unless an explicit evidence ledger supports the timestamp; `Created Date` and HTTP `Last-Modified` remain diagnostic only. See [TCE schema and provenance audit](docs/tess_tce_provenance_audit.md).
+
 ## UERE and data formats
 
 UERE accepts standardized evidence, rejects unexpected input fields, and keeps missing measurements distinct from measured poor quality. It only supports scoped absence when an explicit complete profile permits that conclusion. The five outcomes and profile rules are documented in [`docs/uere_reasoning.md`](docs/uere_reasoning.md). The field-level data reference is in [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
