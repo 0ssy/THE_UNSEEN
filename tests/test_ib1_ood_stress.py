@@ -42,6 +42,9 @@ class IB1OODStressTests(unittest.TestCase):
         self.assertEqual(set(result["held_out_scenario_families"]), set(FAMILIES))
         self.assertIn("accuracy", result["metrics"])
         self.assertEqual(result["metrics"]["evaluation_count"], 4 * 60)
+        self.assertIn("false_absence_count", result["metrics"])
+        self.assertGreaterEqual(result["metrics"]["false_absence_count"], 0)
+        self.assertLessEqual(result["metrics"]["false_absence_rate"], 1.0)
 
 
 if __name__ == "__main__":
