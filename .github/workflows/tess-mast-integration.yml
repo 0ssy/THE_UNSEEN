@@ -36,6 +36,9 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install -e ".[schema-validation]"
 
+      - name: Run TESS DVR adapter and schema-validator unit tests
+        run: python -m unittest discover -s tests -p "test_tess_dvr_xml_adapter.py" -v
+
       - name: Download exact public MAST DVR product and build evidence card
         run: |
           python -m unseen.download_tess_dvr_product \
@@ -77,6 +80,9 @@ jobs:
 
           card = json.loads(Path("artifacts/tess-dvr/l98_59_sector12_evidence.json").read_text())
           manifest = json.loads(Path("artifacts/tess-dvr/l98_59_sector12_download_manifest.json").read_text())
+          schema_report = json.loads(Path("artifacts/tess-dvr/l98_59_sector12_schema_validation.json").read_text())
+          assert schema_report["validation_status"] == "valid"
+          assert schema_report["schema_validation"] == "passed"
           case = card["evidence_case"]
           assert case["target_id"] == "TIC 307210830", case["target_id"]
           assert case["mission"] == "TESS"
