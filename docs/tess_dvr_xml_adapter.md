@@ -41,9 +41,14 @@ The adapter uses the documented TESS DV XML vocabulary and namespace `http://www
 | `dvTargetResults@pipelineTaskId` | Provenance | Pipeline task identifier. |
 | `dvTargetResults@sectorsObserved` | Search scope and provenance | Preserved exactly as supplied. |
 | `planetResults@planetNumber` | Investigation identifier | TCE selector within the target DV file. |
-| `planetCandidate@orbitalPeriodInDays` | `signal.period_days` | TCE period determined in TPS. |
+| `planetCandidate@orbitalPeriodInDays` | `signal.period_days` and ephemeris provenance | TCE period determined in TPS. |
+| `planetCandidate@epochTjd` | Ephemeris provenance | First-transit epoch determined in TPS, retained in TJD (TDB) without conversion. |
 | `planetCandidate@trialTransitPulseDurationInHours` | `signal.duration_hours` | Trial pulse duration used by TPS, not necessarily the fitted physical transit duration. |
 | `planetCandidate@maxMultipleEventSigma` | `signal.detection_statistic` | Maximum multiple-event statistic; the TESS data dictionary describes it as a point estimate of transit SNR. |
+| `planetCandidate@maxSingleEventSigma`, `maxSesInMes`, `robustStatistic` | Candidate metrics provenance | Preserved as normalized numeric diagnostics and as raw source attributes. |
+| `planetCandidate@expectedTransitCount`, `observedTransitCount` | Candidate metrics provenance | Preserved as counts; not converted into event-window coverage. |
+| `planetCandidate@suspectedEclipsingBinary` | Candidate metrics provenance | Preserved as a boolean pipeline flag, not converted into a false-positive disposition. |
+| `planetCandidate@thresholdForDesiredPfa` | Candidate metrics provenance | Preserved as a numeric threshold; the documented -1 invalid sentinel is normalized to null. |
 | `planetCandidate/weakSecondary` | Diagnostic provenance | Secondary-event statistics are preserved as raw fields; they are not converted into a candidate disposition. |
 | `allTransitsFit/modelParameters/modelParameter[name=transitDepthPpm]` | `signal.depth_fraction` | Converted from ppm to a fraction only if the all-transits fit reports full convergence and the uncertainty is present and valid. |
 | `bootstrapResults@significance` | Diagnostic provenance | Bootstrap probability of false alarm; the raw value is preserved and values outside [0,1], including the documented -1 invalid sentinel, are not normalized as a probability. |
