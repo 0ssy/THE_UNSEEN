@@ -14,7 +14,11 @@ dependencies = [
   "scikit-learn>=1.4",
   "lightkurve>=2.5",
   "astropy>=6.0",
+  "astroquery>=0.4.7",
 ]
+
+[project.optional-dependencies]
+schema-validation = ["xmlschema>=3.4"]
 
 [project.scripts]
 unseen-generate-ib1 = "unseen.generate_independent_benchmark:main"
@@ -29,6 +33,9 @@ unseen-tess-archive-adapter = "unseen.tess_archive_adapter:main"
 unseen-kepler-adapter = "unseen.kepler_evidence_adapter:main"
 unseen-gaia-adapter = "unseen.gaia_evidence_adapter:main"
 unseen-inventory-tess-tce = "unseen.tess_tce_archive_inventory:main"
+unseen-download-tess-dvr = "unseen.download_tess_dvr_product:main"
+unseen-validate-tess-dvr-schema = "unseen.validate_tess_dvr_xml_schema:main"
+unseen-build-tess-dvr-evidence-card = "unseen.tess_dvr_xml_adapter:main"
 unseen-audit-tess-tce-provenance = "unseen.tess_tce_provenance_audit:main"
 
 [tool.setuptools]

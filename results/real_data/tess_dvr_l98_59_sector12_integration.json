@@ -1,0 +1,51 @@
+{
+  "validation_type": "real_archive_xml_adapter_integration",
+  "status": "real MAST DVR XML download and parsing passed; version-matched XSD validation pending",
+  "workflow_run_id": 49012302444,
+  "workflow_run_url": "https://github.com/0ssy/THE_UNSEEN/actions/runs/49012302444",
+  "target_id": "TIC 307210830",
+  "investigation_id": "TESS-DVR-307210830-PN1-TASK13131",
+  "mission": "TESS",
+  "instrument": "SPOC",
+  "product_type": "Data Validation Results XML",
+  "tce_planet_number": 1,
+  "mast_data_uri": "mast:TESS/product/tess2019141104532-s0012-s0012-0000000307210830-00219_dvr.xml",
+  "retrieved_at_utc": "2026-12-12T18:49:51.530258+00:00",
+  "file_size_bytes": 361869,
+  "file_sha256": "9d58bec4b07a4a61274e080efe5811a8599102aa9caa51bfd3362577c9b7c61a",
+  "xml_namespace": "http://www.nasa.gov/2018/TESS/DV",
+  "parser_result": "passed",
+  "assessment_signal_status": "signal_detected",
+  "interpretation": "This records an upstream SPOC TPS TCE only. It is not a confirmed planet, independent validation, a completeness estimate, or a non-detection record.",
+  "independent_validation": false,
+  "independent_reference_candidate_present": null,
+  "observation_metrics_left_unknown": [
+    "observed_fraction",
+    "relative_sensitivity",
+    "noise_level",
+    "event_coverage",
+    "cadence_days",
+    "largest_gap_days"
+  ],
+  "diagnostic_inventory": {
+    "allTransitsFit": "present",
+    "binaryDiscriminationResults": "present",
+    "bootstrapResults": "present",
+    "centroidResults": "present",
+    "differenceImageResults": "present",
+    "evenTransitsFit": "present",
+    "ghostDiagnosticResults": "present",
+    "oddTransitsFit": "present",
+    "planetCandidate": "present",
+    "reducedParameterFits": "present",
+    "secondaryEventResults": "present",
+    "trapezoidalFit": "present",
+    "weakSecondary": "present"
+  },
+  "retrieval_time_is_first_public_availability": false,
+  "xsd_validation": {
+    "status": "pending_exact_schema_asset_not_retrieved",
+    "candidate_schema_filename": "tess2019141104532_dvr.xsd",
+    "note": "MAST documents a timestamped schema under models/, but the attempted mast:TESS/models URI and direct archive URL for the product timestamp both returned errors. The September 2020 official TESS Science Data Products Description Document contains a schema in Appendix A, but it is not asserted to be the exact schema used for this 2019 product."
+  }
+}

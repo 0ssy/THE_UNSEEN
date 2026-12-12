@@ -89,7 +89,7 @@ The real-data source log records query parameters, product IDs, URIs, hashes, an
 
 ## NASA/TESS operational-readiness work
 
-MAST retains prior and replacement versions of some TESS TCE statistics files, but the current prototype has no TCE-level evidence adapter or validated TCE benchmark. The proposed first use is an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
+MAST retains prior and replacement versions of some TESS TCE statistics files. THE UNSEEN now has an experimental candidate-level evidence adapter for SPOC DV XML, but no semantically validated CSV candidate-row adapter or validated TCE benchmark. The proposed first use remains an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
 
 Inventory the MAST TCE archive without saving candidate rows:
 
@@ -111,6 +111,31 @@ The audit groups exact header layouts and flags same-filename schema changes. It
 
 UERE accepts standardized evidence, rejects unexpected input fields, and keeps missing measurements distinct from measured poor quality. It only supports scoped absence when an explicit complete profile permits that conclusion. The five outcomes and profile rules are documented in [`docs/uere_reasoning.md`](docs/uere_reasoning.md). The field-level data reference is in [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 
+
+
+### TESS SPOC DV XML evidence card
+
+A separate adapter reads a local TESS SPOC Data Validation Results XML product and creates a UERE evidence card for one selected TCE:
+
+```bash
+python -m unseen.tess_dvr_xml_adapter --xml path/to/tess_target_dvr.xml.gz --planet-number 1 --output data/processed/uere/tess_dvr_case.json
+```
+
+It extracts the TPS period, trial pulse duration, multiple-event statistic, converged fitted depth (when valid), and available DV diagnostic inventory. It does **not** infer observation completeness, sensitivity, cadence, or gaps from the DV XML; those remain unknown. A TCE is an upstream pipeline detection, not a planet confirmation. See [the adapter contract and limits](docs/tess_dvr_xml_adapter.md). This is a candidate-evidence adapter, not a non-detection catalogue or a real-data benchmark.
+
+For a public archive product, download by its exact MAST dataURI and build the card in one reproducible step (the example URI is from the STScI L98-59 tutorial):
+
+```bash
+python -m unseen.download_tess_dvr_product \
+  --data-uri "mast:TESS/product/tess2019141104532-s0012-s0012-0000000307210830-00219_dvr.xml" \
+  --xml-output data/raw/tess_dv/l98_59_sector12_dvr.xml \
+  --planet-number 1 \
+  --card-output data/processed/uere/l98_59_sector12_evidence.json \
+  --manifest-output data/processed/uere/l98_59_sector12_download_manifest.json
+```
+
+The downloader requires MAST network access, validates the XML before replacing the destination, and records the exact URI, retrieval timestamp, and file hash. Retrieval time is not first-public-availability evidence. A manual [real-MAST integration workflow](.github/workflows/tess-mast-integration.yml) downloads this example and checks the evidence boundaries; it is not considered passed until someone runs it successfully on the branch. The checked-in unit fixture is not a substitute.
+
 ## Tests and current status
 
 Run the regression suite and compile check from the project root:
@@ -120,6 +145,6 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
-The latest GitHub Actions verification passed editable installation, compilation, all 44 regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 robustness analysis also passed on Python 3.12. Passing tests do not establish scientific validity. New-family/alternative-model robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
+The latest GitHub Actions verification passed editable installation, compilation, all 62 regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 robustness analysis also passed on Python 3.12. The experimental TESS DV XML evidence adapter has passed one real MAST DVR XML parse for TIC 307210830 (Sector 12, TCE 1); the exact product hash and evidence boundaries are recorded in [the integration result](results/real_data/tess_dvr_l98_59_sector12_integration.json). Matching XSD conformance remains pending because the exact schema asset for this product has not yet been retrieved. The TCE CSV inventory remains metadata-only; there is no CSV candidate-row adapter or TCE outcome benchmark. Passing tests do not establish scientific validity. Realistic alternative-physics/instrument-model robustness, broader real-data evaluation, mission-calibrated follow-up, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. No release DOI exists, and no agency endorsement is claimed.
 
 Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.
