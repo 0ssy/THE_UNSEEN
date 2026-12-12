@@ -59,10 +59,17 @@ jobs:
           PYTHONPATH: src
         run: python -m unseen.evaluate_bayesian_follow_up_ib1 --dataset-dir "$RUNNER_TEMP/ib1" --split test --seed 20261214 --budget 3 --draws 64 --output "$RUNNER_TEMP/ib1_bayesian_follow_up.json"
 
+      - name: Run five-seed Bayesian follow-up sensitivity
+        env:
+          PYTHONPATH: src
+        run: python -m unseen.evaluate_bayesian_follow_up_seed_sensitivity --per-family 250 --draws 64 --output "$RUNNER_TEMP/ib1_bayesian_follow_up_seed_sensitivity.json"
+
       - name: Upload Bayesian follow-up results
         uses: actions/upload-artifact@v4
         with:
           name: ib1-bayesian-follow-up-${{ github.run_id }}
-          path: ${{ runner.temp }}/ib1_bayesian_follow_up.json
+          path: |
+            ${{ runner.temp }}/ib1_bayesian_follow_up.json
+            ${{ runner.temp }}/ib1_bayesian_follow_up_seed_sensitivity.json
           if-no-files-found: error
           retention-days: 30
