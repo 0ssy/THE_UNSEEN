@@ -139,6 +139,16 @@ UERE emits categorical outcomes rather than numerical class probabilities, so Br
 
 The held-out scores and confusion matrices are saved in `results/independent_benchmark/ib1_test_evaluation.json` and `results/independent_benchmark/ib1_baseline_evaluation.json`. They remain synthetic benchmark measurements, not evidence of mission or astronomical performance. No statistical or domain-specific baseline was added: IB1 uses a simplified scalar simulator without a validated astronomical signal model that would support such a comparison.
 
+## Post-hoc observation-condition analysis
+
+The frozen test partition can also be examined by observation-condition rank quartiles without changing the benchmark, profile, or primary score:
+
+```bash
+python -m unseen.analyze_ib1_stratification
+```
+
+The analysis re-runs the fixed UERE assessment using public evidence, then loads the hidden labels only after predictions are complete. It reports accuracy, macro F1, per-class metrics, and confusion matrices for rank quartiles of observed fraction, relative sensitivity, normalized noise, event coverage, largest gap, and cadence. Misclassified test cases are listed with their evidence fields for error review. Ties are ordered by investigation ID and may span adjacent quartiles; missing or non-numeric metrics are reported as excluded. The analysis is post-hoc and descriptive: quartiles are not independent experiments, small slices are unstable, and no thresholds are tuned from them. It must not be used to revise the frozen test profile and then report the same test set as an untouched evaluation.
+
 ## Limitations and required review
 
 IB1 is not a realistic TESS, Kepler, Gaia, or other mission simulator. It uses a single scalar signal statistic rather than raw time-series photometry; its noise process is not validated for correlated stellar or instrumental noise; its false-alarm rates and observation distributions are design choices; and the reference-validation process is simplified. It does not capture astrophysical false positives such as eclipsing binaries or blends. The current labels are reproducible simulator truth, not expert annotations of real observations.
