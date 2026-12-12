@@ -6,11 +6,13 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from unseen.tess_dvr_xml_adapter import (
     build_tess_dvr_evidence_card,
     parse_tess_dvr_xml,
 )
+from unseen.download_tess_dvr_product import download_tess_dvr_evidence_card
 
 
 NAMESPACE = "http://www.nasa.gov/2018/TESS/DV"
@@ -312,6 +314,69 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
             path = write_xml(directory, xml)
             with self.assertRaisesRegex(ValueError, "nesting depth exceeds"):
                 parse_tess_dvr_xml(path, planet_number=1)
+
+    def test_exact_mast_product_download_builds_card_and_provenance_manifest(self):
+        uri = "mast:TESS/product/tess2019141104532-s0012-s0012-0000000307210830-00219_dvr.xml"
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "downloaded_dvr.xml"
+
+            def fake_download(data_uri, *, local_path, cache, verbose):
+                self.assertEqual(data_uri, uri)
+                self.assertFalse(cache)
+                Path(local_path).write_text(VALID_XML, encoding="utf-8")
+                return "COMPLETE", None, None
+
+            with patch("astroquery.mast.Observations.download_file", side_effect=fake_download):
+                card, manifest = download_tess_dvr_evidence_card(
+                    uri, output, planet_number=1
+                )
+
+            self.assertTrue(output.is_file())
+            self.assertEqual(card["evidence_case"]["target_id"], "TIC 364512468")
+            self.assertEqual(manifest["mast_data_uri"], uri)
+            self.assertEqual(manifest["file_sha256"], hashlib.sha256(output.read_bytes()).hexdigest())
+            self.assertIn("not first public availability", manifest["availability_interpretation"])
+            self.assertIn("mast.stsci.edu/api/v0.1/Download/file", manifest["mast_download_request_url"])
+
+    def test_mast_downloader_rejects_non_dvr_and_non_tess_uris(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "product.xml"
+            with self.assertRaisesRegex(ValueError, "exact mast:TESS/product"):
+                download_tess_dvr_evidence_card(
+                    "mast:KEPLER/product/example_dvr.xml", output
+                )
+            with self.assertRaisesRegex(ValueError, "_dvr.xml"):
+                download_tess_dvr_evidence_card(
+                    "mast:TESS/product/example_lc.fits", output
+                )
+
+    def test_mast_downloader_does_not_overwrite_without_explicit_permission(self):
+        uri = "mast:TESS/product/example_dvr.xml"
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "existing.xml"
+            output.write_text("keep", encoding="utf-8")
+            with patch("astroquery.mast.Observations.download_file") as download:
+                with self.assertRaises(FileExistsError):
+                    download_tess_dvr_evidence_card(uri, output)
+                download.assert_not_called()
+            self.assertEqual(output.read_text(encoding="utf-8"), "keep")
+
+    def test_failed_mast_download_leaves_no_partial_or_replacement_file(self):
+        uri = "mast:TESS/product/example_dvr.xml"
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "existing.xml"
+            output.write_text("old valid file", encoding="utf-8")
+
+            def fake_download(data_uri, *, local_path, cache, verbose):
+                Path(local_path).write_text("partial", encoding="utf-8")
+                return "ERROR", "not found", "https://mast.example.invalid"
+
+            with patch("astroquery.mast.Observations.download_file", side_effect=fake_download):
+                with self.assertRaisesRegex(RuntimeError, "MAST download failed"):
+                    download_tess_dvr_evidence_card(uri, output, overwrite=True)
+
+            self.assertEqual(output.read_text(encoding="utf-8"), "old valid file")
+            self.assertEqual(list(Path(directory).glob(".tess-dvr-*")), [])
 
     def test_doctype_and_entity_declarations_are_rejected(self):
         xml = VALID_XML.replace(
