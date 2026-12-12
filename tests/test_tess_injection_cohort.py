@@ -121,6 +121,17 @@ class TessCohortPreprocessingTests(unittest.TestCase):
             with self.assertRaisesRegex(FileExistsError, "Use a new directory"):
                 preprocess_tess_cohort_manifest(source_manifest, output_dir)
 
+    def test_preprocessor_rejects_non_btjd_time_system(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_manifest = make_source_manifest(directory)
+            manifest = json.loads(source_manifest.read_text())
+            manifest["observations"][0]["time_system"] = "BKJD"
+            source_manifest.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "TESS SPOC BTJD"):
+                preprocess_tess_cohort_manifest(
+                    source_manifest, Path(directory) / "processed"
+                )
+
     def test_preprocessor_rejects_duplicate_source_basenames(self):
         with tempfile.TemporaryDirectory() as directory:
             source_manifest = make_source_manifest(directory, duplicate=True)
