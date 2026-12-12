@@ -8,7 +8,9 @@ from unseen.evaluate_bayesian_follow_up_ib1 import (
     apply_action,
     evaluate,
     expected_information_gain,
+    initialize_bayesian_state,
     posterior_probability,
+    update_bayesian_state,
 )
 from unseen.generate_independent_benchmark import generate
 
@@ -40,11 +42,25 @@ class BayesianFollowUpTests(unittest.TestCase):
         self.assertTrue(0.0 < posterior < 1.0)
 
     def test_expected_information_gain_is_finite_nonnegative_and_deterministic(self):
-        first = expected_information_gain(0.5, self.metrics, "coverage", seed=91, draws=64)
-        second = expected_information_gain(0.5, self.metrics, "coverage", seed=91, draws=64)
+        state = initialize_bayesian_state(
+            0.0, self.metrics, seed=91, draws=64,
+            condition_on_non_detection=True,
+        )
+        first = expected_information_gain(state, self.metrics, "coverage", seed=91, draws=64)
+        second = expected_information_gain(state, self.metrics, "coverage", seed=91, draws=64)
         self.assertEqual(first, second)
         self.assertTrue(first >= 0.0)
         self.assertLess(first, 1.0)
+
+    def test_sequential_update_preserves_normalized_latent_weights(self):
+        state = initialize_bayesian_state(
+            1.0, self.metrics, seed=18, draws=64,
+            condition_on_non_detection=True,
+        )
+        updated = update_bayesian_state(state, 2.0, apply_action(self.metrics, "coverage"))
+        self.assertTrue(0.0 < updated["p_present"] < 1.0)
+        self.assertAlmostEqual(float(updated["latent_weights"].sum()), 1.0, places=10)
+        self.assertEqual(len(updated["depth_particles"]), 64)
 
     def test_actions_change_only_their_declared_metric(self):
         updated = apply_action(self.metrics, "sensitivity")
@@ -65,6 +81,8 @@ class BayesianFollowUpTests(unittest.TestCase):
         self.assertFalse(first["decision_boundary"]["ground_truth_passed_to_action_policy"])
         self.assertTrue(first["decision_boundary"]["initial_posteriors_and_first_actions_frozen_before_hidden_labels_opened"])
         self.assertTrue(first["decision_boundary"]["hidden_truth_used_only_by_followup_measurement_simulator_and_final_scoring"])
+        self.assertTrue(first["decision_boundary"]["hidden_physical_depth_not_used_by_followup_simulator"])
+        self.assertTrue(first["decision_boundary"]["followup_signal_parameters_sampled_from_current_model_posterior"])
         self.assertEqual(
             set(first["strategies"]),
             {"no_followup", "random", "largest_quality_gap", "legacy_recommender", "expected_information_gain"},
