@@ -83,7 +83,7 @@ For every observation, period, depth and duration combination, the evaluator dra
 
 The BLS search is blind to the injected period, depth and epoch. It searches the same configured period interval and duration grid for every trial, then refines around its best coarse-grid period. Only after the search is complete does the evaluator compare the recovered period with the injected period.
 
-The default exact-period-match criterion is a relative period error no greater than 1%. Harmonic aliases (half, double, one-third, triple, two-thirds and three-halves period) are reported separately. Other outcomes are recorded as non-recovery. Each trial is also compared with a blind BLS search on the original, uninjected light curve: the result distinguishes any exact-period match from an incremental exact-period recovery that was not already present in the baseline. Baseline matches are not credited as injection-attributable recoveries. Recovered epoch phase, depth error and duration error are reported as continuous secondary diagnostics; they do not change the primary period-match label.
+The default exact-period-match criterion is a relative period error no greater than 1%. Harmonic aliases (half, double, one-third, triple, two-thirds and three-halves period) are reported separately. Other outcomes are recorded as non-recovery. Each trial is also compared with a blind BLS search on the original, uninjected light curve: an incremental exact-period recovery requires that the baseline did not already match the injected period and that the injected search's BLS power increased. Baseline matches are not credited as injection-attributable recoveries. Recovered epoch phase, depth error and duration error are reported as continuous secondary diagnostics; they do not change the primary period-match label.
 
 ## 4. Window-function and quality metrics
 
@@ -102,7 +102,7 @@ Trials with fewer than two observed injected transits are reported as `insuffici
 
 The original, uninjected light curve is searched once with the same blind BLS configuration for each observation. Its best period and BLS power are recorded as a baseline. It is not assumed to be a negative control: a real astrophysical signal may already be present in the original light curve.
 
-The incremental recovery rate is a period-match diagnostic relative to the original light curve, not a calibrated detection probability. BLS power and its change after injection are descriptive search statistics. They are not calibrated false-alarm probabilities. The runner does not calculate a false-alarm rate, validate a planet, or infer true absence.
+The incremental recovery rate is a period-match diagnostic relative to the original light curve with a positive BLS-power change, not a calibrated detection probability. BLS power and its change after injection are descriptive search statistics. They are not calibrated false-alarm probabilities. The runner does not calculate a false-alarm rate, validate a planet, or infer true absence.
 
 Use a new result filename for each run; the CLI refuses to overwrite an existing result file.
 
