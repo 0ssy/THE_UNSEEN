@@ -88,7 +88,7 @@ MAST's product table documents the `_dvr.xml` product and the related TCE summar
 
 The automated tests use a compact XML fixture constructed from field names and structures in the TESS Science Data Products Description Document. They test field mapping, multiple-TCE selection, missing diagnostics, invalid sentinels, gzip input, namespace rejection, XML entity-declaration rejection, hashing, and the boundary between pipeline detection and independent validation.
 
-**The fixture is specification-derived, not a downloaded MAST archive file.** The adapter has not yet been verified against a real TESS archive DV XML product in this branch. Before treating it as an archive-ready adapter, run it on at least one exact, locally retrieved MAST product, verify its XML namespace and field structure against the corresponding XSD/product version, and record the product URL, retrieval date, file hash, and any schema differences. Do not use a synthetic fixture run as evidence of real archive compatibility.
+The unit fixture remains specification-derived, but the adapter has now also been run successfully against a real public MAST DVR XML product for TIC 307210830 (Sector 12, TCE 1). The 361,869-byte file parsed successfully; SHA-256 is `9d58bec4b07a4a61274e080efe5811a8599102aa9caa51bfd3362577c9b7c61a`. The evidence card preserved all 13 inventoried diagnostic groups, left observation completeness/sensitivity/noise/cadence/gap metrics unknown, and did not claim independent validation. The exact retrieval record is saved in `results/real_data/tess_dvr_l98_59_sector12_integration.json`; workflow run [49012302444](https://github.com/0ssy/THE_UNSEEN/actions/runs/49012302444) passed. This verifies parsing against one real product, not broad archive compatibility. Matching XSD validation is still pending.
 
 ## References
 
@@ -130,7 +130,7 @@ The repository includes `.github/workflows/tess-mast-integration.yml`, a GitHub 
 
 For a pull request, inspect the **TESS MAST archive integration (manual)** check. After the workflow file reaches the default branch, it can also be run from the repository's **Actions** tab using **Run workflow**. The workflow uploads only the evidence card and retrieval manifest as a short-lived artifact; it does not upload the raw XML archive product. It records the exact URI, retrieval time, and SHA-256, but does not infer first public availability.
 
-Until a successful manual run is recorded against the selected product and its matching XSD revision, archive compatibility remains unverified. The specification-derived unit tests and the existence of a download workflow are not substitutes for that result.
+The real XML parser integration has passed for the selected product. Full schema conformance remains unverified until the matching timestamped XSD is downloaded from MAST and the validation workflow passes. Neither one product nor a specification-derived fixture establishes compatibility with every DVR schema revision.
 
 
 ## Version-matched XSD validation
