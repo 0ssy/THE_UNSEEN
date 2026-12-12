@@ -47,9 +47,28 @@ The first corrected 64-draw run used frozen IB1.0 seed 20261205, the held-out te
 | Legacy recommender | 0.0751 | 0.2412 | 0.9018 | 1.7577 | 0.1466 |
 | Expected information gain | 0.0256 | 0.0924 | 0.9663 | 2.9003 | 0.2848 |
 
-In this single run, the expected-information-gain policy had the lowest Brier score among the five policies, while random follow-up was the closest comparator. There are no bootstrap confidence intervals or repeated-seed sensitivity results for this experiment; the small difference from random must not be described as statistically established. These are matched-model synthetic results, not real-observation performance.
+In this single run, the expected-information-gain policy had the lowest Brier score among the five policies, while random follow-up was the closest comparator. This single run has no bootstrap confidence interval. A separate five-dataset-seed sensitivity experiment is reported below; its five-seed descriptive comparison is not a confirmatory significance test. These are matched-model synthetic results, not real-observation performance.
 
 The exact run output and action counts are preserved in `results/independent_benchmark/ib1_bayesian_follow_up_summary.json`. The GitHub Actions run is [49006279601](https://github.com/0ssy/THE_UNSEEN/actions/runs/49006279601).
+
+
+### Five-seed results
+
+Five independent dataset seeds (20261215–20261219) produced between 325 and 338 eligible primary non-detections per held-out test partition. The same seven scenario families and same two held-out families were used in every generated dataset.
+
+| Policy | Accuracy at 0.5 | Brier score | Log loss | Mean simulated cost |
+|---|---:|---:|---:|---:|
+| No follow-up | 0.8195 ± 0.0194 | 0.1329 ± 0.0088 | 0.4211 ± 0.0232 | 0.0000 |
+| Random | 0.9223 ± 0.0059 | 0.0600 ± 0.0023 | 0.2077 ± 0.0026 | 2.6107 ± 0.0120 |
+| Largest quality gap | 0.8834 ± 0.0195 | 0.0877 ± 0.0125 | 0.2902 ± 0.0369 | 1.4004 ± 0.0488 |
+| Legacy recommender | 0.8941 ± 0.0076 | 0.0804 ± 0.0106 | 0.2709 ± 0.0418 | 1.7350 ± 0.0505 |
+| Expected information gain | 0.9580 ± 0.0131 | 0.0319 ± 0.0088 | 0.1117 ± 0.0277 | 2.8914 ± 0.0087 |
+
+Values are mean ± population standard deviation across the five dataset seeds, not confidence intervals. Expected information gain had a lower Brier score than random follow-up in all five seeds. The mean paired Brier improvement (random minus EIG; positive favours EIG) was 0.0280 with population SD 0.0108. With only five seed-level comparisons, this is descriptive evidence within the same generator, not a statistical significance claim.
+
+The EIG policy also used more of the available synthetic budget on average than random (2.891 versus 2.611 units). The comparison therefore describes the policies under a shared budget ceiling, not at identical realized spend. The matched-model simulator, prior and likelihood assumptions remain in force; none of these results validates a real observing strategy.
+
+The complete per-seed metrics, paired differences, and aggregate results are in `results/independent_benchmark/ib1_bayesian_follow_up_seed_sensitivity_summary.json`. The dedicated five-seed CI run is [49007730763](https://github.com/0ssy/THE_UNSEEN/actions/runs/49007730763); the full regression suite passed on Python 3.10, 3.11, and 3.12 in [49007730742](https://github.com/0ssy/THE_UNSEEN/actions/runs/49007730742).
 
 ## Leakage boundary
 
@@ -70,4 +89,4 @@ The companion command regenerates IB1.0 independently for five dataset seeds (20
 python -m unseen.evaluate_bayesian_follow_up_seed_sensitivity --per-family 250 --draws 64
 ```
 
-This is within-generator dataset-seed sensitivity, not new-family generalisation. The reported population standard deviations describe variation across five generated test draws; they are not confidence intervals. The paired seed comparison is descriptive with only five seed-level observations. The same matched-model likelihood assumptions and synthetic action costs apply. The exact per-seed records and aggregate metrics are saved in `results/independent_benchmark/ib1_bayesian_follow_up_seed_sensitivity.json`.
+This is within-generator dataset-seed sensitivity, not new-family generalisation. The reported population standard deviations describe variation across five generated test draws; they are not confidence intervals. The paired seed comparison is descriptive with only five seed-level observations. The same matched-model likelihood assumptions and synthetic action costs apply. The exact per-seed records and aggregate metrics are saved in `results/independent_benchmark/ib1_bayesian_follow_up_seed_sensitivity_summary.json`.
