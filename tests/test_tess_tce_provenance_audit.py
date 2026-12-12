@@ -47,6 +47,30 @@ class TessTCEProvenanceAuditTests(unittest.TestCase):
         )
         self.assertFalse(result["mission_rows_saved"])
 
+    def test_header_formatting_hash_changes_do_not_create_false_schema_versions(self):
+        inventory = {
+            **self.inventory,
+            "records": [
+                self.inventory["records"][0],
+                {
+                    **self.inventory["records"][0],
+                    "url": "https://archive.stsci.edu/new_versions/same-sector.csv",
+                    "archive_area": "new_versions",
+                    "columns_sha256": "c" * 64,
+                },
+            ],
+        }
+        result = build_registry(
+            inventory,
+            decision_time="2022-01-01T00:00:00Z",
+        )
+        self.assertEqual(result["schema_count"], 1)
+        self.assertEqual(result["same_filename_schema_changes"], [])
+        self.assertEqual(
+            len(result["schemas"][0]["observed_header_hashes"]),
+            1,
+        )
+
     def test_only_explicit_first_public_availability_can_establish_eligibility(self):
         ledger = {
             "https://archive.stsci.edu/current/same-sector.csv": [{
