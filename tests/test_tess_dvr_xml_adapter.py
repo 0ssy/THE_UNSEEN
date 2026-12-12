@@ -18,16 +18,8 @@ NAMESPACE = "http://www.nasa.gov/2018/TESS/DV"
 VALID_XML = f"""<?xml version="1.0" encoding="UTF-8"?>
 <dv:dvTargetResults xmlns:dv="{NAMESPACE}"
     startCadence="101" endCadence="820" planetCandidateCount="2"
-    pipelineTaskId="117" ticId="364512468" sectorsObserved="001-002">
-  <dv:planetResults planetNumber="1">
-    <dv:planetCandidate orbitalPeriodInDays="2.5" epochTjd="1207.5"
-      trialTransitPulseDurationInHours="1.5" maxMultipleEventSigma="12.3"
-      maxSingleEventSigma="8.2" expectedTransitCount="5" observedTransitCount="4"
-      planetNumber="1" suspectedEclipsingBinary="false">
-      <dv:weakSecondary maxMes="0.59" mesMad="0.19">
-        <dv:depthPpm value="686.6" uncertainty="2135.7"/>
-      </dv:weakSecondary>
-    </dv:planetCandidate>
+    pipelineTaskId="117" ticId="364512468" sectorObserved="001">
+  <dv:planetResults detrendFilterLength="76" planetNumber="1">
     <dv:allTransitsFit type="ALL" fullConvergence="true" modelFitSnr="11.8">
       <dv:modelParameters>
         <dv:modelParameter name="transitDepthPpm" value="2380.42"
@@ -36,35 +28,73 @@ VALID_XML = f"""<?xml version="1.0" encoding="UTF-8"?>
           uncertainty="0.1" fitted="true"/>
       </dv:modelParameters>
     </dv:allTransitsFit>
-    <dv:bootstrapResults significance="0.017" transitCount="4"
-      bootstrapThresholdForDesiredPfa="10.1"/>
     <dv:binaryDiscriminationResults>
+      <dv:longerPeriodComparisonStatistic value="0.0" significance="-1.0"/>
       <dv:oddEvenTransitDepthComparisonStatistic value="0.02" significance="0.91"/>
+      <dv:shorterPeriodComparisonStatistic value="19.58" significance="0.999"/>
     </dv:binaryDiscriminationResults>
+    <dv:bootstrapResults significance="0.017" transitCount="2.0"
+      bootstrapThresholdForDesiredPfa="1.09">
+      <dv:histogram>
+        <dv:statistics>-2.0 -1.0 0.0 1.0 2.0</dv:statistics>
+        <dv:probabilities>0.01 0.1 0.7 0.15 0.04</dv:probabilities>
+      </dv:histogram>
+    </dv:bootstrapResults>
     <dv:centroidResults>
       <dv:differenceImageMotionResults>
         <dv:msTicCentroidOffsets>
+          <dv:meanRaOffset value="6.16" uncertainty="2.89"/>
+          <dv:meanDecOffset value="-18.06" uncertainty="4.08"/>
           <dv:meanSkyOffset value="19.0" uncertainty="3.9"/>
         </dv:msTicCentroidOffsets>
+        <dv:msControlCentroidOffsets>
+          <dv:meanSkyOffset value="32.0" uncertainty="4.0"/>
+        </dv:msControlCentroidOffsets>
         <dv:summaryQualityMetric fractionOfGoodMetrics="0.8"
           numberOfAttempts="5" numberOfMetrics="5" numberOfGoodMetrics="4"/>
+        <dv:summaryOverlapMetric imageCount="1" imageCountNoOverlap="1"
+          imageCountFractionNoOverlap="1.0"/>
       </dv:differenceImageMotionResults>
     </dv:centroidResults>
-    <dv:differenceImageResults sector="1" numberOfTransits="2"
-      numberOfCadenceGapsInTransit="0" numberOfCadencesInTransit="12"/>
+    <dv:differenceImageResults sector="1" numberOfTransits="1"
+      numberOfCadenceGapsInTransit="0" numberOfCadencesInTransit="12">
+      <dv:qualityMetric attempted="true" valid="true" value="0.21"/>
+    </dv:differenceImageResults>
+    <dv:evenTransitsFit type="EVEN" fullConvergence="true">
+      <dv:modelParameters/>
+    </dv:evenTransitsFit>
     <dv:ghostDiagnosticResults>
-      <dv:coreApertureCorrelationStatistic statistic="0.91" significance="0.82"/>
-      <dv:haloApertureCorrelationStatistic statistic="0.12" significance="0.20"/>
+      <dv:coreApertureCorrelationStatistic value="3.67" significance="0.99"/>
+      <dv:haloApertureCorrelationStatistic value="1.06" significance="0.85"/>
     </dv:ghostDiagnosticResults>
+    <dv:oddTransitsFit type="ODD" fullConvergence="true">
+      <dv:modelParameters/>
+    </dv:oddTransitsFit>
+    <dv:planetCandidate expectedTransitCount="2" observedTransitCount="2"
+      planetNumber="1" suspectedEclipsingBinary="false" epochTjd="1207.579"
+      maxMultipleEventSigma="1.5624295" maxSingleEventSigma="3.88"
+      orbitalPeriodInDays="0.4263889" trialTransitPulseDurationInHours="0.5">
+      <dv:weakSecondary maxMes="0.59" mesMad="0.19">
+        <dv:depthPpm value="686.6" uncertainty="2135.7"/>
+      </dv:weakSecondary>
+    </dv:planetCandidate>
+    <dv:reducedParameterFits/>
     <dv:secondaryEventResults>
+      <dv:comparisonTests>
+        <dv:albedoComparisonStatistic value="0.005" significance="0.49"/>
+      </dv:comparisonTests>
       <dv:planetParameters>
         <dv:geometricAlbedo value="0.2" uncertainty="0.1"/>
       </dv:planetParameters>
     </dv:secondaryEventResults>
+    <dv:trapezoidalFit type="TRAPEZOIDAL" fullConvergence="true">
+      <dv:modelParameters/>
+    </dv:trapezoidalFit>
   </dv:planetResults>
-  <dv:planetResults planetNumber="2">
+  <dv:planetResults detrendFilterLength="76" planetNumber="2">
     <dv:planetCandidate orbitalPeriodInDays="5.0" epochTjd="1209.0"
-      trialTransitPulseDurationInHours="2.0" maxMultipleEventSigma="8.4" planetNumber="2"/>
+      trialTransitPulseDurationInHours="2.0" maxMultipleEventSigma="8.4"
+      planetNumber="2"/>
   </dv:planetResults>
 </dv:dvTargetResults>
 """
@@ -88,9 +118,9 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
         self.assertEqual(case.instrument, "SPOC")
         self.assertEqual(case.target_id, "TIC 364512468")
         self.assertEqual(case.signal.candidate_present, True)
-        self.assertEqual(case.signal.period_days, 2.5)
-        self.assertEqual(case.signal.duration_hours, 1.5)
-        self.assertEqual(case.signal.detection_statistic, 12.3)
+        self.assertEqual(case.signal.period_days, 0.4263889)
+        self.assertEqual(case.signal.duration_hours, 0.5)
+        self.assertEqual(case.signal.detection_statistic, 1.5624295)
         self.assertEqual(case.signal.detection_statistic_name, "maxMultipleEventSigma")
         self.assertAlmostEqual(case.signal.depth_fraction, 0.00238042)
         self.assertIsNone(case.observation.observed_fraction)
@@ -198,11 +228,11 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
                 parse_tess_dvr_xml(path, planet_number=1)
 
     def test_root_sector_attribute_variant_is_preserved(self):
-        xml = VALID_XML.replace("sectorsObserved=", "sectorObserved=")
+        xml = VALID_XML.replace("sectorObserved=", "sectorsObserved=")
         with tempfile.TemporaryDirectory() as directory:
             path = write_xml(directory, xml)
             case, _ = parse_tess_dvr_xml(path, planet_number=1)
-        self.assertEqual(case.provenance["root_metadata"]["sectors_observed"], "001-002")
+        self.assertEqual(case.provenance["root_metadata"]["sectors_observed"], "001")
 
     def test_parent_and_candidate_planet_numbers_must_agree(self):
         xml = VALID_XML.replace('planetNumber="1" suspectedEclipsingBinary', 'planetNumber="2" suspectedEclipsingBinary')
@@ -212,12 +242,7 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
                 parse_tess_dvr_xml(path, planet_number=1)
 
     def test_declared_planet_candidate_count_must_match_planet_results(self):
-        xml = VALID_XML.replace(
-            '  <dv:planetResults planetNumber="2">', '  <!-- second TCE removed -->'
-        ).replace(
-            '    <dv:planetCandidate orbitalPeriodInDays="5.0" epochTjd="1209.0"\n      trialTransitPulseDurationInHours="2.0" maxMultipleEventSigma="8.4" planetNumber="2"/>\n  </dv:planetResults>',
-            "",
-        )
+        xml = VALID_XML.replace('planetCandidateCount="2"', 'planetCandidateCount="3"')
         with tempfile.TemporaryDirectory() as directory:
             path = write_xml(directory, xml)
             with self.assertRaisesRegex(ValueError, "planetCandidateCount"):
