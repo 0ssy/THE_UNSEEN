@@ -81,6 +81,8 @@ A UERE assessment includes these top-level fields from `EvidenceAssessment`:
 
 The `confidence` field is categorical. The current UERE result schema does not emit numerical per-class probabilities, so Brier score, ROC-AUC, probability calibration curves, and probability-threshold abstention curves are not defined for UERE outputs.
 
+Every engine assessment is validated before it is returned or serialized. Validation checks the controlled outcome vocabulary, categorical quality/confidence values, required explanation structure, JSON-safe provenance, and cross-field consistency. For example, `missed_due_to_observation` requires a primary non-detection, a validated independent reference candidate, and inadequate quality under a configured profile. `absence_supported_within_scope` requires a complete, explicitly identified profile and adequate quality. A provenance object containing non-finite numbers, paths, sets, or other non-JSON values is rejected rather than failing later during serialization.
+
 ## Canonical UERE outcomes
 
 | Outcome | Definition |
