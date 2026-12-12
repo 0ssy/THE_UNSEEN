@@ -48,3 +48,25 @@ The complete confusion matrix, per-class metrics, leakage audit, and interpretat
 ## Known limitations
 
 There is no raw photometry, mission instrument response, calibrated correlated stellar/instrument noise, astrophysical false-positive population, or expert-annotated real-data outcome. The reference detector is simulated. This evaluation is therefore a software/benchmark stress test only; it is not validation for TESS, Kepler, Gaia, NASA, or any observatory.
+
+
+## IB1-OOD1.1: profile-compatible anchor stress version
+
+OOD1.0 is preserved unchanged as a deliberately difficult profile-transfer case. Its observation ranges made the frozen UERE profile's event-coverage threshold unattainable, and the simulator produced only two scoped-absence labels. That run therefore could not estimate scoped-absence recall. OOD1.1 addresses that evaluation-design limitation without altering OOD1.0 or tuning the profile.
+
+OOD1.1 retains the four OOD stress families and the same independent label oracle, but samples a declared 35% profile-compatible anchor stratum within every family. The other 65% retain a family-specific observation failure: clustered event-window coverage, red-noise scatter, sensitivity rolloff, or long observation gaps. An additional 8% of cases have no usable observations. The anchor stratum is deliberately generated above the frozen profile thresholds (observed fraction >= 0.65, sensitivity >= 0.55, noise <= 0.25, event coverage >= 0.55), so the test can measure scoped-absence behaviour rather than making that outcome impossible by construction.
+
+Generate and evaluate OOD1.1 separately:
+
+```bash
+python -m unseen.generate_ib1_ood_stress_v1_1 --per-family 500 --seed 20261220
+python -m unseen.evaluate_independent_benchmark \
+  --dataset-dir data/benchmark/ood_stress_v1_1 \
+  --split test \
+  --profile configs/independent_benchmark_uere_profile.json \
+  --output results/independent_benchmark/ib1_ood_stress_v1_1_evaluation.json
+```
+
+The default set contains 2,000 test cases (500 per family). Hidden physical truth, family, and anchor-stratum membership remain in the labels file. The frozen profile is not tuned. Report per-class support/recall, false-absence count, balanced accuracy, macro F1, abstention, and the anchor/non-anchor breakdown. The anchor stratum is an explicit benchmark design choice, not a claim that these distributions represent real TESS data. It tests whether the system can issue scoped-absence outcomes when its own declared evidence requirements are met, while OOD1.0 continues to test conservative behaviour under an unattainable profile-transfer boundary.
+
+CI runs OOD1.1 on Python 3.12 and uploads the evaluation JSON. The first full result will be recorded after that workflow passes.
