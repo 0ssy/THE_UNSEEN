@@ -49,6 +49,16 @@ def _safe_slug(value):
 def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids=None):
     """Select public products using explicit author/exposure/sector metadata."""
     table = search_table.copy().reset_index(drop=True)
+    if table.empty:
+        return table, {
+            "search_result_count": 0,
+            "selected_public_exposure_sector_count": 0,
+            "excluded_non_public_count": 0,
+            "excluded_exposure_count": 0,
+            "excluded_sector_count": 0,
+            "excluded_missing_provenance_count": 0,
+            "sector_column_used": None,
+        }
     table["_search_index"] = np.arange(len(table), dtype=int)
     required = {"exptime", "dataRights", "productFilename", "dataURI"}
     missing = sorted(required - set(table.columns))
@@ -80,7 +90,18 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
         )
         sector_mask = np.ones(len(table), dtype=bool)
 
-    selected_mask = public_mask.to_numpy() & exposure_mask & sector_mask
+    filename_mask = (
+        table["productFilename"].notna()
+        & table["productFilename"].astype(str).str.strip().ne("")
+    ).to_numpy()
+    uri_mask = (
+        table["dataURI"].notna()
+        & table["dataURI"].astype(str).str.strip().ne("")
+    ).to_numpy()
+    provenance_mask = filename_mask & uri_mask
+    selected_mask = (
+        public_mask.to_numpy() & exposure_mask & sector_mask & provenance_mask
+    )
     selected = table.loc[selected_mask].copy().reset_index(drop=True)
     counts = {
         "search_result_count": int(len(table)),
@@ -89,6 +110,9 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
         "excluded_exposure_count": int(np.sum(public_mask.to_numpy() & ~exposure_mask)),
         "excluded_sector_count": int(np.sum(
             public_mask.to_numpy() & exposure_mask & ~sector_mask
+        )),
+        "excluded_missing_provenance_count": int(np.sum(
+            public_mask.to_numpy() & exposure_mask & sector_mask & ~provenance_mask
         )),
         "sector_column_used": sector_column,
     }
