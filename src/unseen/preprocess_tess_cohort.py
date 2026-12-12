@@ -157,6 +157,10 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
         raise ValueError("quality_equals must be finite.")
     manifest_path, manifest_bytes, source_manifest, cohort_id, observations = _load_manifest(manifest_path)
     output_dir = Path(output_dir).resolve()
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise FileExistsError(
+            f"Output directory is not empty: {output_dir}. Use a new directory for each preprocessing run."
+        )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     seen_ids = set()
