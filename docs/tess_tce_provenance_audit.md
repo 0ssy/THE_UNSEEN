@@ -47,7 +47,7 @@ These fields are preserved as diagnostics. Without explicit availability evidenc
 
 ## Schema registry semantics
 
-Each distinct `columns_sha256` receives a local schema identifier and retains the exact ordered column list, count, archive areas, and associated filenames. If one filename occurs with more than one schema hash, the output flags it as a schema change. The hash is a fingerprint of the observed header, not proof of a pipeline version. No semantic aliasing is performed until each mapping is checked against a source-controlled schema description and representative archive products.
+Each distinct ordered column layout receives a local schema identifier based on a canonical hash of the parsed column list. The inventory's raw `columns_sha256` values are retained separately because harmless header whitespace can change a raw-line hash without changing the parsed schema. If one filename occurs with more than one canonical column-layout hash, the output flags a schema change. Neither hash proves a pipeline version. No semantic aliasing is performed until each mapping is checked against a source-controlled schema description and representative archive products.
 
 ## Acceptance boundary
 
