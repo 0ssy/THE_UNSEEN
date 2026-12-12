@@ -3,8 +3,10 @@
 import argparse
 import hashlib
 import json
+import platform
 from pathlib import Path
 
+import astropy
 import numpy as np
 import pandas as pd
 from astropy.timeseries import BoxLeastSquares
@@ -554,7 +556,16 @@ def evaluate_tess_injection_cohort(
         "fetcher_version": manifest.get("fetcher_version"),
         "target_manifest_filename": manifest.get("target_manifest_filename"),
         "target_manifest_sha256": manifest.get("target_manifest_sha256"),
+        "retrieval_started_at_utc": manifest.get("retrieval_started_at_utc"),
         "retrieved_at_utc": manifest.get("retrieved_at_utc"),
+        "fetcher_software_versions": manifest.get("fetcher_software_versions"),
+        "preprocessor_software_versions": manifest.get("preprocessor_software_versions"),
+        "evaluator_software_versions": {
+            "python": platform.python_version(),
+            "numpy": np.__version__,
+            "pandas": pd.__version__,
+            "astropy": astropy.__version__,
+        },
         "source_query_defaults": manifest.get("source_query_defaults"),
         "quality_filter": manifest.get("quality_filter"),
         "unavailable_targets": manifest.get("unavailable_targets", []),
