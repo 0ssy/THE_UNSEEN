@@ -165,12 +165,20 @@ def fetch_tess_cohort(
         raise ValueError("Target manifest requires a non-empty cohort_id.")
     if not isinstance(targets, list) or not targets:
         raise ValueError("Target manifest must contain a non-empty targets list.")
-    if int(max_products_per_target) < 1:
-        raise ValueError("max_products_per_target must be at least one.")
+    if int(max_products_per_target) < 1 or int(max_products_per_target) != max_products_per_target:
+        raise ValueError("max_products_per_target must be a positive integer.")
     if not np.isfinite(float(exptime_seconds)) or float(exptime_seconds) <= 0:
         raise ValueError("exptime_seconds must be positive and finite.")
+    if not isinstance(author, str) or not author.strip():
+        raise ValueError("author must be a non-empty string.")
+    if not isinstance(time_system, str) or not time_system.strip():
+        raise ValueError("time_system must be a non-empty string.")
 
     output_dir = Path(output_dir).resolve()
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise FileExistsError(
+            f"Output directory is not empty: {output_dir}. Use a new directory for each retrieval."
+        )
     products_dir = output_dir / "products"
     fits_dir = output_dir / "fits"
     products_dir.mkdir(parents=True, exist_ok=True)
@@ -256,6 +264,7 @@ def fetch_tess_cohort(
             target_product_dir.mkdir(parents=True, exist_ok=True)
             source_files = []
             sector_values = []
+            used_product_filenames = set()
             for product_index, (row, light_curve) in enumerate(
                 zip(selected.to_dict(orient="records"), light_curves),
                 start=1,
@@ -266,6 +275,11 @@ def fetch_tess_cohort(
                     raise ValueError("Selected MAST product has no productFilename.")
                 product_stem = Path(product_filename).stem
                 csv_name = f"{product_stem}.csv"
+                if csv_name in used_product_filenames:
+                    raise ValueError(
+                        f"Duplicate MAST product filename for target {target_id}: {product_filename}"
+                    )
+                used_product_filenames.add(csv_name)
                 csv_path = target_product_dir / csv_name
                 frame = _lightcurve_to_frame(light_curve)
                 frame.to_csv(csv_path, index=False)
