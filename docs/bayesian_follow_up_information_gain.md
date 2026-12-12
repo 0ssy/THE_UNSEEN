@@ -9,6 +9,7 @@ The task is deliberately narrow: estimate the expected information gain of four 
 ## Reproduction
 
 ```bash
+python -m unseen.generate_independent_benchmark --per-family 250 --seed 20261205
 python -m unseen.evaluate_bayesian_follow_up_ib1 --split test --seed 20261214 --budget 3 --draws 64
 ```
 
