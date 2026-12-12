@@ -149,6 +149,18 @@ python -m unseen.analyze_ib1_stratification
 
 The analysis re-runs the fixed UERE assessment using public evidence, then loads the hidden labels only after predictions are complete. It reports overall accuracy and macro-F1 percentile intervals from a deterministic 2,000-resample paired case bootstrap, plus accuracy, macro F1, per-class metrics, and confusion matrices for rank quartiles of observed fraction, relative sensitivity, normalized noise, event coverage, largest gap, and cadence. Misclassified test cases are listed with their evidence fields for error review. Ties are ordered by investigation ID and may span adjacent quartiles; missing or non-numeric metrics are reported as excluded. The analysis is post-hoc and descriptive: quartiles are not independent experiments, small slices are unstable, and no thresholds are tuned from them. It must not be used to revise the frozen test profile and then report the same test set as an untouched evaluation.
 
+## Multi-seed robustness within the fixed IB1 families
+
+A separate experiment generates five new IB1 datasets with seeds 20261206 through 20261210, keeping the seven scenario-family definitions and the family-disjoint train/validation/test assignment fixed:
+
+```bash
+python -m unseen.evaluate_ib1_seed_sensitivity
+```
+
+Each generated dataset contains 1,750 cases (250 per family) and a 500-case test partition. UERE, the majority baseline, the fixed transparent rule, and the training-only Random Forest are evaluated on each seed. The Random Forest uses a fixed model random seed across runs. The report includes per-seed metrics and mean, population standard deviation, minimum, and maximum for accuracy, balanced accuracy, and macro F1. The original frozen IB1.0 files and reported primary test result are not overwritten.
+
+This is a seed-sensitivity analysis within the same seven simulator families. It does not establish generalisation to new families, alternative physical or detector models, real mission data, or astronomical populations.
+
 ## Limitations and required review
 
 IB1 is not a realistic TESS, Kepler, Gaia, or other mission simulator. It uses a single scalar signal statistic rather than raw time-series photometry; its noise process is not validated for correlated stellar or instrumental noise; its false-alarm rates and observation distributions are design choices; and the reference-validation process is simplified. It does not capture astrophysical false positives such as eclipsing binaries or blends. The current labels are reproducible simulator truth, not expert annotations of real observations.
