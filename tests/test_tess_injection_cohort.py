@@ -198,6 +198,8 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
         self.assertEqual(first["summary"]["download_error_target_count"], 0)
         self.assertEqual(first["summary"]["observation_count"], 2)
         self.assertEqual(len(first["source_manifest_sha256"]), 64)
+        self.assertIn("astropy", first["evaluator_software_versions"])
+        self.assertIn("python", first["evaluator_software_versions"])
         self.assertEqual(first["summary"]["trial_count"], 4)
         self.assertEqual(first["summary"]["eligible_trial_count"], 4)
         self.assertEqual(set(first["summary_by_target"]), {"TIC 100001", "TIC 200002"})
