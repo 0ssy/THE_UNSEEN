@@ -301,7 +301,7 @@ class EvidenceReasoningEngine:
             "assessment_profile": profile.get("profile_id", "synthetic-default" if not is_real_mission else None),
         }
 
-        return EvidenceAssessment(
+        assessment = EvidenceAssessment(
             investigation_id=case.investigation_id,
             target_id=case.target_id,
             signal_status=signal_status,
@@ -317,6 +317,8 @@ class EvidenceReasoningEngine:
             provenance=provenance,
             method_version=case.method_version,
         )
+        assessment.validate()
+        return assessment
 
     def _assess_quality(self, case):
         """Evaluate quality only against an explicitly applicable profile.
