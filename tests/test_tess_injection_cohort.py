@@ -10,6 +10,7 @@ import pandas as pd
 
 from unseen.preprocess_tess_cohort import preprocess_tess_cohort_manifest
 from unseen.evaluate_tess_injection_cohort import (
+    _summarize_trials,
     classify_period_recovery,
     evaluate_tess_injection_cohort,
     inject_box_transit,
@@ -163,6 +164,40 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
             result["in_transit_cadences_all"],
         )
         self.assertIsNotNone(result["observed_transit_fraction"])
+
+    def test_summary_distinguishes_baseline_matches_from_incremental_recovery(self):
+        rows = [
+            {
+                "recovery_status": "exact_period_recovery",
+                "baseline_period_status": "not_recovered",
+                "baseline_period_already_matched": False,
+                "incremental_exact_period_recovery": True,
+            },
+            {
+                "recovery_status": "exact_period_recovery",
+                "baseline_period_status": "exact_period_recovery",
+                "baseline_period_already_matched": True,
+                "incremental_exact_period_recovery": False,
+            },
+            {
+                "recovery_status": "harmonic_alias",
+                "baseline_period_status": "not_recovered",
+                "baseline_period_already_matched": False,
+                "incremental_exact_period_recovery": False,
+            },
+            {
+                "recovery_status": "not_recovered",
+                "baseline_period_status": "not_recovered",
+                "baseline_period_already_matched": False,
+                "incremental_exact_period_recovery": False,
+            },
+        ]
+        summary = _summarize_trials(rows)
+        self.assertEqual(summary["exact_period_match_count"], 2)
+        self.assertEqual(summary["baseline_exact_period_match_count"], 1)
+        self.assertEqual(summary["incremental_exact_period_recovery_count"], 1)
+        self.assertEqual(summary["exact_period_match_rate"], 0.5)
+        self.assertEqual(summary["incremental_exact_period_recovery_rate"], 0.25)
 
     def test_period_recovery_classifies_exact_harmonic_and_miss(self):
         status, error, harmonic = classify_period_recovery(2.0, 2.01, tolerance=0.01)
