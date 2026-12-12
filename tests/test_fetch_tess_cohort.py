@@ -166,6 +166,7 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertEqual(counts["excluded_non_public_count"], 1)
         self.assertEqual(counts["excluded_exposure_count"], 1)
         self.assertEqual(counts["excluded_sector_count"], 1)
+        self.assertEqual(counts["excluded_missing_provenance_count"], 0)
 
     def test_fetcher_refuses_to_overwrite_nonempty_output_directory(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -184,6 +185,12 @@ class TessCohortFetcherTests(unittest.TestCase):
             (output_dir / "prior_manifest.json").write_text("{}")
             with self.assertRaisesRegex(FileExistsError, "Use a new directory"):
                 fetch_tess_cohort(target_manifest, output_dir)
+
+    def test_empty_mast_search_result_is_archive_unavailability(self):
+        selected, counts = select_public_spoc_products(pd.DataFrame())
+        self.assertTrue(selected.empty)
+        self.assertEqual(counts["search_result_count"], 0)
+        self.assertEqual(counts["selected_public_exposure_sector_count"], 0)
 
     def test_missing_product_rights_or_exposure_metadata_is_rejected(self):
         table = make_search_table().drop(columns=["dataRights"])
