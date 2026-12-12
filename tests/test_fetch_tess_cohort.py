@@ -154,6 +154,24 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertEqual(counts["excluded_exposure_count"], 1)
         self.assertEqual(counts["excluded_sector_count"], 1)
 
+    def test_fetcher_refuses_to_overwrite_nonempty_output_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target_manifest = root / "targets.json"
+            target_manifest.write_text(json.dumps({
+                "schema_version": "1.0",
+                "cohort_id": "TEST-OVERWRITE",
+                "targets": [{
+                    "target_id": "TIC 100001",
+                    "selection_rationale": "Synthetic test target.",
+                }],
+            }))
+            output_dir = root / "existing_run"
+            output_dir.mkdir()
+            (output_dir / "prior_manifest.json").write_text("{}")
+            with self.assertRaisesRegex(FileExistsError, "Use a new directory"):
+                fetch_tess_cohort(target_manifest, output_dir)
+
     def test_missing_product_rights_or_exposure_metadata_is_rejected(self):
         table = make_search_table().drop(columns=["dataRights"])
         with self.assertRaisesRegex(ValueError, "dataRights"):
