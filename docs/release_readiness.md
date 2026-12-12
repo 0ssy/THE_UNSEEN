@@ -1,12 +1,12 @@
 # Public release readiness
 
 **Prepared by:** Manus AI  
-**Status date:** 2026-12-09  
-**Status:** License scopes are selected; no tagged, archived, or preprint research release has been created.
+**Status date:** 2026-12-12  
+**Status:** Development changes are under review on GitHub; no tagged, archived, or preprint research release has been created.
 
 ## Current repository state
 
-The ZIP-derived working directory is not a Git repository. The separate clone used for review was based on commit `588ade78b10f4038c88caaf4a4c729a3867f40e3` on `main` before synchronization. The baseline is recorded here for audit purposes.
+The public GitHub repository is `0ssy/THE_UNSEEN`, with `main` still at the reviewed baseline while development is isolated in review branches. Pull request [#1](https://github.com/0ssy/THE_UNSEEN/pull/1) adds cross-version CI and makes the TESS adapter test independent of ignored raw files. Pull request [#2](https://github.com/0ssy/THE_UNSEEN/pull/2) adds frozen IB1 observation-condition stratification and case-level error analysis; it is based on the first development branch and should be reviewed after or together with PR #1. Neither pull request has been merged as of this status record. A passing CI run is software verification, not scientific validation or a research release.
 
 The working project now has an MIT license for original software and a CC BY 4.0 notice limited to the four generated IB1.0 core files. `docs/licensing.md` defines those scopes and exclusions. The existing [GitHub repository](https://github.com/0ssy/THE_UNSEEN) has no `CITATION.cff`, release tag, DOI, or preprint for this research closeout. `pyproject.toml` still declares version `0.1.0` and describes the package as a research prototype. The manuscript draft is at [`paper/THE_UNSEEN_research_paper.md`](../paper/THE_UNSEEN_research_paper.md). Its authorship and affiliations still need to be assigned by the project owner.
 
@@ -34,4 +34,4 @@ The proposed source synchronization uses an explicit allowlist: software source,
 
 ## Publication actions not taken
 
-At the time this readiness audit was prepared, no GitHub files had been changed and no synchronization had been made. This checklist does not describe a tagged release, archive deposit, DOI, preprint, public announcement, or external scientific review. Manuscript authorship and formal release metadata remain open.
+No pull request has been merged by the project owner, and no release tag, archive deposit, DOI, preprint, public announcement, or external scientific review has been created. Development commits and open pull requests are source-control work only; they do not constitute a formal research release. Manuscript authorship and formal release metadata remain open.
