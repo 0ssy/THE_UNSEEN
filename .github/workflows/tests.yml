@@ -68,7 +68,7 @@ jobs:
         with:
           name: ib1-analysis-${{ github.run_id }}
           path: |
-            $RUNNER_TEMP/ib1_stratified_analysis.json
-            $RUNNER_TEMP/ib1_seed_sensitivity.json
+            ${{ runner.temp }}/ib1_stratified_analysis.json
+            ${{ runner.temp }}/ib1_seed_sensitivity.json
           if-no-files-found: error
           retention-days: 30
