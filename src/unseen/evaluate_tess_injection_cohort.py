@@ -592,6 +592,10 @@ def main():
         seed=args.seed,
     )
     output_path = Path(args.output)
+    if output_path.exists():
+        raise FileExistsError(
+            f"Result file already exists: {output_path}. Use a new path for each evaluation run."
+        )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         json.dumps(result, indent=2, sort_keys=True) + "\n",
