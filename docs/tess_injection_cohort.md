@@ -16,11 +16,27 @@ This cohort workflow adds:
 
 It is an experimental evaluation harness. It does not itself select a scientifically representative target cohort or provide an independently validated astronomical completeness estimate.
 
-## 1. Prepare a source manifest
+## 1. Select targets and retrieve public products
 
-Start from [the pilot manifest template](../data/manifests/tess_injection_cohort_pilot.example.json). It references the five local raw CSV products used in the existing TIC 25155310 pilot. The raw CSV files are intentionally not committed to GitHub.
+Start from [the editable target-list example](../data/manifests/tess_cohort_targets_pilot.example.json). It contains the existing TIC 25155310 pilot target only, so it is a pipeline smoke test rather than a scientific cohort. Add further independently selected targets and a documented selection rationale for each.
 
-Each observation entry contains:
+Retrieve public 120-second TESS SPOC products:
+
+```bash
+python -m unseen.fetch_tess_cohort \
+  --target-manifest data/manifests/tess_cohort_targets_pilot.example.json \
+  --output-dir data/raw/tess_cohort/pilot \
+  --sector-ids 1 2 3 4 5 \
+  --max-products-per-target 10
+```
+
+The downloader filters MAST search results to public products, the requested exposure time and optional sectors. It downloads with `quality_bitmask="none"` so the original quality flags remain available, saves the exact product filename/data URI and file hashes, and writes `raw_cohort_manifest.json`. The raw CSV uses Lightkurve's `time`, `flux` and `quality` fields; the exact FITS flux-column semantics are retained as provenance and must be checked before scientific interpretation.
+
+Targets with no matching public products are listed under `unavailable_targets`; this is archive availability, not evidence of no TCE or no astronomical signal. Search/download errors are recorded separately. The downloader does not choose targets or assign astronomical labels.
+
+If the raw CSV products already exist, you can instead start from [the raw-source manifest example](../data/manifests/tess_injection_cohort_pilot.example.json), which references the five local files from the existing pilot. Raw FITS and CSV files are intentionally not committed to GitHub.
+
+Each source-manifest observation entry contains:
 - a unique `observation_id`;
 - `target_id`, mission, instrument and time system;
 - a human-readable `selection_rationale`;
@@ -34,11 +50,15 @@ If multiple sectors belong to the same target and use the same time system, plac
 
 ## 2. Preprocess the cohort
 
+For a freshly downloaded cohort, preprocess the generated raw manifest:
+
 ```bash
 python -m unseen.preprocess_tess_cohort \
-  --manifest data/manifests/tess_injection_cohort_pilot.example.json \
+  --manifest data/raw/tess_cohort/pilot/raw_cohort_manifest.json \
   --output-dir data/processed/tess_cohort/pilot
 ```
+
+For already-downloaded pilot CSVs, pass `data/manifests/tess_injection_cohort_pilot.example.json` as the input manifest instead.
 
 The default accepted TESS SPOC quality value is exactly zero. Each source product is normalized independently using the median of its accepted cadences. All original columns and quality values are retained, with canonical `time`, `raw_flux`, `quality_flag`, `normalized_flux`, `relative_flux`, `usable_for_initial_analysis`, and `exclusion_reason` columns added.
 
