@@ -226,6 +226,18 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
             for row in first["trial_results"]
         ))
 
+    def test_injection_evaluator_rejects_non_tess_instrument_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_manifest = make_source_manifest(directory)
+            _, processed_manifest = preprocess_tess_cohort_manifest(
+                source_manifest, Path(directory) / "processed"
+            )
+            processed = json.loads(processed_manifest.read_text())
+            processed["observations"][0]["mission"] = "KEPLER"
+            processed_manifest.write_text(json.dumps(processed))
+            with self.assertRaisesRegex(ValueError, "supports TESS SPOC BTJD"):
+                evaluate_tess_injection_cohort(processed_manifest)
+
     def test_duplicate_target_instrument_time_system_groups_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             source_manifest = make_source_manifest(directory)
