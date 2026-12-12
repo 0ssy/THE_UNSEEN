@@ -46,7 +46,7 @@ Each source-manifest observation entry contains:
 
 For a multi-target evaluation, add separate observation entries for additional independently selected targets. Do not label a target as physically absent merely because no TCE is present. Record selection criteria and external catalogue references as provenance, not as detector inputs.
 
-If multiple sectors belong to the same target and use the same time system, place them in one observation entry. The evaluator combines them while preserving sector gaps. It rejects duplicate or overlapping timestamps rather than silently dropping data.
+If multiple sectors belong to the same target and use the same mission, instrument and time system, place them in one observation entry. The evaluator combines them while preserving sector gaps. It rejects duplicate target/instrument/time-system groups, reused processed files and duplicate or overlapping timestamps rather than silently double-weighting or dropping data.
 
 ## 2. Preprocess the cohort
 
