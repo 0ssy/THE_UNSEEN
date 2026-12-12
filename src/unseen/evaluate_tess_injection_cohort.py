@@ -566,6 +566,13 @@ def evaluate_tess_injection_cohort(
                                 (recovered["transit_time"] - float(epoch) + period / 2.0)
                                 % period
                             ) - period / 2.0
+                            power_change = (
+                                recovered["power"] - control_bls["power"]
+                                if control_bls is not None else None
+                            )
+                            power_increased = (
+                                bool(power_change > 0.0) if power_change is not None else None
+                            )
                             row.update({
                                 "recovered_period_days": recovered["period_days"],
                                 "recovered_transit_time": recovered["transit_time"],
@@ -580,16 +587,15 @@ def evaluate_tess_injection_cohort(
                                     (recovered["depth"] - depth) / depth
                                 ),
                                 "injected_best_bls_power": recovered["power"],
-                                "bls_power_change_from_original": (
-                                    recovered["power"] - control_bls["power"]
-                                    if control_bls is not None else None
-                                ),
+                                "bls_power_change_from_original": power_change,
+                                "bls_power_increased_from_baseline": power_increased,
                                 "period_error_fraction": period_error,
                                 "harmonic_alias_type": harmonic,
                                 "recovery_status": status,
                                 "incremental_exact_period_recovery": (
                                     status == "exact_period_recovery"
                                     and row["baseline_period_already_matched"] is False
+                                    and power_increased is True
                                 ),
                                 "blind_search_grid_points": recovered["coarse_grid_points"],
                             })
