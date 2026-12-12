@@ -650,7 +650,7 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
         "strategies": strategy_reports,
         "information_gain": {
             "status": "model_based_synthetic_expected_information_gain",
-            "definition": "Mutual information between binary physical-signal presence and a future scalar detector statistic under the declared IB1 likelihood and depth prior; reported in nats.",
+            "definition": "Mutual information between binary physical-signal presence and a future scalar detector statistic under the declared IB1 likelihood and the current particle posterior over depth and event count; reported in nats.",
             "likelihood_assumptions": {
                 "absence_statistic": "Normal(mean=0, sigma=1.35)",
                 "presence_depth_prior": {"distribution": "uniform", "minimum_fraction": DEPTH_PRIOR[0], "maximum_fraction": DEPTH_PRIOR[1]},
@@ -679,6 +679,8 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
             "ground_truth_passed_to_action_policy": False,
             "initial_posteriors_and_first_actions_frozen_before_hidden_labels_opened": True,
             "hidden_truth_used_only_by_followup_measurement_simulator_and_final_scoring": True,
+            "hidden_physical_depth_not_used_by_followup_simulator": True,
+            "followup_signal_parameters_sampled_from_current_model_posterior": True,
             "policy_input_fields": [
                 "scenario_id", "observed_fraction", "relative_sensitivity",
                 "noise_level", "event_coverage", "current_posterior_signal_probability",
