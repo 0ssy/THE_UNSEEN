@@ -170,6 +170,9 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
         self.assertEqual(first["summary"]["observation_count"], 2)
         self.assertEqual(first["summary"]["trial_count"], 4)
         self.assertEqual(first["summary"]["eligible_trial_count"], 4)
+        self.assertEqual(set(first["summary_by_target"]), {"TIC 100001", "TIC 200002"})
+        self.assertEqual(set(first["summary_by_mission"]), {"TESS"})
+        self.assertIn("P2.3d_D0.01", first["summary_by_period_and_depth"])
         self.assertEqual(
             [row["epoch_injected"] for row in first["trial_results"]],
             [row["epoch_injected"] for row in second["trial_results"]],
