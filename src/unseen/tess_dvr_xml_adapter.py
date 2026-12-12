@@ -148,7 +148,7 @@ def _extract_diagnostics(planet_results):
         raw_significance = _float_value(
             bootstrap.attrib.get("significance"), "bootstrapResults.significance"
         )
-        if raw_significance is not None and raw_significance != -1:
+        if raw_significance is not None and 0.0 <= raw_significance <= 1.0:
             bootstrap_significance = raw_significance
 
     binary = _child(planet_results, "binaryDiscriminationResults")
@@ -178,7 +178,7 @@ def _extract_diagnostics(planet_results):
                     uncertainty = _float_value(
                         element.attrib.get("uncertainty"), f"{name}.uncertainty"
                     )
-                    if value is not None and uncertainty != -1:
+                    if value is not None and uncertainty is not None and uncertainty >= 0:
                         centroid_values.append({
                             "value_arcsec": value,
                             "uncertainty_arcsec": uncertainty,
@@ -296,7 +296,10 @@ def parse_tess_dvr_xml(xml_path, *, planet_number=None, source_url=None):
             depth_parameter.get("uncertainty"),
             "modelParameter.transitDepthPpm.uncertainty",
         )
-        if depth_ppm is not None and depth_ppm >= 0 and depth_uncertainty != -1:
+        if (
+            depth_ppm is not None and depth_ppm >= 0
+            and depth_uncertainty is not None and depth_uncertainty >= 0
+        ):
             depth_fraction = depth_ppm / 1_000_000.0
 
     diagnostics = _extract_diagnostics(planet_results)
