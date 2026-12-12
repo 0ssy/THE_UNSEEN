@@ -35,6 +35,22 @@ Four actions change one public observation metric:
 
 The experiment compares expected-information-gain, random, largest-quality-gap, legacy heuristic, and no-follow-up policies under a budget of three simulated cost units. Each action generates a new scalar measurement using the same uniform 1–14 event-count prior, and the posterior is updated sequentially.
 
+## First reproducible run
+
+The first corrected 64-draw run used frozen IB1.0 seed 20261205, the held-out test partition (500 cases), and the 326 eligible primary non-detections. The physical-signal prevalence in those eligible cases was 0.3374. The initial posterior had Brier score 0.1272, log loss 0.3998, accuracy 0.8282, and mean predicted presence probability 0.2892.
+
+| Policy | Brier score | Log loss | Accuracy | Mean simulated cost | Mean model EIG (nats) |
+|---|---:|---:|---:|---:|---:|
+| No follow-up | 0.1272 | 0.3998 | 0.8282 | 0.0000 | 0.0000 |
+| Random | 0.0448 | 0.1493 | 0.9356 | 2.6304 | 0.1933 |
+| Largest quality gap | 0.0811 | 0.2793 | 0.8926 | 1.4801 | 0.1327 |
+| Legacy recommender | 0.0751 | 0.2412 | 0.9018 | 1.7577 | 0.1466 |
+| Expected information gain | 0.0256 | 0.0924 | 0.9663 | 2.9003 | 0.2848 |
+
+In this single run, the expected-information-gain policy had the lowest Brier score among the five policies, while random follow-up was the closest comparator. There are no bootstrap confidence intervals or repeated-seed sensitivity results for this experiment; the small difference from random must not be described as statistically established. These are matched-model synthetic results, not real-observation performance.
+
+The exact run output and action counts are preserved in `results/independent_benchmark/ib1_bayesian_follow_up_summary.json`. The GitHub Actions run is [49006279601](https://github.com/0ssy/THE_UNSEEN/actions/runs/49006279601).
+
 ## Leakage boundary
 
 Eligible cases are public primary non-detections with at least one usable observation. The initial posterior and each policy's first action are calculated from public evidence before the hidden labels file is opened. Hidden physical truth is used only by the follow-up measurement simulator and final scoring; it is not passed to the action-selection function. The simulator reads only the physical-presence bit to choose the null or signal-present branch; the hidden physical depth is not used. Signal depth and event count for a simulated follow-up are sampled from the current model posterior. The final metrics compare posterior probabilities with the simulator's physical-presence variable, not with the five-class UERE outcome label.
