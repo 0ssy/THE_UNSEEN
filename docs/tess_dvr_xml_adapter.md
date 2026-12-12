@@ -27,7 +27,7 @@ The output contains:
 - the diagnostic inventory, with each diagnostic marked `present` or `missing_from_product`;
 - raw source attributes and normalized values for selected TCE and DV diagnostic fields;
 - the SHA-256 digest of the uncompressed XML payload and the exact on-disk product bytes (the latter distinguishes gzip file versions);
-- the namespace, product filename, and root target/pipeline/sector metadata.
+- the namespace, product filename, root target/pipeline/sector metadata, and target-level stellar parameters with their source provenance.
 
 No mission products, candidate rows, or derived case files should be committed unless the project owner has explicitly approved the exact data and license scope.
 
@@ -50,7 +50,7 @@ The adapter uses the documented TESS DV XML vocabulary and namespace `http://www
 | `centroidResults` and `differenceImageResults` | Diagnostic provenance | Difference-image centroid and per-sector diagnostics; offsets retain their source units and uncertainties. |
 | `binaryDiscriminationResults` | Diagnostic provenance | Odd/even and period-comparison diagnostic attributes. |
 
-The adapter also preserves all raw `planetCandidate` attributes and its nested `weakSecondary` subtree, fitted model parameter attributes, bootstrap attributes, centroid fields, and per-sector difference-image attributes. It checks that the root `planetCandidateCount` matches the number of `planetResults` elements and rejects disagreement between the parent and child `planetNumber` values. The Rev F example uses the root attribute `sectorsObserved`, while its schema appendix lists `sectorObserved`; the adapter preserves either spelling without decoding the sector bitmap. It does not convert `observedTransitCount / expectedTransitCount` into UERE `event_coverage`: the documented expected count is the number that would have been observed with complete coverage, while the observed count alone does not describe the fraction of in-transit cadences or the full search window. Both raw counts remain available in provenance. [1]
+The adapter also preserves target-level stellar context and provenance fields, all raw `planetCandidate` attributes and its nested `weakSecondary` subtree, fitted model parameter attributes, bootstrap histogram attributes and values, centroid fields, and per-sector difference-image attributes. It checks that the root `planetCandidateCount` matches the number of `planetResults` elements and rejects disagreement between the parent and child `planetNumber` values. The Rev F example uses the root attribute `sectorsObserved`, while its schema appendix lists `sectorObserved`; the adapter preserves either spelling without decoding the sector bitmap. It does not convert `observedTransitCount / expectedTransitCount` into UERE `event_coverage`: the documented expected count is the number that would have been observed with complete coverage, while the observed count alone does not describe the fraction of in-transit cadences or the full search window. Both raw counts remain available in provenance. [1]
 
 ## Missing evidence and interpretation
 
@@ -69,10 +69,11 @@ The presence of a `planetCandidate` element sets `signal.candidate_present=true`
 
 ## Product provenance and versioning
 
-The TESS Data Products Description Document states that DV products can be replaced when DV is rerun, including products with the same filename. It describes the DV XML schema as a separate product that can change during the mission. [1] Therefore:
+The TESS Data Products Description Document states that DV products can be replaced when DV is rerun, including products with the same filename. It describes the DV XML schema as a separate product that can change during the mission. It also notes that TCEs can be found in a different order in subsequent DV runs, so the `planetNumber` is not a stable cross-run identifier; cross-run matching requires ephemeris matching rather than relying on the TCE number alone. [1] Therefore:
 - the exact local product bytes are fingerprinted with SHA-256;
 - the product filename and namespace are preserved;
 - the exact source URL is stored only when supplied by the caller;
+- the investigation ID scopes the planet number to the pipeline task ID and target; it is not a cross-run candidate identity;
 - a filename timestamp, local file timestamp, or current archive presence is not treated as first public availability;
 - the local file hash is not a substitute for a release note or point-in-time availability record.
 
@@ -90,4 +91,4 @@ The automated tests use a compact XML fixture constructed from field names and s
 
 [2] MAST, *TESS Data Products*: https://archive.stsci.edu/missions-and-data/tess/data-products
 
-[3] MAST, *TESS-SPOC*: https://archive.stsci.edu/hlsp/tess-spoc
+[3] MAST, *TESS-SPOC* (DV products are generated for targets with detected TCEs; the page lists the `_dvr.xml` product and naming convention): https://archive.stsci.edu/hlsp/tess-spoc
