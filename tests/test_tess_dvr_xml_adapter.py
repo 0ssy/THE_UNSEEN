@@ -48,6 +48,15 @@ VALID_XML = f"""<?xml version="1.0" encoding="UTF-8"?>
     </dv:centroidResults>
     <dv:differenceImageResults sector="1" numberOfTransits="2"
       numberOfCadenceGapsInTransit="0" numberOfCadencesInTransit="12"/>
+    <dv:ghostDiagnosticResults>
+      <dv:coreApertureCorrelationStatistic statistic="0.91" significance="0.82"/>
+      <dv:haloApertureCorrelationStatistic statistic="0.12" significance="0.20"/>
+    </dv:ghostDiagnosticResults>
+    <dv:secondaryEventResults>
+      <dv:planetParameters>
+        <dv:geometricAlbedo value="0.2" uncertainty="0.1"/>
+      </dv:planetParameters>
+    </dv:secondaryEventResults>
   </dv:planetResults>
   <dv:planetResults planetNumber="2">
     <dv:planetCandidate orbitalPeriodInDays="5.0" epochTjd="1209.0"
@@ -88,6 +97,14 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
         self.assertEqual(diagnostics["bootstrap"]["transit_count"], 4)
         self.assertEqual(diagnostics["centroid"]["mean_sky_offsets"][0]["value_arcsec"], 19.0)
         self.assertEqual(diagnostics["difference_images"][0]["sector"], "1")
+        self.assertEqual(
+            diagnostics["ghost_diagnostic"]["coreApertureCorrelationStatistic"][0]["attributes"]["statistic"],
+            "0.91",
+        )
+        self.assertEqual(
+            diagnostics["secondary_event"]["planetParameters"][0]["geometricAlbedo"][0]["attributes"]["value"],
+            "0.2",
+        )
         self.assertEqual(diagnostics["diagnostic_inventory"]["bootstrapResults"], "present")
         self.assertEqual(diagnostics["diagnostic_inventory"]["secondaryEventResults"], "missing_from_product")
         self.assertEqual(
@@ -121,6 +138,13 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
             _, diagnostics = parse_tess_dvr_xml(path, planet_number=1)
         self.assertIsNone(diagnostics["bootstrap"]["false_alarm_probability"])
         self.assertEqual(diagnostics["bootstrap"]["raw_attributes"]["significance"], "-1")
+
+    def test_missing_depth_uncertainty_keeps_depth_unknown(self):
+        xml = VALID_XML.replace('uncertainty="50.0"', 'uncertainty=""')
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_xml(directory, xml)
+            case, _ = parse_tess_dvr_xml(path, planet_number=1)
+        self.assertIsNone(case.signal.depth_fraction)
 
     def test_gzip_xml_is_supported_and_sha256_uses_decompressed_product_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
