@@ -2,7 +2,7 @@
 
 THE UNSEEN is an evidence-reasoning research prototype for astronomical signal searches. It separates observation quality from upstream detector results and limits interpretation to a declared search scope. It is not a validated astronomical discovery system.
 
-The repository preserves the legacy synthetic V3 benchmark and model, TESS pilot and injection/recovery work, UERE, standardized mission adapters, and the newer IB1 independent benchmark. See [`docs/architecture.md`](docs/architecture.md) for component boundaries and [`docs/closeout_status.md`](docs/closeout_status.md) for ordered phase status.
+The repository preserves the legacy synthetic V3 benchmark and model, TESS pilot and injection/recovery work, UERE, standardized mission adapters, and the newer IB1 independent benchmark. See [`docs/architecture.md`](docs/architecture.md) for component boundaries, [`docs/closeout_status.md`](docs/closeout_status.md) for ordered phase status, and [`docs/nasa_tess_operational_readiness.md`](docs/nasa_tess_operational_readiness.md) for the evidence-backed NASA/TESS use case and next validation gates.
 
 ## Install
 
@@ -69,9 +69,21 @@ No Gaia epoch-photometry product was retrieved. The source service returned a ma
 
 The real-data source log records query parameters, product IDs, URIs, hashes, and processing choices in [`docs/real_data_source_log.md`](docs/real_data_source_log.md). Raw products are excluded from version control. Restore them and reproduce the standardized evidence workflow using [`docs/reproducibility.md`](docs/reproducibility.md).
 
+## NASA/TESS operational-readiness work
+
+MAST retains prior and replacement versions of some TESS TCE statistics files, but the current prototype has no TCE-level evidence adapter or validated TCE benchmark. The proposed first use is an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
+
+Inventory the MAST TCE archive without saving candidate rows:
+
+```bash
+python -m unseen.tess_tce_archive_inventory
+```
+
+The command stores only directory, HTTP, preamble, and column-schema metadata under ignored `data/raw/`. Product creation and server-modification timestamps alone do not establish when an analyst first had access.
+
 ## UERE and data formats
 
-UERE accepts standardized evidence, rejects unexpected input fields, and keeps missing measurements distinct from measured poor quality. It only supports scoped absence when an explicit complete profile permits that conclusion. The five outcomes and profile rules are documented in [`docs/uere_reasoning.md`](docs/uere_reasoning.md). The field-level data reference is [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
+UERE accepts standardized evidence, rejects unexpected input fields, and keeps missing measurements distinct from measured poor quality. It only supports scoped absence when an explicit complete profile permits that conclusion. The five outcomes and profile rules are documented in [`docs/uere_reasoning.md`](docs/uere_reasoning.md). The field-level data reference is in [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 
 ## Tests and current status
 
@@ -82,6 +94,6 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
-The closeout verification passed 38 tests after a fresh editable installation. Passing software tests do not establish scientific validity. Observation-condition robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. No release DOI exists, and no agency endorsement is claimed.
+The latest local verification passed all 42 regression tests and the source compile check. Passing tests do not establish scientific validity. Observation-condition robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
 
 Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.

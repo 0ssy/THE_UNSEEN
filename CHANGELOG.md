@@ -2,6 +2,13 @@
 
 Changes are recorded for the working project. This file does not imply that a version has been publicly released.
 
+## NASA/TESS readiness follow-up — 2026-12-12
+
+- Added an evidence-backed TESS operational-readiness roadmap focused on an auditable evidence-completeness and provenance layer for human review alongside existing triage tools.
+- Added `unseen-inventory-tess-tce`, a standard-library MAST archive inventory that records directory, HTTP, product-preamble, and column-schema metadata without saving candidate rows.
+- Verified 134 current, 25 prior-version, and 2 replacement CSV listings; added regression coverage for complete directory-listing reads. The latest local suite passes 42 tests.
+- The inventory is not a TCE adapter, classifier, or scientific benchmark. No NASA adoption or endorsement is claimed.
+
 ## Unreleased closeout work — 2026-12-08 to 2026-12-09
 
 - Hardened UERE evidence validation, profile selection, provenance handling, scoped absence rules, and cross-mission comparison gates.

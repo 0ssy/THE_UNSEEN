@@ -53,11 +53,14 @@ The package registers these commands in `pyproject.toml`:
 - `unseen-evaluate-ib1-follow-up`
 - `unseen-tess-adapter`
 - `unseen-tess-archive-adapter`
+- `unseen-inventory-tess-tce`
 - `unseen-kepler-adapter`
 - `unseen-gaia-adapter`
 
 The TESS pilot adapter uses its project inputs and has no standard `--help` parser. The standalone legacy V3 and analysis modules remain available as Python modules but are not registered as console scripts.
 
+`unseen-inventory-tess-tce` inventories MAST current, prior-version, and replacement TCE CSV listings. It records directory, HTTP, product-preamble, and column-schema metadata only. It does not save candidate rows, create TCE evidence records, or perform a scientific TCE evaluation.
+
 ## Current boundaries
 
-The project does not contain a validated mission-specific sensitivity profile, a shared transit detector run on the Kepler and TESS products, multi-target real-data validation, or an independent scientific review. UERE emits categorical confidence rather than class probabilities. The follow-up simulator changes quality fields deterministically and does not model new observations, detector response, information gain, or real observing cost. These are research limitations, not components of the production inference path.
+The project does not contain a validated mission-specific sensitivity profile, a shared transit detector run on the Kepler and TESS products, multi-target real-data validation, or an independent scientific review. UERE emits categorical confidence rather than class probabilities. The follow-up simulator changes quality fields deterministically and does not model new observations, detector response, information gain, or real observing cost. The TCE inventory is archive-metadata groundwork, not a TCE adapter or benchmark. These are research limitations, not components of the production inference path.
