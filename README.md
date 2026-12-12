@@ -111,6 +111,18 @@ The audit groups exact header layouts and flags same-filename schema changes. It
 
 UERE accepts standardized evidence, rejects unexpected input fields, and keeps missing measurements distinct from measured poor quality. It only supports scoped absence when an explicit complete profile permits that conclusion. The five outcomes and profile rules are documented in [`docs/uere_reasoning.md`](docs/uere_reasoning.md). The field-level data reference is in [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 
+
+
+### TESS SPOC DV XML evidence card
+
+A separate adapter reads a local TESS SPOC Data Validation Results XML product and creates a UERE evidence card for one selected TCE:
+
+```bash
+python -m unseen.tess_dvr_xml_adapter --xml path/to/tess_target_dvr.xml.gz --planet-number 1 --output data/processed/uere/tess_dvr_case.json
+```
+
+It extracts the TPS period, trial pulse duration, multiple-event statistic, converged fitted depth (when valid), and available DV diagnostic inventory. It does **not** infer observation completeness, sensitivity, cadence, or gaps from the DV XML; those remain unknown. A TCE is an upstream pipeline detection, not a planet confirmation. See [the adapter contract and limits](docs/tess_dvr_xml_adapter.md). This is a candidate-evidence adapter, not a non-detection catalogue or a real-data benchmark.
+
 ## Tests and current status
 
 Run the regression suite and compile check from the project root:
