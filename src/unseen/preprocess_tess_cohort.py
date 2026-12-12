@@ -216,6 +216,9 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
             "instrument": instrument,
             "time_system": time_system,
             "selection_rationale": selection_rationale,
+            "target_selection_metadata": observation.get("target_selection_metadata"),
+            "search_query": observation.get("search_query"),
+            "selection_counts": observation.get("selection_counts"),
             "sector_or_quarter_ids": observation.get(
                 "sector_or_quarter_ids",
                 [report["sector_id"] for report in source_reports if report["sector_id"] is not None],
