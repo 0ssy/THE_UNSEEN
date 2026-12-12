@@ -126,4 +126,4 @@ python -m unseen.generate_ib1_ood_stress --per-family 250 --seed 20261213
 python -m unseen.evaluate_independent_benchmark --dataset-dir data/benchmark/ood_stress_v1 --split test --profile configs/independent_benchmark_uere_profile.json --output results/independent_benchmark/ib1_ood_stress_evaluation.json
 ```
 
-This is a synthetic out-of-generator stress test, not real-astronomy generalisation. Its four new regimes and inherited label assumptions are documented in [IB1-OOD1](docs/ib1_ood_stress.md). Do not tune the frozen profile on this test set.
+This is a synthetic out-of-generator stress test, not real-astronomy generalisation. In the 1,000-case run, accuracy was 0.996 but balanced accuracy was 0.7993 and macro F1 0.7983; UERE made zero false-absence predictions but also recovered neither of the two scoped-absence labels (recall 0/2). The label oracle and frozen UERE profile use different quality thresholds, which is documented alongside the full confusion matrix in [IB1-OOD1](docs/ib1_ood_stress.md) and [the saved results](results/independent_benchmark/ib1_ood_stress_summary.json). Do not tune the frozen profile on this test set.
