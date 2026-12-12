@@ -55,3 +55,9 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -m unseen.analyze_ib1_stratification --output "$RUNNER_TEMP/ib1_stratified_analysis.json"
+
+      - name: Run five-seed IB1 robustness analysis
+        if: matrix.python-version == '3.12'
+        env:
+          PYTHONPATH: src
+        run: python -m unseen.evaluate_ib1_seed_sensitivity --output "$RUNNER_TEMP/ib1_seed_sensitivity.json"
