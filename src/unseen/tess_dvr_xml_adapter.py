@@ -377,6 +377,7 @@ def parse_tess_dvr_xml(xml_path, *, planet_number=None, source_url=None):
 
     filename = path.name
     digest = hashlib.sha256(payload).hexdigest()
+    product_file_digest = hashlib.sha256(path.read_bytes()).hexdigest()
     search_scope = (
         "TESS SPOC TPS TCE; TIC={}; sector_observed_bitmap={}; pipelineTaskId={}".format(
             tic_id,
@@ -422,6 +423,7 @@ def parse_tess_dvr_xml(xml_path, *, planet_number=None, source_url=None):
             "source_product_type": "TESS SPOC Data Validation Results XML",
             "product_filename": filename,
             "product_sha256": digest,
+            "product_file_sha256": product_file_digest,
             "source_url": source_url,
             "schema_namespace": namespace,
             "root_metadata": root_metadata,
@@ -481,6 +483,7 @@ def main():
         "signal_status": card["assessment"]["signal_status"],
         "diagnostic_inventory": card["diagnostic_inventory"],
         "product_sha256": card["evidence_case"]["provenance"]["product_sha256"],
+        "product_file_sha256": card["evidence_case"]["provenance"]["product_file_sha256"],
     }, indent=2))
 
 
