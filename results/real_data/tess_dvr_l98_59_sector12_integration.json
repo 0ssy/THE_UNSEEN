@@ -44,8 +44,8 @@
   },
   "retrieval_time_is_first_public_availability": false,
   "xsd_validation": {
-    "status": "pending",
+    "status": "pending_exact_schema_asset_not_retrieved",
     "candidate_schema_filename": "tess2019141104532_dvr.xsd",
-    "note": "The initial MAST dataURI attempt for the schema returned HTTP 400. A corrected integration workflow fetches the schema from the documented MAST /missions/tess/models/ path and validates it; do not claim XSD conformance until that workflow succeeds."
+    "note": "MAST documents a timestamped schema under models/, but the attempted mast:TESS/models URI and direct archive URL for the product timestamp both returned errors. The September 2020 official TESS Science Data Products Description Document contains a schema in Appendix A, but it is not asserted to be the exact schema used for this 2019 product."
   }
 }
