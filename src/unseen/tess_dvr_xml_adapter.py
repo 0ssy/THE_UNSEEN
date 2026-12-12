@@ -78,6 +78,17 @@ def _int_value(value, field_name):
     return int(number)
 
 
+def _bool_value(value, field_name):
+    if value is None or value == "":
+        return None
+    normalized = value.strip().lower()
+    if normalized in {"true", "1"}:
+        return True
+    if normalized in {"false", "0"}:
+        return False
+    raise ValueError(f"{field_name} must be a boolean; received {value!r}.")
+
+
 def _read_xml(path):
     path = Path(path)
     if path.stat().st_size > MAX_XML_BYTES:
@@ -374,9 +385,52 @@ def parse_tess_dvr_xml(xml_path, *, planet_number=None, source_url=None):
             root.attrib.get("planetCandidateCount"), "dvTargetResults.planetCandidateCount"
         ),
     }
+    threshold_for_desired_pfa = _float_value(
+        candidate_fields.get("thresholdForDesiredPfa"),
+        "planetCandidate.thresholdForDesiredPfa",
+    )
+    if threshold_for_desired_pfa == -1:
+        threshold_for_desired_pfa = None
+
+    candidate_metrics = {
+        "max_multiple_event_sigma": detection_statistic,
+        "max_single_event_sigma": _float_value(
+            candidate_fields.get("maxSingleEventSigma"),
+            "planetCandidate.maxSingleEventSigma",
+        ),
+        "max_ses_in_mes": _float_value(
+            candidate_fields.get("maxSesInMes"),
+            "planetCandidate.maxSesInMes",
+        ),
+        "robust_statistic": _float_value(
+            candidate_fields.get("robustStatistic"),
+            "planetCandidate.robustStatistic",
+        ),
+        "expected_transit_count": _int_value(
+            candidate_fields.get("expectedTransitCount"),
+            "planetCandidate.expectedTransitCount",
+        ),
+        "observed_transit_count": _int_value(
+            candidate_fields.get("observedTransitCount"),
+            "planetCandidate.observedTransitCount",
+        ),
+        "suspected_eclipsing_binary": _bool_value(
+            candidate_fields.get("suspectedEclipsingBinary"),
+            "planetCandidate.suspectedEclipsingBinary",
+        ),
+        "threshold_for_desired_pfa": threshold_for_desired_pfa,
+    }
     raw_candidate = {
         "planet_number": selected_number,
         "candidate_fields": candidate_fields,
+        "tce_ephemeris": {
+            "period_days": period_days,
+            "epoch_tjd": _float_value(
+                candidate_fields.get("epochTjd"), "planetCandidate.epochTjd"
+            ),
+            "trial_pulse_duration_hours": duration_hours,
+        },
+        "candidate_metrics": candidate_metrics,
         "all_transits_fit_full_convergence": fit_converged,
         "model_parameters": parameters,
         "candidate_element": _element_summary(candidate),
