@@ -1,6 +1,6 @@
 # THE UNSEEN closeout status
 
-**Prepared by:** Manus AI  
+**Document type:** Project closeout tracker  
 **Status date:** 2026-12-12
 
 This tracker follows the supplied master closeout plan. An implementation milestone is not treated as scientific validation or release acceptance.
