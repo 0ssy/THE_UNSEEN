@@ -30,7 +30,7 @@ python -m unseen.fetch_tess_cohort \
   --max-products-per-target 10
 ```
 
-The downloader filters MAST search results to public products, the requested exposure time and optional sectors. It downloads with `quality_bitmask="none"` so the original quality flags remain available, saves the exact product filename/data URI and file hashes, and writes `raw_cohort_manifest.json`. The raw CSV uses Lightkurve's `time`, `flux` and `quality` fields; the exact FITS flux-column semantics are retained as provenance and must be checked before scientific interpretation.
+The downloader filters MAST search results to public products, the requested exposure time and optional sectors. It downloads with `quality_bitmask="none"` so the original quality flags remain available, saves the exact product filename/data URI and file hashes, and writes `raw_cohort_manifest.json`. Use a new, empty output directory for every retrieval; the fetcher refuses to overwrite an existing run. The raw CSV uses Lightkurve's `time`, `flux` and `quality` fields; the exact FITS flux-column semantics are retained as provenance and must be checked before scientific interpretation.
 
 Targets with no matching public products are listed under `unavailable_targets`; this is archive availability, not evidence of no TCE or no astronomical signal. Search/download errors are recorded separately. The downloader does not choose targets or assign astronomical labels.
 
@@ -62,7 +62,7 @@ For already-downloaded pilot CSVs, pass `data/manifests/tess_injection_cohort_pi
 
 The default accepted TESS SPOC quality value is exactly zero. Each source product is normalized independently using the median of its accepted cadences. All original columns and quality values are retained, with canonical `time`, `raw_flux`, `quality_flag`, `normalized_flux`, `relative_flux`, `usable_for_initial_analysis`, and `exclusion_reason` columns added.
 
-The output is `processed_cohort_manifest.json`, which records the source-manifest hash, source and processed file hashes, source column mapping, quality rule, sector identifiers, row counts, normalization baseline, cadence and largest gap. It contains no detection or absence labels.
+The output is `processed_cohort_manifest.json`, which records the source-manifest hash, source and processed file hashes, source column mapping, quality rule, sector identifiers, row counts, normalization baseline, cadence and largest gap. Use a new, empty output directory for each preprocessing run; previous provenance artifacts are not overwritten. It contains no detection or absence labels.
 
 ## 3. Run blind multi-epoch injection recovery
 
