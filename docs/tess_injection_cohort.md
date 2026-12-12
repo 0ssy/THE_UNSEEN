@@ -32,7 +32,7 @@ python -m unseen.fetch_tess_cohort \
 
 The downloader filters MAST search results to public products, the requested exposure time and optional sectors. It downloads with `quality_bitmask="none"` so the original quality flags remain available, saves the exact product filename/data URI and file hashes, and writes `raw_cohort_manifest.json`. Use a new, empty output directory for every retrieval; the fetcher refuses to overwrite an existing run. The raw CSV uses Lightkurve's `time`, `flux` and `quality` fields; the exact FITS flux-column semantics are retained as provenance and must be checked before scientific interpretation.
 
-Targets with no matching public products are listed under `unavailable_targets`; this is archive availability, not evidence of no TCE or no astronomical signal. Search/download errors are recorded separately. The downloader does not choose targets or assign astronomical labels.
+Targets with no matching public products are listed under `unavailable_targets`; this is archive availability, not evidence of no TCE or no astronomical signal. Search/download errors are recorded separately. Both states are carried into the processed manifest rather than silently dropping those targets. The injection evaluator requires at least one successfully processed observation and will not turn an unavailable target into a negative example. The downloader does not choose targets or assign astronomical labels.
 
 If the raw CSV products already exist, you can instead start from [the raw-source manifest example](../data/manifests/tess_injection_cohort_pilot.example.json), which references the five local files from the existing pilot. Raw FITS and CSV files are intentionally not committed to GitHub.
 
