@@ -106,7 +106,7 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
             "0.2",
         )
         self.assertEqual(diagnostics["diagnostic_inventory"]["bootstrapResults"], "present")
-        self.assertEqual(diagnostics["diagnostic_inventory"]["secondaryEventResults"], "missing_from_product")
+        self.assertEqual(diagnostics["diagnostic_inventory"]["secondaryEventResults"], "present")
         self.assertEqual(
             case.provenance["source_url"],
             "https://archive.stsci.edu/example.xml",
