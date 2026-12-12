@@ -125,6 +125,9 @@ def load_processed_observation(manifest_path, observation):
         "instrument": observation["instrument"],
         "time_system": observation["time_system"],
         "selection_rationale": observation["selection_rationale"],
+        "target_selection_metadata": observation.get("target_selection_metadata"),
+        "search_query": observation.get("search_query"),
+        "selection_counts": observation.get("selection_counts"),
         "sector_or_quarter_ids": observation.get("sector_or_quarter_ids", []),
         "source_products": observation.get("source_products", []),
         "files": file_records,
@@ -506,6 +509,9 @@ def evaluate_tess_injection_cohort(
             "instrument": observation["instrument"],
             "time_system": observation["time_system"],
             "selection_rationale": observation["selection_rationale"],
+            "target_selection_metadata": observation["target_selection_metadata"],
+            "search_query": observation["search_query"],
+            "selection_counts": observation["selection_counts"],
             "sector_or_quarter_ids": observation["sector_or_quarter_ids"],
             "source_files": observation["files"],
             "light_curve_summary": observation["summary"],
@@ -520,6 +526,11 @@ def evaluate_tess_injection_cohort(
         "cohort_id": manifest.get("cohort_id"),
         "processed_manifest_filename": manifest_path.name,
         "processed_manifest_sha256": _sha256_bytes(manifest_bytes),
+        "source_manifest_sha256": manifest.get("source_manifest_sha256"),
+        "source_query_defaults": manifest.get("source_query_defaults"),
+        "quality_filter": manifest.get("quality_filter"),
+        "unavailable_targets": manifest.get("unavailable_targets", []),
+        "download_errors": manifest.get("download_errors", []),
         "parameters": {
             "periods_days": periods_days,
             "depths": depths,
@@ -536,6 +547,17 @@ def evaluate_tess_injection_cohort(
         },
         "summary": {
             "target_count": len({item["target_id"] for item in loaded}),
+            "requested_target_count": len({
+                item["target_id"] for item in loaded
+            } | {
+                item.get("target_id") for item in manifest.get("unavailable_targets", [])
+                if item.get("target_id")
+            } | {
+                item.get("target_id") for item in manifest.get("download_errors", [])
+                if item.get("target_id")
+            }),
+            "unavailable_target_count": len(manifest.get("unavailable_targets", [])),
+            "download_error_target_count": len(manifest.get("download_errors", [])),
             "observation_count": len(loaded),
             **_summarize_trials(trial_results),
         },
