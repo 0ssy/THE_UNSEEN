@@ -1,7 +1,7 @@
 # THE UNSEEN: Evidence-aware interpretation of astronomical search outcomes under observation constraints
 
-**Draft prepared by:** Manus AI  
-**Scientific authorship and affiliations:** To be assigned by the project owner before submission
+**Manuscript status:** Working draft  
+**Scientific author(s) and affiliation(s):** To be supplied and approved by the project owner before submission
 
 ## Abstract
 
