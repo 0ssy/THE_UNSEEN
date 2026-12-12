@@ -295,6 +295,24 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unsupported TESS DV XML namespace"):
                 parse_tess_dvr_xml(path, planet_number=1)
 
+    def test_mixed_namespace_child_elements_are_rejected(self):
+        xml = VALID_XML.replace(
+            '<dv:effectiveTemp ',
+            '<x:effectiveTemp xmlns:x="https://example.invalid/foreign" ',
+        ).replace('</dv:effectiveTemp>', '</x:effectiveTemp>')
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_xml(directory, xml)
+            with self.assertRaisesRegex(ValueError, "same TESS DV namespace"):
+                parse_tess_dvr_xml(path, planet_number=1)
+
+    def test_excessive_xml_nesting_is_rejected_before_recursive_extraction(self):
+        nested = "<dv:unexpected>" * 130 + "x" + "</dv:unexpected>" * 130
+        xml = VALID_XML.replace("</dv:dvTargetResults>", nested + "</dv:dvTargetResults>")
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_xml(directory, xml)
+            with self.assertRaisesRegex(ValueError, "nesting depth exceeds"):
+                parse_tess_dvr_xml(path, planet_number=1)
+
     def test_doctype_and_entity_declarations_are_rejected(self):
         xml = VALID_XML.replace(
             f'<dv:dvTargetResults xmlns:dv="{NAMESPACE}"',
