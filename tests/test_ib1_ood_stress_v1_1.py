@@ -61,6 +61,21 @@ class IB1OODStressV11Tests(unittest.TestCase):
         self.assertIn("balanced_accuracy", result["metrics"])
         self.assertIn("macro_f1", result["metrics"])
         self.assertIn("absence_supported_within_scope", result["metrics"]["per_class_metrics"])
+        self.assertEqual(
+            result["error_audit"]["false_absence_count"],
+            result["metrics"]["false_absence_count"],
+        )
+        self.assertEqual(
+            len(result["error_audit"]["false_absence_cases"]),
+            result["metrics"]["false_absence_count"],
+        )
+        self.assertTrue(
+            all(
+                item["true_label"] != "absence_supported_within_scope"
+                and item["predicted_label"] == "absence_supported_within_scope"
+                for item in result["error_audit"]["false_absence_cases"]
+            )
+        )
 
 
 if __name__ == "__main__":
