@@ -347,6 +347,13 @@ def parse_tess_dvr_xml(xml_path, *, planet_number=None, source_url=None):
             depth_fraction = depth_ppm / 1_000_000.0
 
     diagnostics = _extract_diagnostics(planet_results)
+    root_context = {}
+    for element in list(root):
+        if _local_name(element.tag) == "planetResults":
+            continue
+        name = _local_name(element.tag)
+        root_context.setdefault(name, []).append(_element_summary(element))
+
     parsed_planet_count = len(_children(root, "planetResults"))
     declared_planet_count = _int_value(
         root.attrib.get("planetCandidateCount"), "dvTargetResults.planetCandidateCount"
@@ -427,6 +434,7 @@ def parse_tess_dvr_xml(xml_path, *, planet_number=None, source_url=None):
             "source_url": source_url,
             "schema_namespace": namespace,
             "root_metadata": root_metadata,
+            "root_context": root_context,
             "selected_tce": raw_candidate,
             "diagnostics": diagnostics,
             "diagnostic_inventory": diagnostics["diagnostic_inventory"],
