@@ -223,6 +223,7 @@ def analyze(dataset_dir, *, profile_path, output_path=None):
         "assessment_count": len(assessments),
         "ground_truth_passed_to_reasoning_engine": False,
         "overall_metrics": overall,
+        "overall_metric_bootstrap_intervals": bootstrap,
         "observation_condition_stratification": slices,
         "misclassified_cases": errors,
         "audit": {
