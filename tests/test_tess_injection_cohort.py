@@ -188,14 +188,22 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
 
     def test_combined_products_with_duplicate_times_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
-            source_manifest = make_source_manifest(directory, duplicate=True)
+            source_manifest = make_source_manifest(directory, duplicate=False)
+            raw_duplicate = Path(directory) / "raw" / "target_1_sector_02.csv"
+            make_raw_source(raw_duplicate, seed=91)
+            source_data = json.loads(source_manifest.read_text())
+            source_data["observations"][0]["source_files"].append({
+                "path": "raw/target_1_sector_02.csv",
+                "sector_id": "2",
+                "time_column": "time",
+                "flux_column": "pdcsap_flux",
+                "quality_column": "quality",
+            })
+            source_manifest.write_text(json.dumps(source_data))
             _, processed_manifest = preprocess_tess_cohort_manifest(
                 source_manifest, Path(directory) / "processed"
             )
             processed = json.loads(processed_manifest.read_text())
-            processed["observations"][0]["processed_files"] = (
-                processed["observations"][0]["processed_files"][:2]
-            )
             processed_manifest.write_text(json.dumps(processed))
             with self.assertRaisesRegex(ValueError, "duplicate or non-increasing timestamps"):
                 load_processed_observation(
