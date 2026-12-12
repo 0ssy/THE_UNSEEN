@@ -122,3 +122,12 @@ python -m unseen.download_tess_dvr_product \
 The downloader writes to a temporary file, parses and validates the selected TCE, and only then atomically replaces the requested XML output. It preserves the exact MAST dataURI, download-request URL, UTC retrieval time, file size, and SHA-256. The retrieval time is not treated as the product's first public availability. An existing file is never overwritten unless `--overwrite` is explicitly supplied.
 
 The command requires network access to MAST. The parser and all unit tests remain usable offline. The example dataURI and product naming are documented by the [STScI MAST TESS DV retrieval tutorial](https://spacetelescope.github.io/mast_notebooks/notebooks/TESS/beginner_astroquery_dv/beginner_astroquery_dv.html).
+
+
+## Manual real-archive integration workflow
+
+The repository includes `.github/workflows/tess-mast-integration.yml`, a manually triggered GitHub Actions workflow that downloads the public L98-59 Sector 12 DVR XML product using its exact MAST dataURI, parses TCE 1, and checks the expected evidence boundaries. It verifies the TIC identity, upstream TCE status, lack of independent validation, and that observation completeness/sensitivity/noise/cadence/gap fields remain unknown.
+
+To run it, open the repository's **Actions** tab, select **TESS MAST archive integration (manual)**, choose the `work/tess-dvr-xml-evidence-adapter` branch, and select **Run workflow**. The workflow uploads only the evidence card and retrieval manifest as a short-lived artifact; it does not upload the raw XML archive product. It records the exact URI, retrieval time, and SHA-256, but does not infer first public availability.
+
+Until a successful manual run is recorded against the selected product and its matching XSD revision, archive compatibility remains unverified. The specification-derived unit tests and the existence of a download workflow are not substitutes for that result.
