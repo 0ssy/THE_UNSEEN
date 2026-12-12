@@ -50,3 +50,8 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -m unittest discover -s tests -v
+
+      - name: Run frozen IB1 stratification analysis
+        env:
+          PYTHONPATH: src
+        run: python -m unseen.analyze_ib1_stratification --output "$RUNNER_TEMP/ib1_stratified_analysis.json"
