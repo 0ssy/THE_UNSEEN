@@ -106,7 +106,7 @@ BLS power and its change after injection are descriptive search statistics. They
 
 Use a new result filename for each run; the CLI refuses to overwrite an existing result file.
 
-The evaluation output carries forward the source-manifest hash, MAST query defaults, target-selection metadata, unavailable targets and download errors so the evaluated sample can be audited against the requested cohort.
+The evaluation output carries forward the source-manifest hash, MAST query defaults, target-selection metadata, unavailable targets and download errors so the evaluated sample can be audited against the requested cohort. Its `target_count` is the number of targets with processed observations; `requested_target_count` also includes targets recorded as unavailable or failed during retrieval.
 
 The pooled recovery rate is conditional on the supplied cohort, quality filter, time span, search interval, duration grid, injection distribution and BLS implementation. It is not a universal TESS completeness estimate. Do not compare missions or instruments as though they were interchangeable; any cross-mission comparison requires compatible target selection, product types, units, time systems, search scope and injection assumptions.
 
