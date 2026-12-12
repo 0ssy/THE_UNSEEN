@@ -1,0 +1,83 @@
+name: TESS MAST archive integration (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tess-mast-integration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  real-mast-dvr-product:
+    name: Download and parse a public MAST TESS DVR XML product
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install THE UNSEEN and dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Download exact public MAST DVR product and build evidence card
+        run: |
+          python -m unseen.download_tess_dvr_product \
+            --data-uri "mast:TESS/product/tess2019141104532-s0012-s0012-0000000307210830-00219_dvr.xml" \
+            --xml-output data/raw/tess_dv/l98_59_sector12_dvr.xml \
+            --planet-number 1 \
+            --card-output artifacts/tess-dvr/l98_59_sector12_evidence.json \
+            --manifest-output artifacts/tess-dvr/l98_59_sector12_download_manifest.json
+
+      - name: Assert real-product evidence boundaries
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          card = json.loads(Path("artifacts/tess-dvr/l98_59_sector12_evidence.json").read_text())
+          manifest = json.loads(Path("artifacts/tess-dvr/l98_59_sector12_download_manifest.json").read_text())
+          case = card["evidence_case"]
+          assert case["target_id"] == "TIC 307210830", case["target_id"]
+          assert case["mission"] == "TESS"
+          assert case["instrument"] == "SPOC"
+          assert case["signal"]["candidate_present"] is True
+          assert card["assessment"]["signal_status"] == "signal_detected"
+          assert case["signal"]["independent_validation"] is False
+          assert case["signal"]["independent_reference_candidate_present"] is None
+          for field in ("observed_fraction", "relative_sensitivity", "noise_level", "event_coverage", "cadence_days", "largest_gap_days"):
+              assert case["observation"][field] is None, (field, case["observation"][field])
+          assert manifest["mast_data_uri"].endswith("_dvr.xml")
+          assert len(manifest["file_sha256"]) == 64
+          assert manifest["file_size_bytes"] > 0
+          assert "not first public availability" in manifest["availability_interpretation"]
+          print(json.dumps({
+              "target_id": case["target_id"],
+              "investigation_id": case["investigation_id"],
+              "signal_status": card["assessment"]["signal_status"],
+              "diagnostic_inventory": card["diagnostic_inventory"],
+              "file_size_bytes": manifest["file_size_bytes"],
+              "file_sha256": manifest["file_sha256"],
+              "retrieved_at_utc": manifest["retrieved_at_utc"],
+          }, indent=2))
+          PY
+
+      - name: Upload evidence card and retrieval manifest (not the raw archive product)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-mast-dvr-integration-evidence
+          path: |
+            artifacts/tess-dvr/l98_59_sector12_evidence.json
+            artifacts/tess-dvr/l98_59_sector12_download_manifest.json
+          if-no-files-found: error
+          retention-days: 14
