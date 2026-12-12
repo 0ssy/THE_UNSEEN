@@ -201,6 +201,7 @@ class TessCohortFetcherTests(unittest.TestCase):
                     "target_id": "TIC 100001",
                     "selection_rationale": "Synthetic test target; no astronomical truth label is assigned.",
                     "sector_ids": [1, 2],
+                    "selection_metadata": {"catalog_context": "synthetic test metadata"},
                 }],
             }))
             fake_module = ModuleType("lightkurve")
@@ -242,6 +243,10 @@ class TessCohortFetcherTests(unittest.TestCase):
             self.assertEqual(
                 processed["observations"][0]["source_products"][0]["mast_product_metadata"]["data_uri"],
                 "mast:TESS/product/p1.fits",
+            )
+            self.assertEqual(
+                processed["observations"][0]["target_selection_metadata"]["catalog_context"],
+                "synthetic test metadata",
             )
 
 
