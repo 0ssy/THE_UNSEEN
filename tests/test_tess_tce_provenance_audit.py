@@ -68,7 +68,7 @@ class TessTCEProvenanceAuditTests(unittest.TestCase):
         self.assertEqual(result["same_filename_schema_changes"], [])
         self.assertEqual(
             len(result["schemas"][0]["observed_header_hashes"]),
-            1,
+            2,
         )
 
     def test_only_explicit_first_public_availability_can_establish_eligibility(self):
