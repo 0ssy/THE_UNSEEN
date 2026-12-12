@@ -23,7 +23,11 @@ VALID_XML = f"""<?xml version="1.0" encoding="UTF-8"?>
     <dv:planetCandidate orbitalPeriodInDays="2.5" epochTjd="1207.5"
       trialTransitPulseDurationInHours="1.5" maxMultipleEventSigma="12.3"
       maxSingleEventSigma="8.2" expectedTransitCount="5" observedTransitCount="4"
-      suspectedEclipsingBinary="false"/>
+      planetNumber="1" suspectedEclipsingBinary="false">
+      <dv:weakSecondary maxMes="0.59" mesMad="0.19">
+        <dv:depthPpm value="686.6" uncertainty="2135.7"/>
+      </dv:weakSecondary>
+    </dv:planetCandidate>
     <dv:allTransitsFit type="ALL" fullConvergence="true" modelFitSnr="11.8">
       <dv:modelParameters>
         <dv:modelParameter name="transitDepthPpm" value="2380.42"
@@ -60,7 +64,7 @@ VALID_XML = f"""<?xml version="1.0" encoding="UTF-8"?>
   </dv:planetResults>
   <dv:planetResults planetNumber="2">
     <dv:planetCandidate orbitalPeriodInDays="5.0" epochTjd="1209.0"
-      trialTransitPulseDurationInHours="2.0" maxMultipleEventSigma="8.4"/>
+      trialTransitPulseDurationInHours="2.0" maxMultipleEventSigma="8.4" planetNumber="2"/>
   </dv:planetResults>
 </dv:dvTargetResults>
 """
@@ -106,6 +110,11 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
             "0.2",
         )
         self.assertEqual(diagnostics["diagnostic_inventory"]["bootstrapResults"], "present")
+        self.assertEqual(diagnostics["diagnostic_inventory"]["weakSecondary"], "present")
+        self.assertEqual(
+            case.provenance["selected_tce"]["candidate_element"]["weakSecondary"][0]["attributes"]["maxMes"],
+            "0.59",
+        )
         self.assertEqual(diagnostics["diagnostic_inventory"]["secondaryEventResults"], "present")
         self.assertEqual(
             case.provenance["source_url"],
@@ -186,6 +195,32 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = write_xml(directory, xml)
             with self.assertRaisesRegex(ValueError, "Expected exactly one"):
+                parse_tess_dvr_xml(path, planet_number=1)
+
+    def test_root_sector_attribute_variant_is_preserved(self):
+        xml = VALID_XML.replace("sectorsObserved=", "sectorObserved=")
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_xml(directory, xml)
+            case, _ = parse_tess_dvr_xml(path, planet_number=1)
+        self.assertEqual(case.provenance["root_metadata"]["sectors_observed"], "001-002")
+
+    def test_parent_and_candidate_planet_numbers_must_agree(self):
+        xml = VALID_XML.replace('planetNumber="1" suspectedEclipsingBinary', 'planetNumber="2" suspectedEclipsingBinary')
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_xml(directory, xml)
+            with self.assertRaisesRegex(ValueError, "planetNumber attributes disagree"):
+                parse_tess_dvr_xml(path, planet_number=1)
+
+    def test_declared_planet_candidate_count_must_match_planet_results(self):
+        xml = VALID_XML.replace(
+            '  <dv:planetResults planetNumber="2">', '  <!-- second TCE removed -->'
+        ).replace(
+            '    <dv:planetCandidate orbitalPeriodInDays="5.0" epochTjd="1209.0"\n      trialTransitPulseDurationInHours="2.0" maxMultipleEventSigma="8.4" planetNumber="2"/>\n  </dv:planetResults>',
+            "",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_xml(directory, xml)
+            with self.assertRaisesRegex(ValueError, "planetCandidateCount"):
                 parse_tess_dvr_xml(path, planet_number=1)
 
     def test_unsupported_namespace_is_rejected(self):
