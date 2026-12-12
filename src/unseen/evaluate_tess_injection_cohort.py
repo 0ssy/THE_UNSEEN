@@ -547,6 +547,7 @@ def evaluate_tess_injection_cohort(
         },
         "summary": {
             "target_count": len({item["target_id"] for item in loaded}),
+            "processed_target_count": len({item["target_id"] for item in loaded}),
             "requested_target_count": len({
                 item["target_id"] for item in loaded
             } | {
