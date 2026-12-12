@@ -7,6 +7,7 @@ public availability.
 """
 
 import argparse
+import hashlib
 import json
 import re
 from collections import Counter, defaultdict
@@ -143,6 +144,7 @@ def build_registry(inventory, *, decision_time, availability_ledger=None):
 
     schema_groups = {}
     filename_schemas = defaultdict(set)
+    raw_hash_columns = {}
     audited_records = []
     availability_counts = Counter()
 
@@ -165,27 +167,32 @@ def build_registry(inventory, *, decision_time, availability_ledger=None):
         if not isinstance(schema_hash, str) or not _SHA256_RE.fullmatch(schema_hash):
             raise ValueError(f"Inventory record {index} has an invalid columns_sha256.")
 
+        prior_columns = raw_hash_columns.setdefault(schema_hash, columns)
+        if prior_columns != columns:
+            raise ValueError(
+                "The same raw header hash is associated with different parsed column lists."
+            )
+        layout_hash = hashlib.sha256(
+            json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
         area = record.get("archive_area", "unknown")
         if not isinstance(area, str) or not area:
             area = "unknown"
-        schema = schema_groups.setdefault(schema_hash, {
+        schema = schema_groups.setdefault(layout_hash, {
             "schema_id": f"TCE-SCHEMA-{len(schema_groups) + 1:03d}",
-            "columns_sha256": schema_hash,
+            "column_layout_sha256": layout_hash,
             "column_count": len(columns),
             "columns": columns,
             "record_count": 0,
             "archive_area_counts": Counter(),
             "filenames": set(),
+            "observed_header_hashes": set(),
         })
-        if schema["columns"] != columns:
-            raise ValueError(
-                "The same columns_sha256 is associated with different column lists; "
-                "inspect the source header hashing before proceeding."
-            )
         schema["record_count"] += 1
         schema["archive_area_counts"][area] += 1
         schema["filenames"].add(filename)
-        filename_schemas[filename].add(schema_hash)
+        schema["observed_header_hashes"].add(schema_hash)
+        filename_schemas[filename].add(layout_hash)
 
         preamble = record.get("product_preamble") or {}
         created_date = preamble.get("created_date") if isinstance(preamble, dict) else None
@@ -200,6 +207,7 @@ def build_registry(inventory, *, decision_time, availability_ledger=None):
             "filename": filename,
             "url": url,
             "columns_sha256": schema_hash,
+            "column_layout_sha256": layout_hash,
             "schema_id": schema["schema_id"],
             "product_created_date": created_date,
             "http_last_modified": last_modified,
@@ -214,6 +222,7 @@ def build_registry(inventory, *, decision_time, availability_ledger=None):
             **schema,
             "archive_area_counts": dict(schema["archive_area_counts"]),
             "filenames": sorted(schema["filenames"]),
+            "observed_header_hashes": sorted(schema["observed_header_hashes"]),
         })
     schemas.sort(key=lambda item: item["schema_id"])
 
