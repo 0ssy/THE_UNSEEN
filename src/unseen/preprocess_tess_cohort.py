@@ -111,8 +111,8 @@ def _preprocess_source(source_path, output_path, source_record, quality_equals=0
 
     reasons = np.full(len(frame), "", dtype=object)
     reasons[~finite_time] += "invalid_time;"
-    reasons[finite_time & ~finite_flux] += "invalid_flux;"
-    reasons[finite_time & finite_flux & ~quality_match] += "nonzero_quality;"
+    reasons[~finite_flux] += "invalid_flux;"
+    reasons[~quality_match] += "quality_flag_not_accepted;"
     reasons[usable] = ""
 
     processed = frame.copy()
