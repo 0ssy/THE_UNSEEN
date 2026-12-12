@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import platform
 import re
 from pathlib import Path
 
@@ -277,7 +278,14 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
         "fetcher_version": source_manifest.get("fetcher_version"),
         "target_manifest_filename": source_manifest.get("target_manifest_filename"),
         "target_manifest_sha256": source_manifest.get("target_manifest_sha256"),
+        "retrieval_started_at_utc": source_manifest.get("retrieval_started_at_utc"),
         "retrieved_at_utc": source_manifest.get("retrieved_at_utc"),
+        "fetcher_software_versions": source_manifest.get("software_versions"),
+        "preprocessor_software_versions": {
+            "python": platform.python_version(),
+            "numpy": np.__version__,
+            "pandas": pd.__version__,
+        },
         "source_query_defaults": source_manifest.get("query_defaults"),
         "unavailable_targets": source_manifest.get("unavailable_targets", []),
         "download_errors": source_manifest.get("download_errors", []),
