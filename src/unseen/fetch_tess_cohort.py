@@ -193,10 +193,10 @@ def fetch_tess_cohort(
         raise ValueError("max_products_per_target must be a positive integer.")
     if not np.isfinite(float(exptime_seconds)) or float(exptime_seconds) <= 0:
         raise ValueError("exptime_seconds must be positive and finite.")
-    if not isinstance(author, str) or not author.strip():
-        raise ValueError("author must be a non-empty string.")
-    if not isinstance(time_system, str) or not time_system.strip():
-        raise ValueError("time_system must be a non-empty string.")
+    if not isinstance(author, str) or author.strip().upper() != "SPOC":
+        raise ValueError("This cohort preprocessor currently supports TESS SPOC products only.")
+    if not isinstance(time_system, str) or time_system.strip().upper() != "BTJD":
+        raise ValueError("TESS SPOC Lightkurve times must be labelled BTJD in this workflow.")
 
     output_dir = Path(output_dir).resolve()
     if output_dir.exists() and any(output_dir.iterdir()):
