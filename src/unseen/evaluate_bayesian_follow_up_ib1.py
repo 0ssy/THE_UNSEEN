@@ -78,20 +78,37 @@ def _latent_signal_means(metrics, rng, draws):
     )
 
 
-def _log_likelihoods(statistic, metrics, *, seed, draws=DEFAULT_DRAWS):
+def _log_likelihoods(statistic, metrics, *, seed, draws=DEFAULT_DRAWS, condition_on_non_detection=False):
     rng = np.random.default_rng(seed)
     means = _latent_signal_means(metrics, rng, draws)
     values = np.asarray([float(statistic)], dtype=float)
     log_h0 = -0.5 * (values / DETECTOR_NOISE_SIGMA) ** 2
     log_h0 -= math.log(DETECTOR_NOISE_SIGMA * math.sqrt(2.0 * math.pi))
     log_h1 = _log_normal_density(values, means, DETECTOR_NOISE_SIGMA)
+    if condition_on_non_detection:
+        root_two_sigma = DETECTOR_NOISE_SIGMA * math.sqrt(2.0)
+        probability_h0_below_threshold = 0.5 * (
+            1.0 + math.erf(DETECTION_THRESHOLD / root_two_sigma)
+        )
+        probability_h1_below_threshold = float(np.mean([
+            0.5 * (1.0 + math.erf((DETECTION_THRESHOLD - mean) / root_two_sigma))
+            for mean in means
+        ]))
+        log_h0 -= math.log(max(probability_h0_below_threshold, 1e-300))
+        log_h1 -= math.log(max(probability_h1_below_threshold, 1e-300))
     return float(log_h0[0]), float(log_h1[0])
 
 
-def posterior_probability(statistic, metrics, prior=PRIOR_SIGNAL_PRESENCE, *, seed=0, draws=DEFAULT_DRAWS):
+def posterior_probability(
+    statistic, metrics, prior=PRIOR_SIGNAL_PRESENCE, *,
+    seed=0, draws=DEFAULT_DRAWS, condition_on_non_detection=False
+):
     """Return P(signal present | scalar statistic, metrics) under the IB1 likelihood."""
     p = float(np.clip(prior, 1e-12, 1.0 - 1e-12))
-    log_h0, log_h1 = _log_likelihoods(statistic, metrics, seed=seed, draws=draws)
+    log_h0, log_h1 = _log_likelihoods(
+        statistic, metrics, seed=seed, draws=draws,
+        condition_on_non_detection=condition_on_non_detection,
+    )
     log_present = math.log(p) + log_h1
     log_absent = math.log1p(-p) + log_h0
     maximum = max(log_present, log_absent)
@@ -374,6 +391,7 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
             prior=PRIOR_SIGNAL_PRESENCE,
             seed=_stable_seed(seed, identifier, "initial"),
             draws=draws,
+            condition_on_non_detection=True,
         )
         initial_posteriors[identifier] = posterior
         initial_actions[identifier] = {}
