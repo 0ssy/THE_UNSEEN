@@ -112,7 +112,7 @@ python -m unseen.generate_independent_benchmark --per-family 250 --seed 20261205
 python -m unseen.evaluate_bayesian_follow_up_ib1 --split test --seed 20261214 --budget 3 --draws 64
 ```
 
-Its expected information gain uses a particle posterior over signal depth and event count under an explicit simplified IB1 likelihood and prior; it is not a real-mission observing optimizer. See [the model assumptions and limitations](docs/bayesian_follow_up_information_gain.md).
+Its expected information gain uses a particle posterior over signal depth and event count under an explicit simplified IB1 likelihood and prior; it is not a real-mission observing optimizer. The first matched-model test run is summarized in [the results file](results/independent_benchmark/ib1_bayesian_follow_up_summary.json), with assumptions and limitations in [the experiment documentation](docs/bayesian_follow_up_information_gain.md).
 
 ## Tests and current status
 
