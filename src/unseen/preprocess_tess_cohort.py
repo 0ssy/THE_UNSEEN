@@ -46,6 +46,8 @@ def _load_manifest(path):
         manifest = json.loads(raw.decode("utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Could not read cohort source manifest: {exc}") from exc
+    if not isinstance(manifest, dict):
+        raise ValueError("Source manifest must be a JSON object.")
     if manifest.get("schema_version") != "1.0":
         raise ValueError("Source manifest schema_version must be '1.0'.")
     cohort_id = _required_text(manifest, "cohort_id", "manifest")
@@ -145,6 +147,8 @@ def _preprocess_source(source_path, output_path, source_record, quality_equals=0
 
 
 def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals=0.0):
+    if not np.isfinite(float(quality_equals)):
+        raise ValueError("quality_equals must be finite.")
     manifest_path, manifest_bytes, cohort_id, observations = _load_manifest(manifest_path)
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -153,6 +157,8 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
     processed_observations = []
     for index, observation in enumerate(observations):
         context = f"manifest.observations[{index}]"
+        if not isinstance(observation, dict):
+            raise ValueError(f"{context} must be a JSON object.")
         observation_id = _safe_identifier(
             _required_text(observation, "observation_id", context),
             f"{context}.observation_id",
@@ -165,6 +171,10 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
         mission = _required_text(observation, "mission", context).upper()
         instrument = _required_text(observation, "instrument", context)
         time_system = _required_text(observation, "time_system", context)
+        if mission != "TESS" or instrument.upper() != "SPOC":
+            raise ValueError(
+                f"{context} must describe TESS SPOC products; received {mission}/{instrument}."
+            )
         selection_rationale = _required_text(observation, "selection_rationale", context)
         source_files = observation.get("source_files")
         if not isinstance(source_files, list) or not source_files:
@@ -173,13 +183,21 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
         observation_dir = output_dir / observation_id
         processed_files = []
         source_reports = []
+        output_names = set()
         for source_index, source_record in enumerate(source_files):
             source_context = f"{context}.source_files[{source_index}]"
+            if not isinstance(source_record, dict):
+                raise ValueError(f"{source_context} must be a JSON object.")
             declared_path = _required_text(source_record, "path", source_context)
             source_path = (manifest_path.parent / declared_path).resolve()
             if not source_path.is_file():
                 raise FileNotFoundError(f"Source CSV does not exist: {source_path}")
             output_name = f"{source_path.stem}_processed.csv"
+            if output_name in output_names:
+                raise ValueError(
+                    f"{context} contains duplicate source basenames that would overwrite: {output_name}"
+                )
+            output_names.add(output_name)
             output_path = observation_dir / output_name
             report = _preprocess_source(
                 source_path,
@@ -198,7 +216,10 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
             "instrument": instrument,
             "time_system": time_system,
             "selection_rationale": selection_rationale,
-            "sector_or_quarter_ids": observation.get("sector_or_quarter_ids", []),
+            "sector_or_quarter_ids": observation.get(
+                "sector_or_quarter_ids",
+                [report["sector_id"] for report in source_reports if report["sector_id"] is not None],
+            ),
             "processed_files": processed_files,
             "source_products": source_reports,
         })
