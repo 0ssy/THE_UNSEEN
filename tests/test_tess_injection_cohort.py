@@ -254,8 +254,21 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
             [row["recovered_period_days"] for row in second["trial_results"]],
         )
         self.assertGreaterEqual(
-            first["summary"]["exact_period_recovery_rate"], 0.5
+            first["summary"]["exact_period_match_rate"], 0.5
         )
+        self.assertIsNotNone(
+            first["summary"]["incremental_exact_period_recovery_rate"]
+        )
+        for row in first["trial_results"]:
+            if row["recovery_status"] in {
+                "exact_period_recovery", "harmonic_alias", "not_recovered"
+            }:
+                self.assertIsNotNone(row["baseline_period_status"])
+                self.assertIsNotNone(row["incremental_exact_period_recovery"])
+                self.assertIsNotNone(row["recovered_transit_time"])
+                self.assertIsNotNone(row["epoch_phase_error_days"])
+                self.assertIsNotNone(row["depth_error_fraction"])
+                self.assertIsNotNone(row["duration_error_fraction"])
         self.assertTrue(all(
             row["blind_search_grid_points"] == 400
             for row in first["trial_results"]
