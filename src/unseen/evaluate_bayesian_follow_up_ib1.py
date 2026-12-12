@@ -119,7 +119,10 @@ def initialize_bayesian_state(
     means = _signal_means(metrics, depths, event_counts)
 
     # The exact primary statistic is observed. Use its ordinary, untruncated
-    # density; candidate_present=false is redundant once the statistic is known.
+    # density rather than truncating it again. Given statistic < 5, the
+    # candidate=false flag additionally says no independent false-alarm flag
+    # fired; that factor is state-independent at fixed public noise level and
+    # therefore cancels from the physical-presence likelihood ratio.
     log_h1_particles = _normal_logpdf(statistic, means)
     log_h0 = float(_normal_logpdf(statistic, np.asarray([0.0]))[0])
     log_h1 = _logsumexp(log_h1_particles) - math.log(draws)
@@ -574,7 +577,7 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
                 "absence_statistic": "Normal(mean=0, sigma=1.35)",
                 "presence_depth_prior": {"distribution": "uniform", "minimum_fraction": DEPTH_PRIOR[0], "maximum_fraction": DEPTH_PRIOR[1]},
                 "event_count_prior": "Uniform integer 1..14 for expected information gain and follow-up simulation",
-                "primary_non_detection_selection": "Cases are filtered to candidate_present=false, but the exact scalar statistic is observed and scored with its untruncated density. The candidate flag is redundant conditional on the statistic; no second selection likelihood is applied.",
+                "primary_non_detection_selection": "Cases are filtered to candidate_present=false. The exact scalar statistic is observed and scored with its untruncated density. Given statistic < 5, candidate=false additionally records that the independent false-alarm flag did not fire; its probability is state-independent at fixed public noise level and cancels from the physical-presence likelihood ratio. No second truncation factor is applied.",
                 "signal_mean": "depth / (0.00025 + 0.0045 * noise_level) * relative_sensitivity * sqrt(max(0.05, event_count * observed_fraction * event_coverage))",
                 "followup_statistic_noise_sigma": DETECTOR_NOISE_SIGMA,
             },
