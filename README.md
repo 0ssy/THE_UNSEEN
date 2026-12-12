@@ -61,6 +61,8 @@ python -m unseen.evaluate_ib1_seed_sensitivity
 
 This is within-simulator seed sensitivity, not validation on new scenario families or real astronomical observations.
 
+The current five-seed and stratified analysis snapshot is recorded in [`ib1_analysis_summary.json`](results/independent_benchmark/ib1_analysis_summary.json). UERE mean accuracy across the five draws was 0.9124 (population SD 0.0148); these samples use the same seven scenario families and do not establish new-family or astronomical generalisation.
+
 Inspect performance across observation conditions and review individual errors without tuning the frozen profile:
 
 ```bash
