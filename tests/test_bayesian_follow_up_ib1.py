@@ -35,16 +35,12 @@ class BayesianFollowUpTests(unittest.TestCase):
         self.assertLessEqual(high, 1.0)
 
     def test_primary_non_detection_posterior_is_finite_under_truncated_likelihood(self):
-        posterior = posterior_probability(
-            4.9, self.metrics, seed=12, draws=64,
-            condition_on_non_detection=True,
-        )
+        posterior = posterior_probability(4.9, self.metrics, seed=12, draws=64)
         self.assertTrue(0.0 < posterior < 1.0)
 
     def test_expected_information_gain_is_finite_nonnegative_and_deterministic(self):
         state = initialize_bayesian_state(
             0.0, self.metrics, seed=91, draws=64,
-            condition_on_non_detection=True,
         )
         first = expected_information_gain(state, self.metrics, "coverage", seed=91, draws=64)
         second = expected_information_gain(state, self.metrics, "coverage", seed=91, draws=64)
@@ -55,7 +51,6 @@ class BayesianFollowUpTests(unittest.TestCase):
     def test_sequential_update_preserves_normalized_latent_weights(self):
         state = initialize_bayesian_state(
             1.0, self.metrics, seed=18, draws=64,
-            condition_on_non_detection=True,
         )
         updated = update_bayesian_state(state, 2.0, apply_action(self.metrics, "coverage"))
         self.assertTrue(0.0 < updated["p_present"] < 1.0)
