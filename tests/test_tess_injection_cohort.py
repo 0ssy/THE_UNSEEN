@@ -107,6 +107,15 @@ class TessCohortPreprocessingTests(unittest.TestCase):
                     source_manifest, Path(directory) / "processed"
                 )
 
+    def test_preprocessor_refuses_to_overwrite_prior_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_manifest = make_source_manifest(directory)
+            output_dir = Path(directory) / "processed"
+            output_dir.mkdir()
+            (output_dir / "prior_result.json").write_text("{}")
+            with self.assertRaisesRegex(FileExistsError, "Use a new directory"):
+                preprocess_tess_cohort_manifest(source_manifest, output_dir)
+
     def test_preprocessor_rejects_duplicate_source_basenames(self):
         with tempfile.TemporaryDirectory() as directory:
             source_manifest = make_source_manifest(directory, duplicate=True)
