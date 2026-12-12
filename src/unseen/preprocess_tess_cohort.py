@@ -128,7 +128,11 @@ def _preprocess_source(source_path, output_path, source_record, quality_equals=0
             flux_error_column = "pdcsap_flux_err"
         elif "flux_err" in frame.columns:
             flux_error_column = "flux_err"
-    if flux_error_column and flux_error_column in frame.columns:
+    if flux_error_column and flux_error_column not in frame.columns:
+        raise ValueError(
+            f"{source_path.name} is missing declared flux-error column {flux_error_column!r}."
+        )
+    if flux_error_column:
         flux_error = pd.to_numeric(frame[flux_error_column], errors="coerce").to_numpy(dtype=float)
         valid_error = np.isfinite(flux_error) & (flux_error > 0)
         selected_with_valid_error = int(np.sum(usable & valid_error))
