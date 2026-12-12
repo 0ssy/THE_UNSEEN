@@ -114,6 +114,8 @@ python -m unseen.evaluate_bayesian_follow_up_ib1 --split test --seed 20261214 --
 
 Its expected information gain uses a particle posterior over signal depth and event count under an explicit simplified IB1 likelihood and prior; it is not a real-mission observing optimizer. The first run is summarized in [the single-run results](results/independent_benchmark/ib1_bayesian_follow_up_summary.json). A five-dataset-seed sensitivity run found a lower mean Brier score for EIG than random in all five seeds (0.0319 vs 0.0600), but the comparison is descriptive, uses more of the shared synthetic budget on average, and remains within the same seven simulator families. See [the saved sensitivity results](results/independent_benchmark/ib1_bayesian_follow_up_seed_sensitivity_summary.json) and [the experiment assumptions](docs/bayesian_follow_up_information_gain.md).
 
+A separate model-misspecification stress test keeps the policy's Gaussian likelihood fixed while changing the simulated follow-up outcome noise and signal strength. It compares matched, higher-noise and combined-mismatch scenarios over paired dataset seeds; see [the model-misspecification protocol](docs/bayesian_follow_up_model_misspecification.md).
+
 ## Tests and current status
 
 Run the regression suite and compile check from the project root:
