@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from unseen.evaluate_bayesian_follow_up_seed_sensitivity import evaluate_seed_sensitivity
 from unseen.evaluate_bayesian_follow_up_ib1 import (
     apply_action,
     evaluate,
@@ -34,7 +35,7 @@ class BayesianFollowUpTests(unittest.TestCase):
         self.assertGreaterEqual(low, 0.0)
         self.assertLessEqual(high, 1.0)
 
-    def test_primary_non_detection_posterior_is_finite_under_truncated_likelihood(self):
+    def test_primary_non_detection_posterior_is_finite_under_untruncated_likelihood(self):
         posterior = posterior_probability(4.9, self.metrics, seed=12, draws=64)
         self.assertTrue(0.0 < posterior < 1.0)
 
@@ -86,6 +87,37 @@ class BayesianFollowUpTests(unittest.TestCase):
             self.assertLessEqual(report["mean_simulated_cost_units"], 3.0)
             self.assertGreaterEqual(report["metrics"]["brier_score"], 0.0)
             self.assertLessEqual(report["metrics"]["brier_score"], 1.0)
+
+    def test_multi_seed_sensitivity_is_reproducible_and_keeps_decision_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "sensitivity.json"
+            first = evaluate_seed_sensitivity(
+                output,
+                dataset_seeds=(1001, 1002),
+                per_family=40,
+                policy_seed=2026,
+                budget=3.0,
+                draws=8,
+            )
+            saved = output.read_text(encoding="utf-8")
+            second = evaluate_seed_sensitivity(
+                None,
+                dataset_seeds=(1001, 1002),
+                per_family=40,
+                policy_seed=2026,
+                budget=3.0,
+                draws=8,
+            )
+        self.assertEqual(first, second)
+        self.assertEqual(saved, output.read_text(encoding="utf-8"))
+        self.assertEqual(first["dataset_seeds"], [1001, 1002])
+        self.assertEqual(first["expected_information_gain_vs_random"]["seed_count"], 2)
+        self.assertEqual(len(first["seed_results"]), 2)
+        self.assertTrue(first["decision_boundary"]["ground_truth_passed_to_action_policy"] is False)
+        for item in first["seed_results"]:
+            self.assertTrue(item["decision_boundary"]["initial_posteriors_and_first_actions_frozen_before_hidden_labels_opened"])
+            self.assertTrue(item["decision_boundary"]["hidden_truth_used_only_by_followup_measurement_simulator_and_final_scoring"])
+        self.assertIn("population_sd", first["aggregate"]["expected_information_gain"]["brier_score"])
 
 
 if __name__ == "__main__":
