@@ -191,12 +191,18 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
                 "baseline_period_already_matched": False,
                 "incremental_exact_period_recovery": False,
             },
+            {
+                "recovery_status": "exact_period_recovery",
+                "baseline_period_status": None,
+                "baseline_period_already_matched": None,
+                "incremental_exact_period_recovery": None,
+            },
         ]
         summary = _summarize_trials(rows)
-        self.assertEqual(summary["exact_period_match_count"], 2)
+        self.assertEqual(summary["exact_period_match_count"], 3)
         self.assertEqual(summary["baseline_exact_period_match_count"], 1)
         self.assertEqual(summary["incremental_exact_period_recovery_count"], 1)
-        self.assertEqual(summary["exact_period_match_rate"], 0.5)
+        self.assertEqual(summary["exact_period_match_rate"], 0.6)
         self.assertEqual(summary["incremental_exact_period_recovery_rate"], 0.25)
 
     def test_period_recovery_classifies_exact_harmonic_and_miss(self):
