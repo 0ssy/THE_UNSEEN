@@ -573,6 +573,16 @@ def evaluate_tess_injection_cohort(
                             power_increased = (
                                 bool(power_change > 0.0) if power_change is not None else None
                             )
+                            incremental_recovery = (
+                                None
+                                if row["baseline_period_already_matched"] is None
+                                or power_increased is None
+                                else (
+                                    status == "exact_period_recovery"
+                                    and row["baseline_period_already_matched"] is False
+                                    and power_increased is True
+                                )
+                            )
                             row.update({
                                 "recovered_period_days": recovered["period_days"],
                                 "recovered_transit_time": recovered["transit_time"],
@@ -592,11 +602,7 @@ def evaluate_tess_injection_cohort(
                                 "period_error_fraction": period_error,
                                 "harmonic_alias_type": harmonic,
                                 "recovery_status": status,
-                                "incremental_exact_period_recovery": (
-                                    status == "exact_period_recovery"
-                                    and row["baseline_period_already_matched"] is False
-                                    and power_increased is True
-                                ),
+                                "incremental_exact_period_recovery": incremental_recovery,
                                 "blind_search_grid_points": recovered["coarse_grid_points"],
                             })
                         trial_results.append(row)
