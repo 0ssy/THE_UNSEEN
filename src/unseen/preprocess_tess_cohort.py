@@ -52,9 +52,15 @@ def _load_manifest(path):
         raise ValueError("Source manifest schema_version must be '1.0'.")
     cohort_id = _required_text(manifest, "cohort_id", "manifest")
     observations = manifest.get("observations")
-    if not isinstance(observations, list) or not observations:
-        raise ValueError("manifest.observations must be a non-empty list.")
-    return path, raw, cohort_id, observations
+    if not isinstance(observations, list):
+        raise ValueError("manifest.observations must be a list.")
+    unavailable_targets = manifest.get("unavailable_targets", [])
+    download_errors = manifest.get("download_errors", [])
+    if not observations and not unavailable_targets and not download_errors:
+        raise ValueError(
+            "manifest has no observations and no recorded archive-unavailability/download states."
+        )
+    return path, raw, manifest, cohort_id, observations
 
 
 def _preprocess_source(source_path, output_path, source_record, quality_equals=0.0):
@@ -149,7 +155,7 @@ def _preprocess_source(source_path, output_path, source_record, quality_equals=0
 def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals=0.0):
     if not np.isfinite(float(quality_equals)):
         raise ValueError("quality_equals must be finite.")
-    manifest_path, manifest_bytes, cohort_id, observations = _load_manifest(manifest_path)
+    manifest_path, manifest_bytes, source_manifest, cohort_id, observations = _load_manifest(manifest_path)
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -233,6 +239,9 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
         "cohort_id": cohort_id,
         "source_manifest_filename": manifest_path.name,
         "source_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "source_query_defaults": source_manifest.get("query_defaults"),
+        "unavailable_targets": source_manifest.get("unavailable_targets", []),
+        "download_errors": source_manifest.get("download_errors", []),
         "quality_filter": {"rule": "quality_flag_equals", "value": float(quality_equals)},
         "observations": processed_observations,
         "limitations": [
