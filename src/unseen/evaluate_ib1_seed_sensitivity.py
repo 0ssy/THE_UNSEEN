@@ -152,6 +152,7 @@ def main():
         "test_cases_per_seed": result["test_cases_per_seed"],
         "uere_accuracy_mean": result["summary"]["uere"]["accuracy"]["mean"],
         "uere_accuracy_sd": result["summary"]["uere"]["accuracy"]["population_standard_deviation"],
+        "summary": result["summary"],
         "output": args.output,
     }, indent=2))
 
