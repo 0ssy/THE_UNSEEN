@@ -134,7 +134,7 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
             "-2.0 -1.0 0.0 1.0 2.0",
         )
         self.assertEqual(diagnostics["centroid"]["mean_sky_offsets"][0]["value_arcsec"], 19.0)
-        self.assertEqual(diagnostics["difference_images"][0]["sector"], "1")
+        self.assertEqual(diagnostics["difference_images"][0]["attributes"]["sector"], "1")
         self.assertEqual(
             diagnostics["ghost_diagnostic"]["coreApertureCorrelationStatistic"][0]["attributes"]["value"],
             "3.67",
