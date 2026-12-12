@@ -111,6 +111,14 @@ def evaluate(dataset_dir, *, split="test", profile_path=None, output_path=None):
     recalls = [metrics["per_class_metrics"][label]["recall"] for label in BENCHMARK_CLASSES]
     metrics["balanced_accuracy"] = sum(recalls) / len(recalls) if recalls else 0.0
     confusion = metrics["confusion_matrix"]
+    absence_label = "absence_supported_within_scope"
+    false_absence_count = sum(
+        confusion[truth][absence_label]
+        for truth in BENCHMARK_CLASSES
+        if truth != absence_label
+    )
+    metrics["false_absence_count"] = false_absence_count
+    metrics["false_absence_rate"] = false_absence_count / len(assessments)
     predicted_labels = [label for label in BENCHMARK_CLASSES if label != "inconclusive"]
     covered_count = sum(
         confusion[truth][prediction]
@@ -129,9 +137,37 @@ def evaluate(dataset_dir, *, split="test", profile_path=None, output_path=None):
         "definition": "A UERE inconclusive outcome is counted as an abstention. Coverage is the fraction assigned one of the other four outcomes; selective accuracy is exact-label accuracy among those covered cases.",
     }
     prediction_counts = {}
+    error_counts_by_pair = {}
+    misclassified_cases = []
+    false_absence_cases = []
+    hidden_truth = labels_document.get("truth", {})
     for result in assessments:
         predicted = result["assessment"]["signal_status"]
         prediction_counts[predicted] = prediction_counts.get(predicted, 0) + 1
+        identifier = result["investigation_id"]
+        actual = expected_labels[identifier]
+        if predicted != actual:
+            pair = f"{actual}->{predicted}"
+            error_counts_by_pair[pair] = error_counts_by_pair.get(pair, 0) + 1
+            hidden = hidden_truth.get(identifier, {})
+            case_error = {
+                "investigation_id": identifier,
+                "true_label": actual,
+                "predicted_label": predicted,
+                "scenario_family": hidden.get("scenario_family"),
+                "physical_signal_present": hidden.get("physical_signal_present"),
+                "physical_signal_depth_fraction": hidden.get("physical_signal_depth_fraction"),
+                "observation_quality_adequate_under_ib1_rule": hidden.get(
+                    "observation_quality_adequate_under_ib1_rule"
+                ),
+                "profile_eligible_anchor_stratum": hidden.get(
+                    "profile_eligible_anchor_stratum"
+                ),
+                "label_basis": hidden.get("label_basis"),
+            }
+            misclassified_cases.append(case_error)
+            if predicted == absence_label and actual != absence_label:
+                false_absence_cases.append(case_error)
 
     output = {
         "dataset_version": manifest["dataset_version"],
@@ -143,6 +179,14 @@ def evaluate(dataset_dir, *, split="test", profile_path=None, output_path=None):
         "evaluation_profile": profile.get("profile_id", "synthetic-defaults-without-absence-authorization"),
         "prediction_counts": prediction_counts,
         "metrics": metrics,
+        "error_audit": {
+            "misclassification_count": len(misclassified_cases),
+            "error_counts_by_true_to_predicted_label": error_counts_by_pair,
+            "misclassified_cases": misclassified_cases,
+            "false_absence_count": len(false_absence_cases),
+            "false_absence_cases": false_absence_cases,
+            "note": "Case-level hidden truth is joined only after all assessments have completed; these fields are audit outputs and are never passed to the reasoning engine.",
+        },
         "leakage_audit": {
             "public_evidence_schema_validated": True,
             "hidden_truth_fields_absent": True,

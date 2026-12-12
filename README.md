@@ -63,6 +63,8 @@ This is within-simulator seed sensitivity, not validation on new scenario famili
 
 The current five-seed and stratified analysis snapshot is recorded in [`ib1_analysis_summary.json`](results/independent_benchmark/ib1_analysis_summary.json). UERE mean accuracy across the five draws was 0.9124 (population SD 0.0148); these samples use the same seven scenario families and do not establish new-family or astronomical generalisation.
 
+A separately versioned OOD1.1 stress set preserves the four observation-shift regimes while adding a profile-compatible anchor stratum, so scoped-absence recall can be measured under the frozen profile. OOD1.0 remains frozen as the deliberately unattainable profile-transfer case. See [the OOD stress evaluation design](docs/ib1_ood_stress.md).
+
 Inspect performance across observation conditions and review individual errors without tuning the frozen profile:
 
 ```bash
@@ -112,6 +114,18 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
-The latest GitHub Actions verification passed editable installation, compilation, all 44 regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 robustness analysis also passed on Python 3.12. Passing tests do not establish scientific validity. New-family/alternative-model robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
+The latest GitHub Actions verification passed editable installation, compilation, all regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 analysis and the 1,000-case IB1-OOD1 synthetic stress evaluation also passed on Python 3.12. Passing tests do not establish scientific validity. Alternative-model robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
 
 Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.
+
+
+### Separate synthetic observation-shift stress test (IB1-OOD1)
+
+Generate a new test-only stress set from a different observation-condition and detector-noise process, then evaluate it with the frozen IB1 profile:
+
+```bash
+python -m unseen.generate_ib1_ood_stress --per-family 250 --seed 20261213
+python -m unseen.evaluate_independent_benchmark --dataset-dir data/benchmark/ood_stress_v1 --split test --profile configs/independent_benchmark_uere_profile.json --output results/independent_benchmark/ib1_ood_stress_evaluation.json
+```
+
+This is a synthetic out-of-generator stress test, not real-astronomy generalisation. In the 1,000-case run, accuracy was 0.996 but balanced accuracy was 0.7993 and macro F1 0.7983; UERE made zero false-absence predictions but also recovered neither of the two scoped-absence labels (recall 0/2). The label oracle and frozen UERE profile use different quality thresholds, which is documented alongside the full confusion matrix in [IB1-OOD1](docs/ib1_ood_stress.md) and [the saved results](results/independent_benchmark/ib1_ood_stress_summary.json). Do not tune the frozen profile on this test set.
