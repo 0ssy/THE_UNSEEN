@@ -12,7 +12,10 @@ from unseen.tess_dvr_xml_adapter import (
     build_tess_dvr_evidence_card,
     parse_tess_dvr_xml,
 )
-from unseen.download_tess_dvr_product import download_tess_dvr_evidence_card
+from unseen.download_tess_dvr_product import (
+    _validate_distinct_output_paths,
+    download_tess_dvr_evidence_card,
+)
 
 
 NAMESPACE = "http://www.nasa.gov/2018/TESS/DV"
@@ -349,6 +352,17 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
                 download_tess_dvr_evidence_card(
                     "mast:TESS/product/example_lc.fits", output
                 )
+
+    def test_downloader_output_paths_must_be_distinct(self):
+        with tempfile.TemporaryDirectory() as directory:
+            xml = Path(directory) / "product.xml"
+            card = Path(directory) / "card.json"
+            manifest = Path(directory) / "manifest.json"
+            _validate_distinct_output_paths(xml, card, manifest)
+            with self.assertRaisesRegex(ValueError, "must be distinct"):
+                _validate_distinct_output_paths(xml, xml, manifest)
+            with self.assertRaisesRegex(ValueError, "must be distinct"):
+                _validate_distinct_output_paths(xml, card, card)
 
     def test_mast_downloader_rejects_path_traversal_and_encoded_paths(self):
         with tempfile.TemporaryDirectory() as directory:
