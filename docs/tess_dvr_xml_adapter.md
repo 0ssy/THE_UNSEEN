@@ -97,3 +97,8 @@ The automated tests use a compact XML fixture constructed from field names and s
 [2] MAST, *TESS Data Products*: https://archive.stsci.edu/missions-and-data/tess/data-products
 
 [3] MAST, *TESS-SPOC* (DV products are generated for targets with detected TCEs; the page lists the `_dvr.xml` product and naming convention): https://archive.stsci.edu/hlsp/tess-spoc
+
+
+## Parser safety
+
+The XML reader rejects DTD/entity declarations, mixed-namespace child elements, files above the configured compressed or uncompressed size limit, trees above 500,000 elements, and nesting deeper than 128 levels. These checks run before recursive diagnostic extraction.
