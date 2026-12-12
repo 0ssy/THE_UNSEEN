@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_SPOC_PILOT_DOWNLOAD",
+  "targets": [
+    {
+      "target_id": "TIC 25155310",
+      "selection_rationale": "Existing five-sector TESS SPOC pilot target. Included only to verify the multi-target downloader and preprocessing workflow; this is not a representative cohort or multi-target scientific result.",
+      "sector_ids": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "selection_metadata": {
+        "selection_origin": "existing_project_pilot",
+        "ground_truth_status": "not_assigned_by_this_manifest"
+      }
+    }
+  ]
+}
