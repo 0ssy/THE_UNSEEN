@@ -19,6 +19,12 @@ VALID_XML = f"""<?xml version="1.0" encoding="UTF-8"?>
 <dv:dvTargetResults xmlns:dv="{NAMESPACE}"
     startCadence="101" endCadence="820" planetCandidateCount="2"
     pipelineTaskId="117" ticId="364512468" sectorObserved="001">
+  <dv:decDegrees provenance="TIC6" value="-50.9879" uncertainty="0.0"/>
+  <dv:effectiveTemp provenance="TIC6" value="6179.0" uncertainty="194.0"/>
+  <dv:limbDarkeningModel modelName="claret_tess_nonlinear_limb_darkening_model"
+    coefficient1="0.47" coefficient2="0.31" coefficient3="-0.15" coefficient4="-0.0006"/>
+  <dv:log10Metallicity provenance="Solar" value="0.0" uncertainty="0.0"/>
+  <dv:log10SurfaceGravity provenance="TIC6" value="4.27" uncertainty="2.0"/>
   <dv:planetResults detrendFilterLength="76" planetNumber="1">
     <dv:allTransitsFit type="ALL" fullConvergence="true" modelFitSnr="11.8">
       <dv:modelParameters>
@@ -96,6 +102,12 @@ VALID_XML = f"""<?xml version="1.0" encoding="UTF-8"?>
       trialTransitPulseDurationInHours="2.0" maxMultipleEventSigma="8.4"
       planetNumber="2"/>
   </dv:planetResults>
+  <dv:pmDec provenance="TIC6" value="-4.2" uncertainty="0.1"/>
+  <dv:pmRa provenance="TIC6" value="11.3" uncertainty="0.1"/>
+  <dv:raDegrees provenance="TIC6" value="161.3" uncertainty="0.0"/>
+  <dv:radius provenance="TIC6" value="1.3" uncertainty="0.1"/>
+  <dv:stellarDensity provenance="TIC6" value="22.9" uncertainty="6.7"/>
+  <dv:tessMag provenance="TIC6" value="10.2" uncertainty="0.01"/>
 </dv:dvTargetResults>
 """
 
@@ -117,6 +129,14 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
         self.assertEqual(case.mission, "TESS")
         self.assertEqual(case.instrument, "SPOC")
         self.assertEqual(case.target_id, "TIC 364512468")
+        self.assertEqual(
+            case.provenance["root_context"]["effectiveTemp"][0]["attributes"]["value"],
+            "6179.0",
+        )
+        self.assertEqual(
+            case.provenance["root_context"]["tessMag"][0]["attributes"]["value"],
+            "10.2",
+        )
         self.assertEqual(case.signal.candidate_present, True)
         self.assertEqual(case.signal.period_days, 0.4263889)
         self.assertEqual(case.signal.duration_hours, 0.5)
