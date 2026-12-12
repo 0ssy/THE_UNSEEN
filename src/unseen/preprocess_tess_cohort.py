@@ -1,0 +1,256 @@
+"""Preprocess multiple TESS light-curve CSV products into a cohort manifest."""
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+
+PREPROCESSOR_VERSION = "tess-cohort-preprocessor-0.1.0"
+
+
+def _sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _safe_identifier(value, field_name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field_name} must be a non-empty string.")
+    value = value.strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", value):
+        raise ValueError(
+            f"{field_name} may contain only letters, numbers, underscores and hyphens."
+        )
+    return value
+
+
+def _required_text(mapping, key, context):
+    value = mapping.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{context}.{key} must be a non-empty string.")
+    return value.strip()
+
+
+def _load_manifest(path):
+    path = Path(path).resolve()
+    try:
+        raw = path.read_bytes()
+        manifest = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Could not read cohort source manifest: {exc}") from exc
+    if manifest.get("schema_version") != "1.0":
+        raise ValueError("Source manifest schema_version must be '1.0'.")
+    cohort_id = _required_text(manifest, "cohort_id", "manifest")
+    observations = manifest.get("observations")
+    if not isinstance(observations, list) or not observations:
+        raise ValueError("manifest.observations must be a non-empty list.")
+    return path, raw, cohort_id, observations
+
+
+def _preprocess_source(source_path, output_path, source_record, quality_equals=0.0):
+    time_column = source_record.get("time_column", "time")
+    flux_column = source_record.get("flux_column", "pdcsap_flux")
+    quality_column = source_record.get("quality_column", "quality")
+    for name, value in (
+        ("time_column", time_column),
+        ("flux_column", flux_column),
+        ("quality_column", quality_column),
+    ):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"source_files.{name} must be a non-empty string.")
+
+    frame = pd.read_csv(source_path)
+    missing = [column for column in (time_column, flux_column, quality_column) if column not in frame]
+    if missing:
+        raise ValueError(
+            f"{source_path.name} is missing required columns: {', '.join(missing)}."
+        )
+
+    time_values = pd.to_numeric(frame[time_column], errors="coerce").to_numpy(dtype=float)
+    flux_values = pd.to_numeric(frame[flux_column], errors="coerce").to_numpy(dtype=float)
+    quality_values = pd.to_numeric(frame[quality_column], errors="coerce").to_numpy(dtype=float)
+
+    finite_time = np.isfinite(time_values)
+    finite_flux = np.isfinite(flux_values)
+    positive_flux = finite_flux & (flux_values > 0)
+    quality_match = np.isfinite(quality_values) & (quality_values == float(quality_equals))
+    usable = finite_time & positive_flux & quality_match
+
+    if not np.any(usable):
+        raise ValueError(f"{source_path.name} has no usable cadences under quality={quality_equals}.")
+    baseline = float(np.median(flux_values[usable]))
+    if not np.isfinite(baseline) or baseline <= 0:
+        raise ValueError(f"{source_path.name} has an invalid normalization baseline.")
+
+    normalized_flux = np.full(len(frame), np.nan, dtype=float)
+    valid_flux = finite_flux & (flux_values > 0)
+    normalized_flux[valid_flux] = flux_values[valid_flux] / baseline
+    relative_flux = normalized_flux - 1.0
+
+    reasons = np.full(len(frame), "usable", dtype=object)
+    reasons[~finite_time] = "invalid_time"
+    reasons[finite_time & ~finite_flux] = "invalid_flux"
+    reasons[finite_time & finite_flux & (flux_values <= 0)] = "nonpositive_flux"
+    reasons[finite_time & positive_flux & ~quality_match] = "quality_flag_not_accepted"
+
+    processed = frame.copy()
+    processed["time"] = time_values
+    processed["raw_flux"] = flux_values
+    processed["quality_flag"] = quality_values
+    processed["normalized_flux"] = normalized_flux
+    processed["relative_flux"] = relative_flux
+    processed["usable_for_initial_analysis"] = usable
+    processed["exclusion_reason"] = reasons
+    processed["normalization_baseline"] = baseline
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    processed.to_csv(output_path, index=False)
+
+    finite_times = np.sort(time_values[finite_time])
+    gaps = np.diff(finite_times)
+    cadence = float(np.median(gaps)) if gaps.size else None
+    largest_gap = float(np.max(gaps)) if gaps.size else None
+
+    return {
+        "source_path_as_declared": source_record["path"],
+        "source_filename": source_path.name,
+        "source_sha256": _sha256(source_path),
+        "processed_path": str(output_path),
+        "processed_filename": output_path.name,
+        "processed_sha256": _sha256(output_path),
+        "time_column": time_column,
+        "flux_column": flux_column,
+        "quality_column": quality_column,
+        "quality_equals": float(quality_equals),
+        "sector_id": source_record.get("sector_id"),
+        "mast_product_metadata": source_record.get("mast_product_metadata"),
+        "raw_rows": int(len(frame)),
+        "usable_rows": int(np.sum(usable)),
+        "excluded_rows": int(len(frame) - np.sum(usable)),
+        "normalization_baseline": baseline,
+        "time_span_days": (
+            float(finite_times[-1] - finite_times[0]) if finite_times.size > 1 else 0.0
+        ),
+        "median_cadence_days": cadence,
+        "largest_gap_days": largest_gap,
+    }
+
+
+def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals=0.0):
+    manifest_path, manifest_bytes, cohort_id, observations = _load_manifest(manifest_path)
+    output_dir = Path(output_dir).resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    seen_ids = set()
+    processed_observations = []
+    for index, observation in enumerate(observations):
+        context = f"manifest.observations[{index}]"
+        observation_id = _safe_identifier(
+            _required_text(observation, "observation_id", context),
+            f"{context}.observation_id",
+        )
+        if observation_id in seen_ids:
+            raise ValueError(f"Duplicate observation_id: {observation_id}")
+        seen_ids.add(observation_id)
+
+        target_id = _required_text(observation, "target_id", context)
+        mission = _required_text(observation, "mission", context).upper()
+        instrument = _required_text(observation, "instrument", context)
+        time_system = _required_text(observation, "time_system", context)
+        selection_rationale = _required_text(observation, "selection_rationale", context)
+        source_files = observation.get("source_files")
+        if not isinstance(source_files, list) or not source_files:
+            raise ValueError(f"{context}.source_files must be a non-empty list.")
+
+        observation_dir = output_dir / observation_id
+        processed_files = []
+        source_reports = []
+        for source_index, source_record in enumerate(source_files):
+            source_context = f"{context}.source_files[{source_index}]"
+            declared_path = _required_text(source_record, "path", source_context)
+            source_path = (manifest_path.parent / declared_path).resolve()
+            if not source_path.is_file():
+                raise FileNotFoundError(f"Source CSV does not exist: {source_path}")
+            output_name = f"{source_path.stem}_processed.csv"
+            output_path = observation_dir / output_name
+            report = _preprocess_source(
+                source_path,
+                output_path,
+                source_record,
+                quality_equals=quality_equals,
+            )
+            report["processed_path"] = str(output_path.relative_to(output_dir))
+            source_reports.append(report)
+            processed_files.append(report["processed_path"])
+
+        processed_observations.append({
+            "observation_id": observation_id,
+            "target_id": target_id,
+            "mission": mission,
+            "instrument": instrument,
+            "time_system": time_system,
+            "selection_rationale": selection_rationale,
+            "sector_or_quarter_ids": observation.get("sector_or_quarter_ids", []),
+            "processed_files": processed_files,
+            "source_products": source_reports,
+        })
+
+    result = {
+        "schema_version": "1.0",
+        "preprocessor_version": PREPROCESSOR_VERSION,
+        "cohort_id": cohort_id,
+        "source_manifest_filename": manifest_path.name,
+        "source_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "quality_filter": {"rule": "quality_flag_equals", "value": float(quality_equals)},
+        "observations": processed_observations,
+        "limitations": [
+            "This preprocessing step normalizes each source product independently using the median of accepted cadences.",
+            "Quality flags are retained; only the configured exact quality value is used for initial-analysis eligibility.",
+            "No transit detection, injection, ground-truth label, completeness estimate, or mission-performance conclusion is produced here.",
+            "The caller is responsible for ensuring all products within an observation use the declared time system and compatible flux semantics.",
+        ],
+    }
+    output_path = output_dir / "processed_cohort_manifest.json"
+    output_path.write_text(
+        json.dumps(result, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return result, output_path
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Preprocess multiple TESS SPOC light-curve CSV products."
+    )
+    parser.add_argument("--manifest", required=True, help="JSON manifest of targets and raw source CSV files.")
+    parser.add_argument("--output-dir", required=True, help="Directory for processed CSVs and cohort manifest.")
+    parser.add_argument(
+        "--quality-equals",
+        type=float,
+        default=0.0,
+        help="Accepted exact quality-flag value (default: 0).",
+    )
+    args = parser.parse_args()
+    result, output_path = preprocess_tess_cohort_manifest(
+        args.manifest,
+        args.output_dir,
+        quality_equals=args.quality_equals,
+    )
+    print(json.dumps({
+        "cohort_id": result["cohort_id"],
+        "observation_count": len(result["observations"]),
+        "processed_manifest": str(output_path),
+        "source_manifest_sha256": result["source_manifest_sha256"],
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
