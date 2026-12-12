@@ -309,11 +309,13 @@ def _group_summaries(rows, key):
     return {value: _summarize_trials(group) for value, group in sorted(groups.items())}
 
 
-def _period_depth_summaries(rows):
+def _injection_configuration_summaries(rows):
     groups = {}
     for row in rows:
-        key = "P{}d_D{}".format(
-            row["period_days_injected"], row["depth_fraction_injected"]
+        key = "P{}d_D{}_T{}h".format(
+            row["period_days_injected"],
+            row["depth_fraction_injected"],
+            row["duration_hours_injected"],
         )
         groups.setdefault(key, []).append(row)
     return {key: _summarize_trials(group) for key, group in sorted(groups.items())}
@@ -569,7 +571,7 @@ def evaluate_tess_injection_cohort(
         "summary_by_target": _group_summaries(trial_results, "target_id"),
         "summary_by_mission": _group_summaries(trial_results, "mission"),
         "summary_by_observation": _group_summaries(trial_results, "observation_id"),
-        "summary_by_period_and_depth": _period_depth_summaries(trial_results),
+        "summary_by_injection_configuration": _injection_configuration_summaries(trial_results),
         "observation_summaries": observation_summaries,
         "trial_results": trial_results,
         "interpretation_limits": [
