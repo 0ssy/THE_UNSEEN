@@ -219,6 +219,18 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
             for row in first["trial_results"]
         ))
 
+    def test_duplicate_target_instrument_time_system_groups_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_manifest = make_source_manifest(directory)
+            _, processed_manifest = preprocess_tess_cohort_manifest(
+                source_manifest, Path(directory) / "processed"
+            )
+            processed = json.loads(processed_manifest.read_text())
+            processed["observations"][1]["target_id"] = processed["observations"][0]["target_id"]
+            processed_manifest.write_text(json.dumps(processed))
+            with self.assertRaisesRegex(ValueError, "Group all products"):
+                evaluate_tess_injection_cohort(processed_manifest)
+
     def test_combined_products_with_duplicate_times_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             source_manifest = make_source_manifest(directory, duplicate=False)
