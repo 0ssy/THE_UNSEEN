@@ -310,8 +310,18 @@ def _choose_action(strategy, state, bayesian_state, quality_rule, *, seed, draws
     return selected, information
 
 
-def _followup_measurement(signal_present, bayesian_state, metrics, *, seed):
-    """Generate a posterior-predictive statistic; hidden truth selects H0 or H1 only."""
+def _followup_measurement(
+    signal_present,
+    bayesian_state,
+    metrics,
+    *,
+    seed,
+    noise_scale=1.0,
+    signal_scale=1.0,
+    noise_distribution="normal",
+    student_t_df=3.0,
+):
+    """Generate a follow-up statistic; mismatch parameters affect outcomes, not policy likelihood."""
     rng = np.random.default_rng(seed)
     if signal_present:
         particle = int(rng.choice(
@@ -329,10 +339,24 @@ def _followup_measurement(signal_present, bayesian_state, metrics, *, seed):
             depth / sigma_fraction
             * float(metrics["relative_sensitivity"])
             * math.sqrt(effective_events)
+            * float(signal_scale)
         )
     else:
         signal_mean = 0.0
-    return float(signal_mean + rng.normal(0.0, DETECTOR_NOISE_SIGMA))
+
+    actual_sigma = DETECTOR_NOISE_SIGMA * float(noise_scale)
+    if noise_distribution == "normal":
+        noise = rng.normal(0.0, actual_sigma)
+    elif noise_distribution == "student_t":
+        # Scale Student-t noise to unit variance before applying actual_sigma.
+        noise = (
+            rng.standard_t(float(student_t_df))
+            * math.sqrt((float(student_t_df) - 2.0) / float(student_t_df))
+            * actual_sigma
+        )
+    else:
+        raise ValueError("noise_distribution must be 'normal' or 'student_t'.")
+    return float(signal_mean + noise)
 
 
 
@@ -347,6 +371,10 @@ def _run_policy(
     budget,
     draws,
     initial_action=None,
+    outcome_noise_scale=1.0,
+    outcome_signal_scale=1.0,
+    outcome_noise_distribution="normal",
+    outcome_student_t_df=3.0,
 ):
     metrics = dict(public_state["metrics"])
     bayesian_state = {
@@ -399,6 +427,10 @@ def _run_policy(
             bayesian_state,
             metrics,
             seed=measurement_seed,
+            noise_scale=outcome_noise_scale,
+            signal_scale=outcome_signal_scale,
+            noise_distribution=outcome_noise_distribution,
+            student_t_df=outcome_student_t_df,
         )
         bayesian_state = update_bayesian_state(bayesian_state, statistic, metrics)
         current_statistic = statistic
@@ -432,12 +464,31 @@ def _score_predictions(predictions, truth):
     }
 
 
-def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
-             budget=DEFAULT_BUDGET, draws=DEFAULT_DRAWS):
+def evaluate(
+    dataset_dir,
+    *,
+    split="test",
+    output_path=None,
+    seed=DEFAULT_SEED,
+    budget=DEFAULT_BUDGET,
+    draws=DEFAULT_DRAWS,
+    outcome_noise_scale=1.0,
+    outcome_signal_scale=1.0,
+    outcome_noise_distribution="normal",
+    outcome_student_t_df=3.0,
+):
     if budget < 0:
         raise ValueError("budget must be non-negative.")
     if draws < 8:
         raise ValueError("draws must be at least 8.")
+    if not math.isfinite(float(outcome_noise_scale)) or float(outcome_noise_scale) <= 0:
+        raise ValueError("outcome_noise_scale must be positive and finite.")
+    if not math.isfinite(float(outcome_signal_scale)) or float(outcome_signal_scale) <= 0:
+        raise ValueError("outcome_signal_scale must be positive and finite.")
+    if outcome_noise_distribution not in {"normal", "student_t"}:
+        raise ValueError("outcome_noise_distribution must be 'normal' or 'student_t'.")
+    if not math.isfinite(float(outcome_student_t_df)) or float(outcome_student_t_df) <= 2:
+        raise ValueError("outcome_student_t_df must be finite and greater than 2.")
 
     dataset_dir = Path(dataset_dir)
     manifest = json.loads((dataset_dir / "manifest.json").read_text(encoding="utf-8"))
@@ -541,6 +592,10 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
                 seed=_stable_seed(seed, identifier, strategy),
                 budget=budget, draws=draws,
                 initial_action=initial_actions[identifier][strategy],
+                outcome_noise_scale=outcome_noise_scale,
+                outcome_signal_scale=outcome_signal_scale,
+                outcome_noise_distribution=outcome_noise_distribution,
+                outcome_student_t_df=outcome_student_t_df,
             )
             case_results.append(result)
             predictions.append(result["posterior_signal_probability"])
@@ -568,6 +623,18 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
         "evaluation_count": len(public_states),
         "physical_presence_prior": PRIOR_SIGNAL_PRESENCE,
         "physical_signal_prevalence_in_evaluated_cases": float(np.mean(physical_truth)),
+        "followup_outcome_model": {
+            "noise_distribution": outcome_noise_distribution,
+            "noise_scale_multiplier": float(outcome_noise_scale),
+            "signal_mean_scale_multiplier": float(outcome_signal_scale),
+            "student_t_degrees_of_freedom": (
+                float(outcome_student_t_df)
+                if outcome_noise_distribution == "student_t" else None
+            ),
+            "policy_likelihood_unchanged": True,
+            "policy_assumed_noise_model": "Normal(mean=0, sigma=1.35)",
+            "policy_assumed_signal_scale_multiplier": 1.0,
+        },
         "initial_posterior_metrics": initial_scores,
         "strategies": strategy_reports,
         "information_gain": {
@@ -579,7 +646,7 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
                 "event_count_prior": "Uniform integer 1..14 for expected information gain and follow-up simulation",
                 "primary_non_detection_selection": "Cases are filtered to candidate_present=false. The exact scalar statistic is observed and scored with its untruncated density. Given statistic < 5, candidate=false additionally records that the independent false-alarm flag did not fire; its probability is state-independent at fixed public noise level and cancels from the physical-presence likelihood ratio. No second truncation factor is applied.",
                 "signal_mean": "depth / (0.00025 + 0.0045 * noise_level) * relative_sensitivity * sqrt(max(0.05, event_count * observed_fraction * event_coverage))",
-                "followup_statistic_noise_sigma": DETECTOR_NOISE_SIGMA,
+                "followup_statistic_noise_sigma_assumed_by_policy": DETECTOR_NOISE_SIGMA,
             },
             "monte_carlo_draws": draws,
         },
@@ -616,8 +683,10 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
         "random_seed": int(seed),
         "interpretation": (
             "This is a controlled Bayesian decision experiment under an assumed IB1 likelihood. "
-            "Expected information gain is conditional on the declared prior, likelihood, and action effects. "
-            "It is not calibrated to real TESS, Kepler, Gaia, or other mission observations and is not a telescope scheduler."
+            "The follow-up outcome generator may be deliberately mismatched to the policy likelihood; "
+            "the policy continues to update under its declared Gaussian model. Expected information gain "
+            "is conditional on the policy prior, likelihood, and action effects. No result is calibrated "
+            "to real TESS, Kepler, Gaia, or other mission observations and this is not a telescope scheduler."
         ),
     }
     if output_path is not None:
