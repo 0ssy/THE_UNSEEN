@@ -70,6 +70,14 @@ jobs:
           python -m unseen.generate_ib1_ood_stress --per-family 250 --seed 20261213 --output-dir "$RUNNER_TEMP/ib1-ood-stress"
           python -m unseen.evaluate_independent_benchmark --dataset-dir "$RUNNER_TEMP/ib1-ood-stress" --split test --profile configs/independent_benchmark_uere_profile.json --output "$RUNNER_TEMP/ib1_ood_stress_evaluation.json"
 
+      - name: Run IB1-OOD1.1 profile-compatible anchor stress evaluation
+        if: matrix.python-version == '3.12'
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.generate_ib1_ood_stress_v1_1 --per-family 500 --seed 20261220 --output-dir "$RUNNER_TEMP/ib1-ood-stress-v1-1"
+          python -m unseen.evaluate_independent_benchmark --dataset-dir "$RUNNER_TEMP/ib1-ood-stress-v1-1" --split test --profile configs/independent_benchmark_uere_profile.json --output "$RUNNER_TEMP/ib1_ood_stress_v1_1_evaluation.json"
+
       - name: Upload reproducible IB1 analysis outputs
         if: matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4
@@ -79,5 +87,6 @@ jobs:
             ${{ runner.temp }}/ib1_stratified_analysis.json
             ${{ runner.temp }}/ib1_seed_sensitivity.json
             ${{ runner.temp }}/ib1_ood_stress_evaluation.json
+            ${{ runner.temp }}/ib1_ood_stress_v1_1_evaluation.json
           if-no-files-found: error
           retention-days: 30
