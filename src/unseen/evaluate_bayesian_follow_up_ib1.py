@@ -598,6 +598,7 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
         "eligible_case_definition": "Primary detector explicitly reports candidate_present=false and at least one usable observation is available.",
         "evaluation_count": len(public_states),
         "physical_presence_prior": PRIOR_SIGNAL_PRESENCE,
+        "physical_signal_prevalence_in_evaluated_cases": float(np.mean(physical_truth)),
         "initial_posterior_metrics": initial_scores,
         "strategies": strategy_reports,
         "information_gain": {
@@ -679,6 +680,8 @@ def main():
         "partition": result["partition"],
         "evaluation_count": result["evaluation_count"],
         "initial_brier_score": result["initial_posterior_metrics"]["brier_score"],
+        "physical_signal_prevalence": result["physical_signal_prevalence_in_evaluated_cases"],
+        "initial_mean_posterior_probability": result["initial_posterior_metrics"]["mean_posterior_probability"],
         "expected_information_gain_status": result["information_gain"]["status"],
         "strategies": {
             name: {
