@@ -62,7 +62,7 @@ For already-downloaded pilot CSVs, pass `data/manifests/tess_injection_cohort_pi
 
 The default accepted TESS SPOC quality value is exactly zero. Each source product is normalized independently using the median of its accepted cadences. All original columns and quality values are retained, with canonical `time`, `raw_flux`, `quality_flag`, `normalized_flux`, `relative_flux`, `usable_for_initial_analysis`, and `exclusion_reason` columns added. As in the existing TESS preprocessing pipeline, normalized values are populated only for accepted cadences; excluded rows remain NaN. Flux-error validity is reported separately and is not used as an additional exclusion rule.
 
-The output is `processed_cohort_manifest.json`, which records the source-manifest hash, source and processed file hashes, source column mapping, quality rule, sector identifiers, row counts, normalization baseline, cadence and largest gap. Use a new, empty output directory for each preprocessing run; previous provenance artifacts are not overwritten. It contains no detection or absence labels.
+The output is `processed_cohort_manifest.json`, which records the raw-cohort manifest hash, original target-list hash, retrieval timestamp, MAST query defaults, source and processed file hashes, source column mapping, quality rule, sector identifiers, row counts, normalization baseline, cadence and largest gap. Use a new, empty output directory for each preprocessing run; previous provenance artifacts are not overwritten. It contains no detection or absence labels.
 
 ## 3. Run blind multi-epoch injection recovery
 
