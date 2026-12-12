@@ -128,7 +128,7 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
         self.assertIsNone(case.observation.noise_level)
         self.assertIsNone(case.observation.event_coverage)
         self.assertEqual(diagnostics["bootstrap"]["false_alarm_probability"], 0.017)
-        self.assertEqual(diagnostics["bootstrap"]["transit_count"], 4)
+        self.assertEqual(diagnostics["bootstrap"]["transit_count"], 2)
         self.assertEqual(diagnostics["centroid"]["mean_sky_offsets"][0]["value_arcsec"], 19.0)
         self.assertEqual(diagnostics["difference_images"][0]["sector"], "1")
         self.assertEqual(
@@ -163,7 +163,7 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
 
     def test_absent_diagnostics_are_marked_missing_not_failed(self):
         xml = VALID_XML.replace(
-            '<dv:bootstrapResults significance="0.017" transitCount="4"\n      bootstrapThresholdForDesiredPfa="10.1"/>',
+            '<dv:bootstrapResults significance="0.017" transitCount="2.0"\n      bootstrapThresholdForDesiredPfa="1.09">\n      <dv:histogram>\n        <dv:statistics>-2.0 -1.0 0.0 1.0 2.0</dv:statistics>\n        <dv:probabilities>0.01 0.1 0.7 0.15 0.04</dv:probabilities>\n      </dv:histogram>\n    </dv:bootstrapResults>',
             "",
         )
         with tempfile.TemporaryDirectory() as directory:
