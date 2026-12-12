@@ -60,7 +60,7 @@ class IB1OODStressV11Tests(unittest.TestCase):
         self.assertIn("false_absence_count", result["metrics"])
         self.assertIn("balanced_accuracy", result["metrics"])
         self.assertIn("macro_f1", result["metrics"])
-        self.assertIn("absence_supported_within_scope", result["per_class"])
+        self.assertIn("absence_supported_within_scope", result["metrics"]["per_class_metrics"])
 
 
 if __name__ == "__main__":
