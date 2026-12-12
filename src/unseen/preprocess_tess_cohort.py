@@ -209,9 +209,10 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
         mission = _required_text(observation, "mission", context).upper()
         instrument = _required_text(observation, "instrument", context)
         time_system = _required_text(observation, "time_system", context)
-        if mission != "TESS" or instrument.upper() != "SPOC":
+        if mission != "TESS" or instrument.upper() != "SPOC" or time_system.upper() != "BTJD":
             raise ValueError(
-                f"{context} must describe TESS SPOC products; received {mission}/{instrument}."
+                f"{context} must describe TESS SPOC BTJD products; received "
+                f"{mission}/{instrument}/{time_system}."
             )
         selection_rationale = _required_text(observation, "selection_rationale", context)
         source_files = observation.get("source_files")
