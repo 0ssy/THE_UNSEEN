@@ -371,6 +371,8 @@ def evaluate_tess_injection_cohort(
 
     loaded = []
     observation_ids = set()
+    observation_groups = set()
+    processed_file_hashes = set()
     for observation in observations:
         if not isinstance(observation, dict):
             raise ValueError("Every observation entry must be a JSON object.")
@@ -387,7 +389,27 @@ def evaluate_tess_injection_cohort(
         if observation_id in observation_ids:
             raise ValueError(f"Duplicate observation_id: {observation_id}")
         observation_ids.add(observation_id)
-        loaded.append(load_processed_observation(manifest_path, observation))
+        loaded_observation = load_processed_observation(manifest_path, observation)
+        group_key = (
+            loaded_observation["target_id"],
+            loaded_observation["mission"],
+            loaded_observation["instrument"],
+            loaded_observation["time_system"],
+        )
+        if group_key in observation_groups:
+            raise ValueError(
+                "Group all products for the same target/mission/instrument/time system "
+                "into one observation_id to avoid duplicate weighting."
+            )
+        observation_groups.add(group_key)
+        for source_file in loaded_observation["files"]:
+            file_hash = source_file["sha256"]
+            if file_hash in processed_file_hashes:
+                raise ValueError(
+                    "The same processed light-curve file is referenced by multiple observations."
+                )
+            processed_file_hashes.add(file_hash)
+        loaded.append(loaded_observation)
 
     trial_results = []
     observation_summaries = []
