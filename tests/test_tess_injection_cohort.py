@@ -265,6 +265,7 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
             }:
                 self.assertIsNotNone(row["baseline_period_status"])
                 self.assertIsNotNone(row["incremental_exact_period_recovery"])
+                self.assertIsNotNone(row["bls_power_increased_from_baseline"])
                 self.assertIsNotNone(row["recovered_transit_time"])
                 self.assertIsNotNone(row["epoch_phase_error_days"])
                 self.assertIsNotNone(row["depth_error_fraction"])
