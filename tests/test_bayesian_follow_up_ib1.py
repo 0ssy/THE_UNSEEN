@@ -1,5 +1,6 @@
 """Regression tests for the Bayesian follow-up information-gain experiment."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -109,7 +110,7 @@ class BayesianFollowUpTests(unittest.TestCase):
                 draws=8,
             )
         self.assertEqual(first, second)
-        self.assertEqual(saved, output.read_text(encoding="utf-8"))
+        self.assertEqual(json.loads(saved), first)
         self.assertEqual(first["dataset_seeds"], [1001, 1002])
         self.assertEqual(first["expected_information_gain_vs_random"]["seed_count"], 2)
         self.assertEqual(len(first["seed_results"]), 2)
