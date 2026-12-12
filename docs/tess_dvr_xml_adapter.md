@@ -102,3 +102,23 @@ The automated tests use a compact XML fixture constructed from field names and s
 ## Parser safety
 
 The XML reader rejects DTD/entity declarations, mixed-namespace child elements, files above the configured compressed or uncompressed size limit, trees above 500,000 elements, and nesting deeper than 128 levels. These checks run before recursive diagnostic extraction.
+
+
+## Exact-URI MAST download and evidence-card command
+
+The optional downloader uses Astroquery's documented single-file `Observations.download_file` method. It requires the exact `mast:TESS/product/..._dvr.xml` dataURI from a MAST product manifest; it does not infer a product from a TIC identifier or guess a filename.
+
+Example using the public L98-59 product listed in the STScI MAST tutorial:
+
+```bash
+python -m unseen.download_tess_dvr_product \
+  --data-uri "mast:TESS/product/tess2019141104532-s0012-s0012-0000000307210830-00219_dvr.xml" \
+  --xml-output data/raw/tess_dv/l98_59_sector12_dvr.xml \
+  --planet-number 1 \
+  --card-output data/processed/uere/l98_59_sector12_evidence.json \
+  --manifest-output data/processed/uere/l98_59_sector12_download_manifest.json
+```
+
+The downloader writes to a temporary file, parses and validates the selected TCE, and only then atomically replaces the requested XML output. It preserves the exact MAST dataURI, download-request URL, UTC retrieval time, file size, and SHA-256. The retrieval time is not treated as the product's first public availability. An existing file is never overwritten unless `--overwrite` is explicitly supplied.
+
+The command requires network access to MAST. The parser and all unit tests remain usable offline. The example dataURI and product naming are documented by the [STScI MAST TESS DV retrieval tutorial](https://spacetelescope.github.io/mast_notebooks/notebooks/TESS/beginner_astroquery_dv/beginner_astroquery_dv.html).
