@@ -131,3 +131,20 @@ The repository includes `.github/workflows/tess-mast-integration.yml`, a GitHub 
 For a pull request, inspect the **TESS MAST archive integration (manual)** check. After the workflow file reaches the default branch, it can also be run from the repository's **Actions** tab using **Run workflow**. The workflow uploads only the evidence card and retrieval manifest as a short-lived artifact; it does not upload the raw XML archive product. It records the exact URI, retrieval time, and SHA-256, but does not infer first public availability.
 
 Until a successful manual run is recorded against the selected product and its matching XSD revision, archive compatibility remains unverified. The specification-derived unit tests and the existence of a download workflow are not substitutes for that result.
+
+
+## Version-matched XSD validation
+
+MAST publishes a versioned DVR XML schema in the `models/` area. The manual/PR integration workflow now downloads `tess2019141104532_dvr.xsd`, matching the timestamp prefix of the selected DVR XML product, and validates the downloaded XML with the optional `xmlschema` dependency. The validation report records both exact file hashes and the XSD target namespace. A successful parser run alone is not treated as XSD conformance.
+
+To run the same check locally:
+
+```bash
+python -m pip install -e ".[schema-validation]"
+python -m unseen.validate_tess_dvr_xml_schema \
+  --xml data/raw/tess_dv/l98_59_sector12_dvr.xml \
+  --xsd data/raw/tess_dv/tess2019141104532_dvr.xsd \
+  --output data/processed/uere/l98_59_sector12_schema_validation.json
+```
+
+The schema filename pattern and `models/` location follow the [MAST TESS Data Products table](https://archive.stsci.edu/missions-and-data/tess/data-products); the schema is updated when the DV XML structure changes, so its exact version must be preserved with each validation.
