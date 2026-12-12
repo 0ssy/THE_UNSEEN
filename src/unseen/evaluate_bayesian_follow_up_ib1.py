@@ -63,60 +63,216 @@ def _log_normal_density(values, means, sigma):
     return maximum + np.log(np.mean(np.exp(matrix - maximum[:, None]), axis=1))
 
 
-def _latent_signal_means(metrics, rng, draws):
-    depths = rng.uniform(DEPTH_PRIOR[0], DEPTH_PRIOR[1], size=draws)
-    event_counts = rng.integers(1, 15, size=draws)
+def _signal_means(metrics, depths, event_counts):
     sigma_fraction = 0.00025 + 0.0045 * float(metrics["noise_level"])
     effective_events = np.maximum(
         0.05,
-        event_counts * float(metrics["observed_fraction"]) * float(metrics["event_coverage"]),
+        np.asarray(event_counts, dtype=float)
+        * float(metrics["observed_fraction"])
+        * float(metrics["event_coverage"]),
     )
     return (
-        depths / sigma_fraction
+        np.asarray(depths, dtype=float)
+        / sigma_fraction
         * float(metrics["relative_sensitivity"])
         * np.sqrt(effective_events)
     )
 
 
-def _log_likelihoods(statistic, metrics, *, seed, draws=DEFAULT_DRAWS, condition_on_non_detection=False):
+def _normal_logpdf(statistic, means):
+    means = np.asarray(means, dtype=float)
+    return (
+        -0.5 * ((float(statistic) - means) / DETECTOR_NOISE_SIGMA) ** 2
+        - math.log(DETECTOR_NOISE_SIGMA * math.sqrt(2.0 * math.pi))
+    )
+
+
+def _logsumexp(values, axis=None):
+    values = np.asarray(values, dtype=float)
+    maximum = np.max(values, axis=axis, keepdims=True)
+    result = maximum + np.log(np.sum(np.exp(values - maximum), axis=axis, keepdims=True))
+    if axis is None:
+        return float(result.reshape(-1)[0])
+    return np.squeeze(result, axis=axis)
+
+
+def _softmax_log_weights(log_weights):
+    values = np.asarray(log_weights, dtype=float)
+    maximum = float(np.max(values))
+    weights = np.exp(values - maximum)
+    return weights / np.sum(weights)
+
+
+def initialize_bayesian_state(
+    statistic,
+    metrics,
+    *,
+    seed=0,
+    draws=DEFAULT_DRAWS,
+    condition_on_non_detection=False,
+):
+    """Initialize a binary-state posterior and its conditional latent-particle weights."""
     rng = np.random.default_rng(seed)
-    means = _latent_signal_means(metrics, rng, draws)
-    values = np.asarray([float(statistic)], dtype=float)
-    log_h0 = -0.5 * (values / DETECTOR_NOISE_SIGMA) ** 2
-    log_h0 -= math.log(DETECTOR_NOISE_SIGMA * math.sqrt(2.0 * math.pi))
-    log_h1 = _log_normal_density(values, means, DETECTOR_NOISE_SIGMA)
+    depths = rng.uniform(DEPTH_PRIOR[0], DEPTH_PRIOR[1], size=draws)
+    event_counts = rng.integers(1, 15, size=draws)
+    means = _signal_means(metrics, depths, event_counts)
+    log_h1_particles = _normal_logpdf(statistic, means)
+    log_h0 = float(_normal_logpdf(statistic, np.asarray([0.0]))[0])
+
     if condition_on_non_detection:
         root_two_sigma = DETECTOR_NOISE_SIGMA * math.sqrt(2.0)
         probability_h0_below_threshold = 0.5 * (
             1.0 + math.erf(DETECTION_THRESHOLD / root_two_sigma)
         )
-        probability_h1_below_threshold = float(np.mean([
+        probability_h1_below_threshold = np.asarray([
             0.5 * (1.0 + math.erf((DETECTION_THRESHOLD - mean) / root_two_sigma))
             for mean in means
-        ]))
+        ])
         log_h0 -= math.log(max(probability_h0_below_threshold, 1e-300))
-        log_h1 -= math.log(max(probability_h1_below_threshold, 1e-300))
-    return float(log_h0[0]), float(log_h1[0])
+        log_h1_particles -= np.log(np.maximum(probability_h1_below_threshold, 1e-300))
+
+    log_h1 = _logsumexp(log_h1_particles) - math.log(draws)
+    prior = PRIOR_SIGNAL_PRESENCE
+    log_present = math.log(prior) + log_h1
+    log_absent = math.log1p(-prior) + log_h0
+    normalizer = float(np.logaddexp(log_present, log_absent))
+    return {
+        "p_present": float(np.clip(math.exp(log_present - normalizer), 1e-12, 1.0 - 1e-12)),
+        "depth_particles": depths,
+        "event_count_particles": event_counts,
+        "latent_weights": _softmax_log_weights(log_h1_particles),
+    }
+
+
+def update_bayesian_state(state, statistic, metrics):
+    """Update binary-state probability and latent signal-parameter weights."""
+    means = _signal_means(
+        metrics,
+        state["depth_particles"],
+        state["event_count_particles"],
+    )
+    log_likelihood_particles = _normal_logpdf(statistic, means)
+    log_h1 = _logsumexp(
+        np.log(np.maximum(state["latent_weights"], 1e-300)) + log_likelihood_particles
+    )
+    log_h0 = float(_normal_logpdf(statistic, np.asarray([0.0]))[0])
+    prior = float(np.clip(state["p_present"], 1e-12, 1.0 - 1e-12))
+    log_present = math.log(prior) + log_h1
+    log_absent = math.log1p(-prior) + log_h0
+    normalizer = float(np.logaddexp(log_present, log_absent))
+    return {
+        "p_present": float(np.clip(math.exp(log_present - normalizer), 1e-12, 1.0 - 1e-12)),
+        "depth_particles": state["depth_particles"],
+        "event_count_particles": state["event_count_particles"],
+        "latent_weights": _softmax_log_weights(
+            np.log(np.maximum(state["latent_weights"], 1e-300)) + log_likelihood_particles
+        ),
+    }
 
 
 def posterior_probability(
-    statistic, metrics, prior=PRIOR_SIGNAL_PRESENCE, *,
-    seed=0, draws=DEFAULT_DRAWS, condition_on_non_detection=False
+    statistic,
+    metrics,
+    prior=PRIOR_SIGNAL_PRESENCE,
+    *,
+    seed=0,
+    draws=DEFAULT_DRAWS,
+    condition_on_non_detection=False,
 ):
-    """Return P(signal present | scalar statistic, metrics) under the IB1 likelihood."""
-    p = float(np.clip(prior, 1e-12, 1.0 - 1e-12))
-    log_h0, log_h1 = _log_likelihoods(
-        statistic, metrics, seed=seed, draws=draws,
+    """Return the initial IB1 binary posterior under the declared particle likelihood."""
+    state = initialize_bayesian_state(
+        statistic,
+        metrics,
+        seed=seed,
+        draws=draws,
         condition_on_non_detection=condition_on_non_detection,
     )
-    log_present = math.log(p) + log_h1
-    log_absent = math.log1p(-p) + log_h0
-    maximum = max(log_present, log_absent)
-    denominator = maximum + math.log(
-        math.exp(log_present - maximum) + math.exp(log_absent - maximum)
-    )
-    return float(np.clip(math.exp(log_present - denominator), 1e-12, 1.0 - 1e-12))
+    if math.isclose(float(prior), PRIOR_SIGNAL_PRESENCE):
+        return state["p_present"]
+    # Allow a caller-specified prior while retaining the same latent likelihood.
+    rng = np.random.default_rng(seed)
+    depths = rng.uniform(DEPTH_PRIOR[0], DEPTH_PRIOR[1], size=draws)
+    events = rng.integers(1, 15, size=draws)
+    means = _signal_means(metrics, depths, events)
+    log_h1_particles = _normal_logpdf(statistic, means)
+    log_h0 = float(_normal_logpdf(statistic, np.asarray([0.0]))[0])
+    if condition_on_non_detection:
+        root_two_sigma = DETECTOR_NOISE_SIGMA * math.sqrt(2.0)
+        cdf0 = 0.5 * (1.0 + math.erf(DETECTION_THRESHOLD / root_two_sigma))
+        cdf1 = np.asarray([
+            0.5 * (1.0 + math.erf((DETECTION_THRESHOLD - mean) / root_two_sigma))
+            for mean in means
+        ])
+        log_h0 -= math.log(max(cdf0, 1e-300))
+        log_h1_particles -= np.log(np.maximum(cdf1, 1e-300))
+    log_h1 = _logsumexp(log_h1_particles) - math.log(draws)
+    log_present = math.log(float(np.clip(prior, 1e-12, 1.0 - 1e-12))) + log_h1
+    log_absent = math.log1p(-float(np.clip(prior, 1e-12, 1.0 - 1e-12))) + log_h0
+    return float(math.exp(log_present - float(np.logaddexp(log_present, log_absent))))
 
+
+def _log_weighted_normal_density(values, means, weights):
+    values = np.asarray(values, dtype=float).reshape(-1)
+    means = np.asarray(means, dtype=float).reshape(-1)
+    weights = np.asarray(weights, dtype=float).reshape(-1)
+    matrix = -0.5 * ((values[:, None] - means[None, :]) / DETECTOR_NOISE_SIGMA) ** 2
+    matrix -= math.log(DETECTOR_NOISE_SIGMA * math.sqrt(2.0 * math.pi))
+    matrix += np.log(np.maximum(weights, 1e-300))[None, :]
+    return _logsumexp(matrix, axis=1)
+
+
+def apply_action(metrics, action):
+    if action not in ACTION_EFFECTS:
+        raise ValueError(f"Unsupported follow-up action: {action}")
+    updated = dict(metrics)
+    field, amount, direction = ACTION_EFFECTS[action]
+    if direction == "increase":
+        updated[field] = min(1.0, float(updated[field]) + amount)
+    else:
+        updated[field] = max(0.01, float(updated[field]) - amount)
+    return updated
+
+
+def expected_information_gain(state, metrics, action, *, seed=0, draws=DEFAULT_DRAWS):
+    """Estimate mutual information using the current posterior over latent particles."""
+    p = float(np.clip(state["p_present"], 1e-9, 1.0 - 1e-9))
+    updated = apply_action(metrics, action)
+    field = ACTION_EFFECTS[action][0]
+    if math.isclose(float(updated[field]), float(metrics[field])):
+        return 0.0
+
+    means = _signal_means(
+        updated,
+        state["depth_particles"],
+        state["event_count_particles"],
+    )
+    weights = np.asarray(state["latent_weights"], dtype=float)
+    rng = np.random.default_rng(seed)
+    z_absent = rng.normal(0.0, DETECTOR_NOISE_SIGMA, size=draws)
+    selected_particles = rng.choice(len(means), size=draws, p=weights)
+    z_present = means[selected_particles] + rng.normal(0.0, DETECTOR_NOISE_SIGMA, size=draws)
+
+    log_h0_absent = -0.5 * (z_absent / DETECTOR_NOISE_SIGMA) ** 2
+    log_h0_absent -= math.log(DETECTOR_NOISE_SIGMA * math.sqrt(2.0 * math.pi))
+    log_h1_absent = _log_weighted_normal_density(z_absent, means, weights)
+    log_mix_absent = np.logaddexp(
+        math.log1p(-p) + log_h0_absent,
+        math.log(p) + log_h1_absent,
+    )
+
+    log_h0_present = -0.5 * (z_present / DETECTOR_NOISE_SIGMA) ** 2
+    log_h0_present -= math.log(DETECTOR_NOISE_SIGMA * math.sqrt(2.0 * math.pi))
+    log_h1_present = _log_weighted_normal_density(z_present, means, weights)
+    log_mix_present = np.logaddexp(
+        math.log1p(-p) + log_h0_present,
+        math.log(p) + log_h1_present,
+    )
+
+    information = (
+        (1.0 - p) * float(np.mean(log_h0_absent - log_mix_absent))
+        + p * float(np.mean(log_h1_present - log_mix_present))
+    )
+    return float(max(0.0, information))
 
 def apply_action(metrics, action):
     if action not in ACTION_EFFECTS:
