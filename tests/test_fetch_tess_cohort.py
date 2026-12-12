@@ -139,6 +139,19 @@ class FakeSearch:
         return curves
 
 
+def fake_lightkurve_module(frame):
+    module = ModuleType("lightkurve")
+    module.LightCurve = FakeLightCurve
+
+    def search_lightcurve(target_id, *, mission, author):
+        if mission != "TESS" or author != "SPOC":
+            raise AssertionError("Unexpected MAST query arguments.")
+        return FakeSearch(frame)
+
+    module.search_lightcurve = search_lightcurve
+    return module
+
+
 class TessCohortFetcherTests(unittest.TestCase):
     def test_product_selection_uses_public_rights_exposure_and_sector(self):
         selected, counts = select_public_spoc_products(
@@ -190,11 +203,7 @@ class TessCohortFetcherTests(unittest.TestCase):
                     "sector_ids": [99],
                 }],
             }))
-            fake_module = ModuleType("lightkurve")
-            fake_module.LightCurve = FakeLightCurve
-            fake_module.search_lightcurve = (
-                lambda target_id, mission, author: FakeSearch(make_search_table())
-            )
+            fake_module = fake_lightkurve_module(make_search_table())
             with patch.dict(sys.modules, {"lightkurve": fake_module}):
                 result, raw_manifest_path = fetch_tess_cohort(
                     target_manifest,
@@ -229,13 +238,7 @@ class TessCohortFetcherTests(unittest.TestCase):
                     "selection_metadata": {"catalog_context": "synthetic test metadata"},
                 }],
             }))
-            fake_module = ModuleType("lightkurve")
-            fake_module.LightCurve = FakeLightCurve
-            fake_module.search_lightcurve = (
-                lambda target_id, mission, author: FakeSearch(make_search_table())
-                if mission == "TESS" and author == "SPOC"
-                else (_ for _ in ()).throw(AssertionError("Unexpected MAST query arguments."))
-            )
+            fake_module = fake_lightkurve_module(make_search_table())
             with patch.dict(sys.modules, {"lightkurve": fake_module}):
                 result, raw_manifest_path = fetch_tess_cohort(
                     target_manifest,
