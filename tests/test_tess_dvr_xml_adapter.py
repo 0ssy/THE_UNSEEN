@@ -16,6 +16,7 @@ from unseen.download_tess_dvr_product import (
     _validate_distinct_output_paths,
     download_tess_dvr_evidence_card,
 )
+from unseen.validate_tess_dvr_xml_schema import validate_tess_dvr_xml_schema
 
 
 NAMESPACE = "http://www.nasa.gov/2018/TESS/DV"
@@ -403,6 +404,50 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
 
             self.assertEqual(output.read_text(encoding="utf-8"), "old valid file")
             self.assertEqual(list(Path(directory).glob(".tess-dvr-*")), [])
+
+    def test_schema_validator_checks_namespace_and_validates_xml(self):
+        try:
+            import xmlschema  # noqa: F401
+        except ImportError:
+            self.skipTest("xmlschema is an optional schema-validation dependency")
+        xsd = """<?xml version="1.0"?>
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+          targetNamespace="http://www.nasa.gov/2018/TESS/DV"
+          xmlns:dv="http://www.nasa.gov/2018/TESS/DV"
+          elementFormDefault="qualified">
+          <xs:element name="dvTargetResults">
+            <xs:complexType><xs:sequence>
+              <xs:element name="planetResults" minOccurs="1" maxOccurs="unbounded"/>
+            </xs:sequence></xs:complexType>
+          </xs:element>
+        </xs:schema>
+        """
+        xml = f'<dv:dvTargetResults xmlns:dv="{NAMESPACE}"><dv:planetResults/></dv:dvTargetResults>'
+        with tempfile.TemporaryDirectory() as directory:
+            xml_path = write_xml(directory, xml)
+            xsd_path = Path(directory) / "tess2019141104532_dvr.xsd"
+            xsd_path.write_text(xsd, encoding="utf-8")
+            report = validate_tess_dvr_xml_schema(xml_path, xsd_path)
+        self.assertEqual(report["validation_status"], "valid")
+        self.assertEqual(report["xsd_target_namespace"], NAMESPACE)
+        self.assertEqual(len(report["xml_sha256"]), 64)
+        self.assertEqual(len(report["xsd_sha256"]), 64)
+
+    def test_schema_validator_rejects_wrong_namespace_schema(self):
+        try:
+            import xmlschema  # noqa: F401
+        except ImportError:
+            self.skipTest("xmlschema is an optional schema-validation dependency")
+        xsd = """<?xml version="1.0"?>
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+          targetNamespace="https://example.invalid/foreign"/>
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            xml_path = write_xml(directory, VALID_XML)
+            xsd_path = Path(directory) / "foreign.xsd"
+            xsd_path.write_text(xsd, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                validate_tess_dvr_xml_schema(xml_path, xsd_path)
 
     def test_doctype_and_entity_declarations_are_rejected(self):
         xml = VALID_XML.replace(
