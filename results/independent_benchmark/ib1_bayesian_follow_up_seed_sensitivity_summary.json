@@ -23,16 +23,16 @@
       "physical_signal_prevalence": 0.25835866261398177,
       "expected_information_gain": {
         "accuracy_at_0_5": 0.9665653495440729,
-        "brier_score": 0.02443189144719006,
-        "log_loss": 0.0871732017486634,
-        "mean_simulated_cost_units": 2.890577507598784,
-        "mean_model_expected_information_gain_nats": 0.290636791727911
+        "brier_score": 0.02437243763480632,
+        "log_loss": 0.08721955302264048,
+        "mean_simulated_cost_units": 2.8905775075987843,
+        "mean_model_expected_information_gain_nats": 0.26543677752031386
       },
       "random": {
         "accuracy_at_0_5": 0.9209726443768997,
-        "brier_score": 0.0592347361922643,
-        "log_loss": 0.2064209287153868,
-        "mean_simulated_cost_units": 2.6253799392097266,
+        "brier_score": 0.05917528237988056,
+        "log_loss": 0.20638361396091248,
+        "mean_simulated_cost_units": 2.6094224924012157,
         "mean_model_expected_information_gain_nats": 0.18349430385019072
       }
     },
@@ -45,14 +45,14 @@
         "brier_score": 0.04326798912575611,
         "log_loss": 0.14567540681799818,
         "mean_simulated_cost_units": 2.9059701492537315,
-        "mean_model_expected_information_gain_nats": 0.24660405170938549
+        "mean_model_expected_information_gain_nats": 0.27498514834177284
       },
       "random": {
-        "accuracy_at_0_5": 0.9283582089552238,
+        "accuracy_at_0_5": 0.9283582089552239,
         "brier_score": 0.05714458843143976,
-        "log_loss": 0.2108579922745017,
-        "mean_simulated_cost_units": 2.5953846153846154,
-        "mean_model_expected_information_gain_nats": 0.18349430385019072
+        "log_loss": 0.21071691904495538,
+        "mean_simulated_cost_units": 2.6,
+        "mean_model_expected_information_gain_nats": 0.18913704733999737
       }
     },
     {
@@ -61,17 +61,17 @@
       "physical_signal_prevalence": 0.3083832335329341,
       "expected_information_gain": {
         "accuracy_at_0_5": 0.9700598802395209,
-        "brier_score": 0.02652834327509923,
-        "log_loss": 0.10065458230311361,
-        "mean_simulated_cost_units": 2.890719760719761,
-        "mean_model_expected_information_gain_nats": 0.2731810334983433
+        "brier_score": 0.026530777467064406,
+        "log_loss": 0.1007311726905276,
+        "mean_simulated_cost_units": 2.8892215568862274,
+        "mean_model_expected_information_gain_nats": 0.26316870706485535
       },
       "random": {
         "accuracy_at_0_5": 0.9131736526946108,
-        "brier_score": 0.06180035041293522,
-        "log_loss": 0.20570064098283844,
-        "mean_simulated_cost_units": 2.6137724550898205,
-        "mean_model_expected_information_gain_nats": 0.20677850882246773
+        "brier_score": 0.0618027846049004,
+        "log_loss": 0.20570724349272654,
+        "mean_simulated_cost_units": 2.625748502994012,
+        "mean_model_expected_information_gain_nats": 0.1868387889792482
       }
     },
     {
@@ -80,17 +80,17 @@
       "physical_signal_prevalence": 0.2988165680473373,
       "expected_information_gain": {
         "accuracy_at_0_5": 0.9437869822485208,
-        "brier_score": 0.04195895661284213,
-        "log_loss": 0.1438407858730962,
-        "mean_simulated_cost_units": 2.8875739644970415,
-        "mean_model_expected_information_gain_nats": 0.2703940104277338
+        "brier_score": 0.041967738229717916,
+        "log_loss": 0.14380784400552646,
+        "mean_simulated_cost_units": 2.878698224852071,
+        "mean_model_expected_information_gain_nats": 0.290636791727911
       },
       "random": {
         "accuracy_at_0_5": 0.9289940828402367,
-        "brier_score": 0.05823598184460064,
+        "brier_score": 0.05824476346147643,
         "log_loss": 0.20474031487676841,
-        "mean_simulated_cost_units": 2.61094674556213,
-        "mean_model_expected_information_gain_nats": 0.1889765884003307
+        "mean_simulated_cost_units": 2.6227810650887573,
+        "mean_model_expected_information_gain_nats": 0.20677850882246773
       }
     },
     {
@@ -101,15 +101,15 @@
         "accuracy_at_0_5": 0.9692307692307692,
         "brier_score": 0.023451981715440103,
         "log_loss": 0.08127400933561615,
-        "mean_simulated_cost_units": 2.8823076923076925,
-        "mean_model_expected_information_gain_nats": 0.2599995890012662
+        "mean_simulated_cost_units": 2.8923076923076922,
+        "mean_model_expected_information_gain_nats": 0.24660405170938549
       },
       "random": {
         "accuracy_at_0_5": 0.92,
         "brier_score": 0.06346181439644988,
         "log_loss": 0.2108579922745017,
-        "mean_simulated_cost_units": 2.608153846153846,
-        "mean_model_expected_information_gain_nats": 0.1840517579425996
+        "mean_simulated_cost_units": 2.5953846153846154,
+        "mean_model_expected_information_gain_nats": 0.19049652502337697
       }
     }
   ],
