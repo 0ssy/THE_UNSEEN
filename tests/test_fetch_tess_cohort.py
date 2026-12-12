@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -139,18 +139,6 @@ class FakeSearch:
         return curves
 
 
-class FakeLightkurveModule:
-    LightCurve = FakeLightCurve
-
-    def __init__(self, frame):
-        self.frame = frame
-
-    def search_lightcurve(self, target_id, *, mission, author):
-        if mission != "TESS" or author != "SPOC":
-            raise AssertionError("Unexpected MAST query arguments.")
-        return FakeSearch(self.frame)
-
-
 class TessCohortFetcherTests(unittest.TestCase):
     def test_product_selection_uses_public_rights_exposure_and_sector(self):
         selected, counts = select_public_spoc_products(
@@ -184,7 +172,13 @@ class TessCohortFetcherTests(unittest.TestCase):
                     "sector_ids": [1, 2],
                 }],
             }))
-            fake_module = FakeLightkurveModule(make_search_table())
+            fake_module = ModuleType("lightkurve")
+            fake_module.LightCurve = FakeLightCurve
+            fake_module.search_lightcurve = (
+                lambda target_id, mission, author: FakeSearch(make_search_table())
+                if mission == "TESS" and author == "SPOC"
+                else (_ for _ in ()).throw(AssertionError("Unexpected MAST query arguments."))
+            )
             with patch.dict(sys.modules, {"lightkurve": fake_module}):
                 result, raw_manifest_path = fetch_tess_cohort(
                     target_manifest,
