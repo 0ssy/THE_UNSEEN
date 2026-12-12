@@ -259,6 +259,7 @@ def _run_policy(strategy, public_state, initial_posterior, truth, quality_rule,
     spent = 0.0
     expected_information = 0.0
     actions = []
+    current_statistic = float(public_state["detection_statistic"])
     step = 0
     while remaining > 0:
         if step == 0:
@@ -276,7 +277,7 @@ def _run_policy(strategy, public_state, initial_posterior, truth, quality_rule,
                 {
                     "scenario_id": public_state["scenario_id"],
                     "metrics": metrics,
-                    "detection_statistic": public_state["detection_statistic"],
+                    "detection_statistic": current_statistic,
                 },
                 posterior, quality_rule,
                 seed=_stable_seed(seed, public_state["scenario_id"], step),
@@ -296,6 +297,7 @@ def _run_policy(strategy, public_state, initial_posterior, truth, quality_rule,
             seed=_stable_seed(seed, public_state["scenario_id"], step, "posterior"),
             draws=draws,
         )
+        current_statistic = statistic
         remaining -= cost
         spent += cost
         expected_information += information
@@ -342,6 +344,8 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
             raise ValueError(f"SHA-256 mismatch for {path.name}.")
     evidence_doc = json.loads(evidence_path.read_text(encoding="utf-8"))
     partitions_doc = json.loads(partitions_path.read_text(encoding="utf-8"))
+    if manifest.get("dataset_version") != "IB1.0":
+        raise ValueError("The Bayesian follow-up likelihood is defined only for IB1.0.")
     if partitions_doc.get("dataset_version") != manifest.get("dataset_version"):
         raise ValueError("Partition and manifest dataset versions differ.")
     if split not in partitions_doc.get("partitions", {}):
@@ -463,7 +467,9 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
             "likelihood_assumptions": {
                 "absence_statistic": "Normal(mean=0, sigma=1.35)",
                 "presence_depth_prior": {"distribution": "uniform", "minimum_fraction": DEPTH_PRIOR[0], "maximum_fraction": DEPTH_PRIOR[1]},
-                "event_count_prior": "Uniform integer 1..14 for expected information gain",
+                "event_count_prior": "Uniform integer 1..14 for expected information gain and follow-up simulation",
+                "primary_detection_threshold": DETECTION_THRESHOLD,
+                "primary_non_detection_conditioning": "Initial likelihood is truncated at statistic < 5.0 because only explicit candidate_present=false cases are evaluated.",
                 "signal_mean": "depth / (0.00025 + 0.0045 * noise_level) * relative_sensitivity * sqrt(max(0.05, event_count * observed_fraction * event_coverage))",
                 "followup_statistic_noise_sigma": DETECTOR_NOISE_SIGMA,
             },
