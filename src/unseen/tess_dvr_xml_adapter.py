@@ -378,7 +378,7 @@ def parse_tess_dvr_xml(xml_path, *, planet_number=None, source_url=None):
     filename = path.name
     digest = hashlib.sha256(payload).hexdigest()
     search_scope = (
-        "TESS SPOC TPS TCE; TIC={}; sectorsObserved={}; pipelineTaskId={}".format(
+        "TESS SPOC TPS TCE; TIC={}; sector_observed_bitmap={}; pipelineTaskId={}".format(
             tic_id,
             root_metadata["sectors_observed"] or "unknown",
             root_metadata["pipeline_task_id"] or "unknown",
