@@ -62,6 +62,13 @@ def load_processed_observation(manifest_path, observation):
     missing = [key for key in required if key not in observation]
     if missing:
         raise ValueError(f"Observation is missing required fields: {', '.join(missing)}")
+    mission = str(observation["mission"]).upper()
+    instrument = str(observation["instrument"]).upper()
+    time_system = str(observation["time_system"]).upper()
+    if mission != "TESS" or instrument != "SPOC" or time_system != "BTJD":
+        raise ValueError(
+            "This injection evaluator currently supports TESS SPOC BTJD observations only."
+        )
     processed_files = observation["processed_files"]
     if not isinstance(processed_files, list) or not processed_files:
         raise ValueError("processed_files must be a non-empty list.")
@@ -123,9 +130,9 @@ def load_processed_observation(manifest_path, observation):
     return {
         "observation_id": observation["observation_id"],
         "target_id": observation["target_id"],
-        "mission": str(observation["mission"]).upper(),
-        "instrument": observation["instrument"],
-        "time_system": observation["time_system"],
+        "mission": mission,
+        "instrument": instrument,
+        "time_system": time_system,
         "selection_rationale": observation["selection_rationale"],
         "target_selection_metadata": observation.get("target_selection_metadata"),
         "search_query": observation.get("search_query"),
