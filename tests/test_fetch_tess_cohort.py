@@ -274,6 +274,11 @@ class TessCohortFetcherTests(unittest.TestCase):
                 root / "processed",
             )
             self.assertEqual(len(processed["observations"]), 1)
+            self.assertEqual(
+                processed["target_manifest_sha256"],
+                result["target_manifest_sha256"],
+            )
+            self.assertEqual(processed["retrieved_at_utc"], result["retrieved_at_utc"])
             self.assertTrue(processed_manifest.is_file())
             self.assertEqual(
                 processed["observations"][0]["source_products"][0]["mast_product_metadata"]["data_uri"],
