@@ -51,19 +51,10 @@ jobs:
       - name: Download the matching versioned DVR XML schema
         run: |
           mkdir -p data/raw/tess_dv
-          python - <<'PY'
-          from astroquery.mast import Observations
-
-          uri = "mast:TESS/models/tess2019141104532_dvr.xsd"
-          status, message, _ = Observations.download_file(
-              uri,
-              local_path="data/raw/tess_dv/tess2019141104532_dvr.xsd",
-              cache=False,
-              verbose=False,
-          )
-          if status != "COMPLETE":
-              raise RuntimeError(f"MAST schema download failed: {status}: {message}")
-          PY
+          curl --fail --location --retry 3 --max-filesize 5242880 \
+            --output data/raw/tess_dv/tess2019141104532_dvr.xsd \
+            "https://archive.stsci.edu/missions/tess/models/tess2019141104532_dvr.xsd"
+          test -s data/raw/tess_dv/tess2019141104532_dvr.xsd
 
       - name: Validate real DVR XML against the version-matched XSD
         run: |
