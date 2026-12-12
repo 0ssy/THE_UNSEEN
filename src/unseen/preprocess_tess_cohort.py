@@ -90,9 +90,8 @@ def _preprocess_source(source_path, output_path, source_record, quality_equals=0
 
     finite_time = np.isfinite(time_values)
     finite_flux = np.isfinite(flux_values)
-    positive_flux = finite_flux & (flux_values > 0)
     quality_match = np.isfinite(quality_values) & (quality_values == float(quality_equals))
-    usable = finite_time & positive_flux & quality_match
+    usable = finite_time & finite_flux & quality_match
 
     if not np.any(usable):
         raise ValueError(f"{source_path.name} has no usable cadences under quality={quality_equals}.")
@@ -100,16 +99,18 @@ def _preprocess_source(source_path, output_path, source_record, quality_equals=0
     if not np.isfinite(baseline) or baseline <= 0:
         raise ValueError(f"{source_path.name} has an invalid normalization baseline.")
 
+    # Match the original TESS preprocessing rule: only quality-accepted
+    # cadences receive normalized values; excluded rows remain NaN.
     normalized_flux = np.full(len(frame), np.nan, dtype=float)
-    valid_flux = finite_flux & (flux_values > 0)
-    normalized_flux[valid_flux] = flux_values[valid_flux] / baseline
-    relative_flux = normalized_flux - 1.0
+    relative_flux = np.full(len(frame), np.nan, dtype=float)
+    normalized_flux[usable] = flux_values[usable] / baseline
+    relative_flux[usable] = normalized_flux[usable] - 1.0
 
-    reasons = np.full(len(frame), "usable", dtype=object)
-    reasons[~finite_time] = "invalid_time"
-    reasons[finite_time & ~finite_flux] = "invalid_flux"
-    reasons[finite_time & finite_flux & (flux_values <= 0)] = "nonpositive_flux"
-    reasons[finite_time & positive_flux & ~quality_match] = "quality_flag_not_accepted"
+    reasons = np.full(len(frame), "", dtype=object)
+    reasons[~finite_time] += "invalid_time;"
+    reasons[finite_time & ~finite_flux] += "invalid_flux;"
+    reasons[finite_time & finite_flux & ~quality_match] += "nonzero_quality;"
+    reasons[usable] = ""
 
     processed = frame.copy()
     processed["time"] = time_values
@@ -121,11 +122,24 @@ def _preprocess_source(source_path, output_path, source_record, quality_equals=0
     processed["exclusion_reason"] = reasons
     processed["normalization_baseline"] = baseline
 
+    flux_error_column = source_record.get("flux_error_column")
+    if flux_error_column is None:
+        if "pdcsap_flux_err" in frame.columns:
+            flux_error_column = "pdcsap_flux_err"
+        elif "flux_err" in frame.columns:
+            flux_error_column = "flux_err"
+    if flux_error_column and flux_error_column in frame.columns:
+        flux_error = pd.to_numeric(frame[flux_error_column], errors="coerce").to_numpy(dtype=float)
+        valid_error = np.isfinite(flux_error) & (flux_error > 0)
+        selected_with_valid_error = int(np.sum(usable & valid_error))
+    else:
+        selected_with_valid_error = 0
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     processed.to_csv(output_path, index=False)
 
-    finite_times = np.sort(time_values[finite_time])
-    gaps = np.diff(finite_times)
+    selected_times = np.sort(time_values[usable])
+    gaps = np.diff(selected_times)
     cadence = float(np.median(gaps)) if gaps.size else None
     largest_gap = float(np.max(gaps)) if gaps.size else None
 
@@ -139,15 +153,23 @@ def _preprocess_source(source_path, output_path, source_record, quality_equals=0
         "time_column": time_column,
         "flux_column": flux_column,
         "quality_column": quality_column,
+        "flux_error_column": flux_error_column,
         "quality_equals": float(quality_equals),
         "sector_id": source_record.get("sector_id"),
         "mast_product_metadata": source_record.get("mast_product_metadata"),
         "raw_rows": int(len(frame)),
+        "valid_time_rows": int(np.sum(finite_time)),
+        "valid_flux_rows": int(np.sum(finite_flux)),
+        "quality_accepted_rows": int(np.sum(quality_match)),
         "usable_rows": int(np.sum(usable)),
         "excluded_rows": int(len(frame) - np.sum(usable)),
+        "selected_with_valid_flux_error": selected_with_valid_error,
         "normalization_baseline": baseline,
+        "normalization": "selected_flux / per_product_median - 1",
+        "quality_filter": f"quality_flag == {float(quality_equals)}",
+        "interpolation_applied": False,
         "time_span_days": (
-            float(finite_times[-1] - finite_times[0]) if finite_times.size > 1 else 0.0
+            float(selected_times[-1] - selected_times[0]) if selected_times.size > 1 else 0.0
         ),
         "median_cadence_days": cadence,
         "largest_gap_days": largest_gap,
