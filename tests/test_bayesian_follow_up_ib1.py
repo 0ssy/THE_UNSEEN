@@ -1,0 +1,72 @@
+"""Regression tests for the Bayesian follow-up information-gain experiment."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from unseen.evaluate_bayesian_follow_up_ib1 import (
+    apply_action,
+    evaluate,
+    expected_information_gain,
+    posterior_probability,
+)
+from unseen.generate_independent_benchmark import generate
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class BayesianFollowUpTests(unittest.TestCase):
+    def setUp(self):
+        self.metrics = {
+            "observed_fraction": 0.45,
+            "relative_sensitivity": 0.48,
+            "noise_level": 0.42,
+            "event_coverage": 0.35,
+        }
+
+    def test_posterior_responds_to_measurement_evidence(self):
+        low = posterior_probability(-1.0, self.metrics, seed=7, draws=64)
+        high = posterior_probability(7.0, self.metrics, seed=7, draws=64)
+        self.assertGreater(high, low)
+        self.assertGreaterEqual(low, 0.0)
+        self.assertLessEqual(high, 1.0)
+
+    def test_expected_information_gain_is_finite_nonnegative_and_deterministic(self):
+        first = expected_information_gain(0.5, self.metrics, "coverage", seed=91, draws=64)
+        second = expected_information_gain(0.5, self.metrics, "coverage", seed=91, draws=64)
+        self.assertEqual(first, second)
+        self.assertTrue(first >= 0.0)
+        self.assertLess(first, 1.0)
+
+    def test_actions_change_only_their_declared_metric(self):
+        updated = apply_action(self.metrics, "sensitivity")
+        self.assertGreater(updated["relative_sensitivity"], self.metrics["relative_sensitivity"])
+        self.assertEqual(updated["observed_fraction"], self.metrics["observed_fraction"])
+        self.assertEqual(updated["noise_level"], self.metrics["noise_level"])
+        self.assertEqual(updated["event_coverage"], self.metrics["event_coverage"])
+
+    def test_end_to_end_uses_hidden_truth_only_for_simulation_and_scoring(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dataset = Path(directory) / "dataset"
+            generate(dataset, per_family=40, seed=811)
+            first = evaluate(dataset, split="test", seed=20261214, budget=3.0, draws=32)
+            second = evaluate(dataset, split="test", seed=20261214, budget=3.0, draws=32)
+        self.assertGreater(first["evaluation_count"], 0)
+        self.assertEqual(first["evaluation_count"], second["evaluation_count"])
+        self.assertEqual(first["strategies"], second["strategies"])
+        self.assertFalse(first["decision_boundary"]["ground_truth_passed_to_action_policy"])
+        self.assertTrue(first["decision_boundary"]["initial_posteriors_and_first_actions_frozen_before_hidden_labels_opened"])
+        self.assertTrue(first["decision_boundary"]["hidden_truth_used_only_by_followup_measurement_simulator_and_final_scoring"])
+        self.assertEqual(
+            set(first["strategies"]),
+            {"no_followup", "random", "largest_quality_gap", "legacy_recommender", "expected_information_gain"},
+        )
+        for report in first["strategies"].values():
+            self.assertLessEqual(report["mean_simulated_cost_units"], 3.0)
+            self.assertGreaterEqual(report["metrics"]["brier_score"], 0.0)
+            self.assertLessEqual(report["metrics"]["brier_score"], 1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
