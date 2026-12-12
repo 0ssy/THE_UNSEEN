@@ -56,6 +56,8 @@ def _load_manifest(path):
         raise ValueError("manifest.observations must be a list.")
     unavailable_targets = manifest.get("unavailable_targets", [])
     download_errors = manifest.get("download_errors", [])
+    if not isinstance(unavailable_targets, list) or not isinstance(download_errors, list):
+        raise ValueError("unavailable_targets and download_errors must be lists when present.")
     if not observations and not unavailable_targets and not download_errors:
         raise ValueError(
             "manifest has no observations and no recorded archive-unavailability/download states."
