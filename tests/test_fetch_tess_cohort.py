@@ -178,17 +178,24 @@ class TessCohortFetcherTests(unittest.TestCase):
                 lambda target_id, mission, author: FakeSearch(make_search_table())
             )
             with patch.dict(sys.modules, {"lightkurve": fake_module}):
-                result, _ = fetch_tess_cohort(
+                result, raw_manifest_path = fetch_tess_cohort(
                     target_manifest,
                     root / "raw_download",
                     max_products_per_target=10,
                 )
+            processed, processed_manifest = preprocess_tess_cohort_manifest(
+                raw_manifest_path,
+                root / "processed",
+            )
         self.assertEqual(result["observations"], [])
         self.assertEqual(len(result["unavailable_targets"]), 1)
         self.assertIn(
             "not evidence of no TCE",
             result["unavailable_targets"][0]["interpretation"],
         )
+        self.assertEqual(processed["observations"], [])
+        self.assertEqual(len(processed["unavailable_targets"]), 1)
+        self.assertTrue(processed_manifest.is_file())
 
     def test_fetcher_preserves_correct_filtered_product_rows_and_preprocessor_consumes_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
