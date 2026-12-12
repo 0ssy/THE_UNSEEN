@@ -350,6 +350,18 @@ class TessDvrXmlAdapterTests(unittest.TestCase):
                     "mast:TESS/product/example_lc.fits", output
                 )
 
+    def test_mast_downloader_rejects_path_traversal_and_encoded_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "product.xml"
+            for uri in (
+                "mast:TESS/product/../secret_dvr.xml",
+                "mast:TESS/product/%2e%2e%2fsecret_dvr.xml",
+                "mast:TESS/product/subdir/example_dvr.xml",
+            ):
+                with self.subTest(uri=uri):
+                    with self.assertRaisesRegex(ValueError, "safe TESS SPOC"):
+                        download_tess_dvr_evidence_card(uri, output)
+
     def test_mast_downloader_does_not_overwrite_without_explicit_permission(self):
         uri = "mast:TESS/product/example_dvr.xml"
         with tempfile.TemporaryDirectory() as directory:
