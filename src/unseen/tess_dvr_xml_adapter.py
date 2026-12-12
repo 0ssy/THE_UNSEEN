@@ -22,6 +22,8 @@ from unseen.evidence_models import EvidenceCase, ObservationMetrics, SignalEvide
 ADAPTER_VERSION = "tess-dvr-xml-adapter-0.1.0"
 SUPPORTED_NAMESPACES = {"http://www.nasa.gov/2018/TESS/DV"}
 MAX_XML_BYTES = 20 * 1024 * 1024
+MAX_XML_DEPTH = 128
+MAX_XML_ELEMENTS = 500_000
 
 
 def _local_name(tag):
@@ -43,6 +45,28 @@ def _child(parent, name):
     if len(matches) > 1:
         raise ValueError(f"Expected at most one {name} element; found {len(matches)}.")
     return matches[0] if matches else None
+
+
+def _validate_xml_tree(root, namespace):
+    """Reject mixed-namespace and pathological XML trees before recursive extraction."""
+    stack = [(root, 1)]
+    element_count = 0
+    while stack:
+        element, depth = stack.pop()
+        element_count += 1
+        if element_count > MAX_XML_ELEMENTS:
+            raise ValueError(
+                f"XML contains more than {MAX_XML_ELEMENTS} elements."
+            )
+        if depth > MAX_XML_DEPTH:
+            raise ValueError(
+                f"XML nesting depth exceeds the supported limit of {MAX_XML_DEPTH}."
+            )
+        if _namespace(element.tag) != namespace:
+            raise ValueError(
+                "Every XML element must use the same TESS DV namespace as the root."
+            )
+        stack.extend((child, depth + 1) for child in list(element))
 
 
 def _element_summary(element):
@@ -116,6 +140,7 @@ def _read_xml(path):
         )
     if _local_name(root.tag) != "dvTargetResults":
         raise ValueError("Expected dvTargetResults as the XML root element.")
+    _validate_xml_tree(root, namespace)
     return root, payload, namespace
 
 
