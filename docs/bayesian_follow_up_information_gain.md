@@ -60,3 +60,14 @@ Eligible cases are public primary non-detections with at least one usable observ
 This is a controlled Bayesian experiment under an assumed IB1 likelihood. The depth prior, event-count prior, scalar Gaussian noise, action effects, costs, and prior signal prevalence are design assumptions. The event-count prior is an approximation because the IB1 generator caps event counts in some long-period/family cases. The model is not calibrated against TESS or any other mission, does not simulate raw photometry, correlated stellar variability, instrumental systematics, or real observing constraints, and does not estimate telescope time or financial cost.
 
 The IB1 generator caps event counts for some long-period and family-specific cases. The non-detection evidence does not expose the hidden period or scenario family to the action policy, so this experiment uses a uniform 1–14 event-count prior instead. This is an explicit likelihood approximation and possible source of model mismatch. This is a matched-model synthetic experiment: the follow-up outcome simulator uses the same likelihood family as the policy's information-gain calculation. That alignment can make performance optimistic relative to model misspecification or real observations. A random-action baseline is included for comparison. Expected information gain is conditional on the stated prior and likelihood. It is not a universal ranking of follow-up observations. The action-unit costs are bookkeeping only. Do not describe this result as validated observatory scheduling or mission performance. A later real-data study requires instrument-aware likelihood calibration and domain review.
+
+
+## Multi-seed follow-up sensitivity
+
+The companion command regenerates IB1.0 independently for five dataset seeds (20261215–20261219), keeping the same seven scenario families and the same two held-out test families. It reruns all five policies for each dataset build and reports seed-level metrics, means, population standard deviations, and paired EIG-versus-random Brier differences.
+
+```bash
+python -m unseen.evaluate_bayesian_follow_up_seed_sensitivity --per-family 250 --draws 64
+```
+
+This is within-generator dataset-seed sensitivity, not new-family generalisation. The reported population standard deviations describe variation across five generated test draws; they are not confidence intervals. The paired seed comparison is descriptive with only five seed-level observations. The same matched-model likelihood assumptions and synthetic action costs apply. The exact per-seed records and aggregate metrics are saved in `results/independent_benchmark/ib1_bayesian_follow_up_seed_sensitivity.json`.
