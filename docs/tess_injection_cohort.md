@@ -62,7 +62,7 @@ For already-downloaded pilot CSVs, pass `data/manifests/tess_injection_cohort_pi
 
 The default accepted TESS SPOC quality value is exactly zero. Each source product is normalized independently using the median of its accepted cadences. All original columns and quality values are retained, with canonical `time`, `raw_flux`, `quality_flag`, `normalized_flux`, `relative_flux`, `usable_for_initial_analysis`, and `exclusion_reason` columns added. As in the existing TESS preprocessing pipeline, normalized values are populated only for accepted cadences; excluded rows remain NaN. Flux-error validity is reported separately and is not used as an additional exclusion rule.
 
-The output is `processed_cohort_manifest.json`, which records the raw-cohort manifest hash, original target-list hash, retrieval timestamp, MAST query defaults, source and processed file hashes, source column mapping, quality rule, sector identifiers, row counts, normalization baseline, cadence and largest gap. Use a new, empty output directory for each preprocessing run; previous provenance artifacts are not overwritten. It contains no detection or absence labels.
+The output is `processed_cohort_manifest.json`, which records the raw-cohort manifest hash, original target-list hash, retrieval start/completion timestamps, fetcher and preprocessing software versions, MAST query defaults, source and processed file hashes, source column mapping, quality rule, sector identifiers, row counts, normalization baseline, cadence and largest gap. Use a new, empty output directory for each preprocessing run; previous provenance artifacts are not overwritten. It contains no detection or absence labels.
 
 ## 3. Run blind multi-epoch injection recovery
 
@@ -106,7 +106,7 @@ BLS power and its change after injection are descriptive search statistics. They
 
 Use a new result filename for each run; the CLI refuses to overwrite an existing result file.
 
-The evaluation output carries forward the source-manifest hash, MAST query defaults, target-selection metadata, unavailable targets and download errors so the evaluated sample can be audited against the requested cohort. Its `target_count` is the number of targets with processed observations; `requested_target_count` also includes targets recorded as unavailable or failed during retrieval.
+The evaluation output carries forward the source-manifest hash, target-list hash, retrieval timestamps, fetcher/preprocessor/evaluator software versions, MAST query defaults, target-selection metadata, unavailable targets and download errors so the evaluated sample can be audited against the requested cohort. Its `target_count` is the number of targets with processed observations; `requested_target_count` also includes targets recorded as unavailable or failed during retrieval.
 
 The pooled recovery rate is conditional on the supplied cohort, quality filter, time span, search interval, duration grid, injection distribution and BLS implementation. It is not a universal TESS completeness estimate. Do not compare missions or instruments as though they were interchangeable; any cross-mission comparison requires compatible target selection, product types, units, time systems, search scope and injection assumptions.
 
