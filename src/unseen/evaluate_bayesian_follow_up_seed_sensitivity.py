@@ -19,8 +19,7 @@ from unseen.generate_independent_benchmark import generate
 
 DEFAULT_DATASET_SEEDS = (20261215, 20261216, 20261217, 20261218, 20261219)
 METRICS = (
-    "accuracy",
-    "balanced_accuracy",
+    "accuracy_at_0_5",
     "brier_score",
     "log_loss",
     "mean_posterior_probability",
