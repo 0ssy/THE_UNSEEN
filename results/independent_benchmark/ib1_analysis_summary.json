@@ -1,0 +1,328 @@
+{
+  "dataset_version": "IB1.0",
+  "frozen_test": {
+    "test_cases": 500,
+    "accuracy": 0.934,
+    "macro_f1": 0.9304434993397468,
+    "bootstrap": {
+      "method": "paired non-parametric case bootstrap; percentile interval",
+      "resamples": 2000,
+      "seed": 20261212,
+      "accuracy_95_percentile": [
+        0.91,
+        0.954
+      ],
+      "macro_f1_95_percentile": [
+        0.9060925254519054,
+        0.9517760125828114
+      ],
+      "limitation": "Within-test-set resampling variation only; does not capture simulator uncertainty."
+    },
+    "misclassified_cases": 33,
+    "error_transitions": [
+      {
+        "truth": "absence_supported_within_scope",
+        "prediction": "inconclusive",
+        "count": 23
+      },
+      {
+        "truth": "inconclusive",
+        "prediction": "absence_supported_within_scope",
+        "count": 2
+      },
+      {
+        "truth": "inconclusive",
+        "prediction": "missed_due_to_observation",
+        "count": 8
+      }
+    ],
+    "observation_condition_rank_quartiles": {
+      "observed_fraction": [
+        {
+          "n": 125,
+          "min": 0,
+          "max": 0.6986624,
+          "accuracy": 0.976,
+          "macro_f1": 0.9546365914786967
+        },
+        {
+          "n": 125,
+          "min": 0.698793,
+          "max": 0.7973328,
+          "accuracy": 0.944,
+          "macro_f1": 0.7501289362757253
+        },
+        {
+          "n": 125,
+          "min": 0.7979853,
+          "max": 0.9048747,
+          "accuracy": 0.896,
+          "macro_f1": 0.7141233890032792
+        },
+        {
+          "n": 125,
+          "min": 0.9049141,
+          "max": 0.9896195,
+          "accuracy": 0.92,
+          "macro_f1": 0.7029060308555399
+        }
+      ],
+      "relative_sensitivity": [
+        {
+          "n": 125,
+          "min": 0.1221874,
+          "max": 0.5977021,
+          "accuracy": 0.944,
+          "macro_f1": 0.9022213081036611
+        },
+        {
+          "n": 125,
+          "min": 0.5982028,
+          "max": 0.7115848,
+          "accuracy": 0.944,
+          "macro_f1": 0.9484974484974484
+        },
+        {
+          "n": 125,
+          "min": 0.7130562,
+          "max": 0.8218699,
+          "accuracy": 0.912,
+          "macro_f1": 0.9165550239234449
+        },
+        {
+          "n": 125,
+          "min": 0.8245065,
+          "max": 0.9891212,
+          "accuracy": 0.936,
+          "macro_f1": 0.9290043290043289
+        }
+      ],
+      "noise_level": [
+        {
+          "n": 125,
+          "min": 0.0402869,
+          "max": 0.1235105,
+          "accuracy": 0.984,
+          "macro_f1": 0.9794871794871796
+        },
+        {
+          "n": 125,
+          "min": 0.1237748,
+          "max": 0.1924298,
+          "accuracy": 0.968,
+          "macro_f1": 0.9677197802197803
+        },
+        {
+          "n": 125,
+          "min": 0.1930121,
+          "max": 0.2527616,
+          "accuracy": 0.912,
+          "macro_f1": 0.9320508077444813
+        },
+        {
+          "n": 125,
+          "min": 0.2527696,
+          "max": 0.8034086,
+          "accuracy": 0.872,
+          "macro_f1": 0.754985754985755
+        }
+      ],
+      "event_coverage": [
+        {
+          "n": 125,
+          "min": 0,
+          "max": 0.5211637,
+          "accuracy": 0.936,
+          "macro_f1": 0.7787954206072673
+        },
+        {
+          "n": 125,
+          "min": 0.5229979,
+          "max": 0.6827337,
+          "accuracy": 0.904,
+          "macro_f1": 0.7213045019496632
+        },
+        {
+          "n": 125,
+          "min": 0.6842786,
+          "max": 0.817004,
+          "accuracy": 0.952,
+          "macro_f1": 0.7534442724458204
+        },
+        {
+          "n": 125,
+          "min": 0.8178248,
+          "max": 0.9887801,
+          "accuracy": 0.944,
+          "macro_f1": 0.7167106586224234
+        }
+      ],
+      "largest_gap_days": [
+        {
+          "n": 125,
+          "min": 0.0453277,
+          "max": 0.7956126,
+          "accuracy": 0.944,
+          "macro_f1": 0.7322779145222645
+        },
+        {
+          "n": 125,
+          "min": 0.7989802,
+          "max": 2.1426967,
+          "accuracy": 0.928,
+          "macro_f1": 0.7207374631268436
+        },
+        {
+          "n": 125,
+          "min": 2.1872966,
+          "max": 8.5358374,
+          "accuracy": 0.888,
+          "macro_f1": 0.6898245614035088
+        },
+        {
+          "n": 125,
+          "min": 8.7057681,
+          "max": 74.2019912,
+          "accuracy": 0.976,
+          "macro_f1": 0.9472527472527472
+        }
+      ],
+      "cadence_days": [
+        {
+          "n": 125,
+          "min": 0.0056185,
+          "max": 0.0556471,
+          "accuracy": 0.904,
+          "macro_f1": 0.9039761904761905
+        },
+        {
+          "n": 125,
+          "min": 0.0564261,
+          "max": 0.1062336,
+          "accuracy": 0.952,
+          "macro_f1": 0.9341666666666667
+        },
+        {
+          "n": 125,
+          "min": 0.1062478,
+          "max": 0.1538249,
+          "accuracy": 0.944,
+          "macro_f1": 0.9441162991072247
+        },
+        {
+          "n": 125,
+          "min": 0.1538456,
+          "max": 0.1998112,
+          "accuracy": 0.936,
+          "macro_f1": 0.9318676122931443
+        }
+      ]
+    }
+  },
+  "multi_seed": {
+    "dataset_seeds": [
+      20261206,
+      20261207,
+      20261208,
+      20261209,
+      20261210
+    ],
+    "per_family": 250,
+    "test_cases_per_seed": 500,
+    "same_seven_families_and_family_split": true,
+    "random_forest_seed": 20261208,
+    "summary": {
+      "uere": {
+        "accuracy": {
+          "mean": 0.9124,
+          "sd": 0.014827002394280524,
+          "min": 0.892,
+          "max": 0.932
+        },
+        "balanced_accuracy": {
+          "mean": 0.9153321874952566,
+          "sd": 0.013201902501337865,
+          "min": 0.8963369080612121,
+          "max": 0.9304583333333334
+        },
+        "macro_f1": {
+          "mean": 0.9163599310022548,
+          "sd": 0.013197110594231043,
+          "min": 0.8962756686408945,
+          "max": 0.9317966712376651
+        }
+      },
+      "random_forest": {
+        "accuracy": {
+          "mean": 0.8568,
+          "sd": 0.0143443368616329,
+          "min": 0.832,
+          "max": 0.876
+        },
+        "balanced_accuracy": {
+          "mean": 0.8516303277295774,
+          "sd": 0.013882068394853843,
+          "min": 0.8349777476646405,
+          "max": 0.8717357910906298
+        },
+        "macro_f1": {
+          "mean": 0.8492253873240083,
+          "sd": 0.015601915788979091,
+          "min": 0.8256519412569119,
+          "max": 0.8641886269070735
+        }
+      },
+      "transparent_rule": {
+        "accuracy": {
+          "mean": 0.7908,
+          "sd": 0.02152579847531793,
+          "min": 0.764,
+          "max": 0.816
+        },
+        "balanced_accuracy": {
+          "mean": 0.7133018391137871,
+          "sd": 0.014144148885179422,
+          "min": 0.6932280997710567,
+          "max": 0.7304583333333333
+        },
+        "macro_f1": {
+          "mean": 0.6957661506850777,
+          "sd": 0.013974047805848907,
+          "min": 0.6755895439377085,
+          "max": 0.7091302199159871
+        }
+      },
+      "majority_class": {
+        "accuracy": {
+          "mean": 0.392,
+          "sd": 0.014696938456699057,
+          "min": 0.372,
+          "max": 0.41
+        },
+        "balanced_accuracy": {
+          "mean": 0.2,
+          "sd": 0,
+          "min": 0.2,
+          "max": 0.2
+        },
+        "macro_f1": {
+          "mean": 0.11261166570031107,
+          "sd": 0.003032089979443193,
+          "min": 0.10845481049562682,
+          "max": 0.11631205673758864
+        }
+      }
+    }
+  },
+  "integrity": {
+    "ground_truth_loaded_after_assessment": true,
+    "frozen_ib1_files_changed": false,
+    "evaluation_profile_tuned": false
+  },
+  "interpretation": [
+    "Results describe the controlled IB1 simulator, not astronomical or mission performance.",
+    "Quartile groups are post-hoc slices of the same 500 test cases and are not independent experiments.",
+    "Bootstrap intervals quantify resampling variation within this test set only.",
+    "The five-seed experiment uses new random draws within the same seven scenario families and fixed family split; it does not test new families, physical models, or real observations."
+  ]
+}
