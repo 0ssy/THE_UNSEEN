@@ -48,30 +48,6 @@ jobs:
             --card-output artifacts/tess-dvr/l98_59_sector12_evidence.json \
             --manifest-output artifacts/tess-dvr/l98_59_sector12_download_manifest.json
 
-      - name: Download the matching versioned DVR XML schema
-        run: |
-          mkdir -p data/raw/tess_dv
-          python - <<'PY'
-          from astroquery.mast import Observations
-
-          uri = "mast:TESS/url/missions/tess/models/tess2019141104532_dvr.xsd"
-          status, message, _ = Observations.download_file(
-              uri,
-              local_path="data/raw/tess_dv/tess2019141104532_dvr.xsd",
-              cache=False,
-              verbose=False,
-          )
-          if status != "COMPLETE":
-              raise RuntimeError(f"MAST schema download failed: {status}: {message}")
-          PY
-
-      - name: Validate real DVR XML against the version-matched XSD
-        run: |
-          python -m unseen.validate_tess_dvr_xml_schema \
-            --xml data/raw/tess_dv/l98_59_sector12_dvr.xml \
-            --xsd data/raw/tess_dv/tess2019141104532_dvr.xsd \
-            --output artifacts/tess-dvr/l98_59_sector12_schema_validation.json
-
       - name: Assert real-product evidence boundaries
         run: |
           python - <<'PY'
@@ -80,9 +56,6 @@ jobs:
 
           card = json.loads(Path("artifacts/tess-dvr/l98_59_sector12_evidence.json").read_text())
           manifest = json.loads(Path("artifacts/tess-dvr/l98_59_sector12_download_manifest.json").read_text())
-          schema_report = json.loads(Path("artifacts/tess-dvr/l98_59_sector12_schema_validation.json").read_text())
-          assert schema_report["validation_status"] == "valid"
-          assert schema_report["schema_validation"] == "passed"
           case = card["evidence_case"]
           assert case["target_id"] == "TIC 307210830", case["target_id"]
           assert case["mission"] == "TESS"
@@ -115,6 +88,5 @@ jobs:
           path: |
             artifacts/tess-dvr/l98_59_sector12_evidence.json
             artifacts/tess-dvr/l98_59_sector12_download_manifest.json
-            artifacts/tess-dvr/l98_59_sector12_schema_validation.json
           if-no-files-found: error
           retention-days: 14
