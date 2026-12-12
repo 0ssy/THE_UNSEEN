@@ -7,8 +7,10 @@ on:
     branches: [main]
     paths:
       - "src/unseen/evaluate_bayesian_follow_up_ib1.py"
+      - "src/unseen/evaluate_bayesian_follow_up_misspecification.py"
       - "tests/test_bayesian_follow_up_ib1.py"
       - "docs/bayesian_follow_up_information_gain.md"
+      - "docs/bayesian_follow_up_model_misspecification.md"
       - "configs/independent_benchmark_uere_profile.json"
       - "src/unseen/generate_independent_benchmark.py"
       - "pyproject.toml"
@@ -21,7 +23,7 @@ permissions:
 jobs:
   bayesian-follow-up:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -64,6 +66,15 @@ jobs:
           PYTHONPATH: src
         run: python -m unseen.evaluate_bayesian_follow_up_seed_sensitivity --per-family 250 --draws 64 --output "$RUNNER_TEMP/ib1_bayesian_follow_up_seed_sensitivity.json"
 
+      - name: Run repeated-seed model-misspecification stress test
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.evaluate_bayesian_follow_up_misspecification \
+            --per-family 250 --draws 64 \
+            --scenarios matched higher_noise combined_mismatch \
+            --output "$RUNNER_TEMP/ib1_bayesian_follow_up_model_misspecification.json"
+
       - name: Upload Bayesian follow-up results
         uses: actions/upload-artifact@v4
         with:
@@ -71,5 +82,6 @@ jobs:
           path: |
             ${{ runner.temp }}/ib1_bayesian_follow_up.json
             ${{ runner.temp }}/ib1_bayesian_follow_up_seed_sensitivity.json
+            ${{ runner.temp }}/ib1_bayesian_follow_up_model_misspecification.json
           if-no-files-found: error
           retention-days: 30
