@@ -568,24 +568,24 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
     if not public_states:
         raise ValueError("No eligible non-detection cases with usable observations in this partition.")
 
-    # Freeze initial posteriors and every policy's first action before opening labels.
-    initial_posteriors = {}
+    # Freeze initial posterior particles and every policy's first action before opening labels.
+    initial_states = {}
     initial_actions = {}
     strategies = ("no_followup", "random", "largest_quality_gap", "legacy_recommender", "expected_information_gain")
     quality_rule = manifest["independent_quality_rule"]
     for identifier, state in public_states.items():
-        posterior = posterior_probability(
-            state["detection_statistic"], state["metrics"],
-            prior=PRIOR_SIGNAL_PRESENCE,
+        bayesian_state = initialize_bayesian_state(
+            state["detection_statistic"],
+            state["metrics"],
             seed=_stable_seed(seed, identifier, "initial"),
             draws=draws,
             condition_on_non_detection=True,
         )
-        initial_posteriors[identifier] = posterior
+        initial_states[identifier] = bayesian_state
         initial_actions[identifier] = {}
         for strategy in strategies:
             action, _ = _choose_action(
-                strategy, state, posterior, quality_rule,
+                strategy, state, bayesian_state, quality_rule,
                 seed=_stable_seed(seed, identifier, strategy, "initial-action"),
                 draws=draws,
             )
@@ -602,7 +602,7 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
         raise ValueError("Hidden truth is incomplete for eligible non-detections.")
 
     physical_truth = [bool(hidden_truth[key]["physical_signal_present"]) for key in public_states]
-    initial_predictions = [initial_posteriors[key] for key in public_states]
+    initial_predictions = [initial_states[key]["p_present"] for key in public_states]
     initial_scores = _score_predictions(initial_predictions, physical_truth)
 
     strategy_reports = {}
@@ -612,8 +612,11 @@ def evaluate(dataset_dir, *, split="test", output_path=None, seed=DEFAULT_SEED,
         truth_values = []
         for identifier in public_states:
             result = _run_policy(
-                strategy, public_states[identifier], initial_posteriors[identifier],
-                hidden_truth[identifier], quality_rule,
+                strategy,
+                public_states[identifier],
+                initial_states[identifier],
+                bool(hidden_truth[identifier]["physical_signal_present"]),
+                quality_rule,
                 seed=_stable_seed(seed, identifier, strategy),
                 budget=budget, draws=draws,
                 initial_action=initial_actions[identifier][strategy],
