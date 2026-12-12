@@ -341,7 +341,7 @@ def _available_actions(metrics):
     return available
 
 
-def _choose_action(strategy, state, posterior, quality_rule, *, seed, draws):
+def _choose_action(strategy, state, bayesian_state, quality_rule, *, seed, draws):
     metrics = state["metrics"]
     available = _available_actions(metrics)
     if not available or strategy == "no_followup":
@@ -370,7 +370,7 @@ def _choose_action(strategy, state, posterior, quality_rule, *, seed, draws):
     elif strategy == "expected_information_gain":
         scores = {
             action: expected_information_gain(
-                posterior, metrics, action,
+                bayesian_state, metrics, action,
                 seed=_stable_seed(seed, state["scenario_id"], action),
                 draws=draws,
             ) / ACTION_COSTS[action]
@@ -381,36 +381,58 @@ def _choose_action(strategy, state, posterior, quality_rule, *, seed, draws):
         raise ValueError(f"Unknown policy strategy: {strategy}")
 
     information = expected_information_gain(
-        posterior, metrics, selected,
+        bayesian_state, metrics, selected,
         seed=_stable_seed(seed, state["scenario_id"], selected, "selected"),
         draws=draws,
     )
     return selected, information
 
 
-def _followup_measurement(truth, metrics, *, seed):
-    """Simulator-only outcome generation; hidden truth is not passed to a policy."""
+def _followup_measurement(signal_present, bayesian_state, metrics, *, seed):
+    """Generate a posterior-predictive statistic; hidden truth selects H0 or H1 only."""
     rng = np.random.default_rng(seed)
-    event_count = int(rng.integers(1, 15))
-    depth = float(truth.get("physical_signal_depth_fraction") or 0.0)
-    sigma_fraction = 0.00025 + 0.0045 * float(metrics["noise_level"])
-    effective_events = max(
-        0.05,
-        event_count * float(metrics["observed_fraction"]) * float(metrics["event_coverage"]),
-    )
-    signal_mean = (
-        depth / sigma_fraction
-        * float(metrics["relative_sensitivity"])
-        * math.sqrt(effective_events)
-        if bool(truth["physical_signal_present"]) else 0.0
-    )
+    if signal_present:
+        particle = int(rng.choice(
+            len(bayesian_state["depth_particles"]),
+            p=bayesian_state["latent_weights"],
+        ))
+        depth = float(bayesian_state["depth_particles"][particle])
+        event_count = int(bayesian_state["event_count_particles"][particle])
+        sigma_fraction = 0.00025 + 0.0045 * float(metrics["noise_level"])
+        effective_events = max(
+            0.05,
+            event_count * float(metrics["observed_fraction"]) * float(metrics["event_coverage"]),
+        )
+        signal_mean = (
+            depth / sigma_fraction
+            * float(metrics["relative_sensitivity"])
+            * math.sqrt(effective_events)
+        )
+    else:
+        signal_mean = 0.0
     return float(signal_mean + rng.normal(0.0, DETECTOR_NOISE_SIGMA))
 
 
-def _run_policy(strategy, public_state, initial_posterior, truth, quality_rule,
-                *, seed, budget, draws, initial_action=None):
+
+def _run_policy(
+    strategy,
+    public_state,
+    initial_bayesian_state,
+    truth_present,
+    quality_rule,
+    *,
+    seed,
+    budget,
+    draws,
+    initial_action=None,
+):
     metrics = dict(public_state["metrics"])
-    posterior = float(initial_posterior)
+    bayesian_state = {
+        "p_present": float(initial_bayesian_state["p_present"]),
+        "depth_particles": initial_bayesian_state["depth_particles"].copy(),
+        "event_count_particles": initial_bayesian_state["event_count_particles"].copy(),
+        "latent_weights": initial_bayesian_state["latent_weights"].copy(),
+    }
     remaining = float(budget)
     spent = 0.0
     expected_information = 0.0
@@ -423,7 +445,9 @@ def _run_policy(strategy, public_state, initial_posterior, truth, quality_rule,
             information = 0.0
             if action is not None:
                 information = expected_information_gain(
-                    posterior, metrics, action,
+                    bayesian_state,
+                    metrics,
+                    action,
                     seed=_stable_seed(seed, public_state["scenario_id"], action, "selected"),
                     draws=draws,
                 )
@@ -435,7 +459,8 @@ def _run_policy(strategy, public_state, initial_posterior, truth, quality_rule,
                     "metrics": metrics,
                     "detection_statistic": current_statistic,
                 },
-                posterior, quality_rule,
+                bayesian_state,
+                quality_rule,
                 seed=_stable_seed(seed, public_state["scenario_id"], step),
                 draws=draws,
             )
@@ -447,12 +472,13 @@ def _run_policy(strategy, public_state, initial_posterior, truth, quality_rule,
 
         metrics = apply_action(metrics, action)
         measurement_seed = _stable_seed(seed, public_state["scenario_id"], step, "measurement")
-        statistic = _followup_measurement(truth, metrics, seed=measurement_seed)
-        posterior = posterior_probability(
-            statistic, metrics, prior=posterior,
-            seed=_stable_seed(seed, public_state["scenario_id"], step, "posterior"),
-            draws=draws,
+        statistic = _followup_measurement(
+            truth_present,
+            bayesian_state,
+            metrics,
+            seed=measurement_seed,
         )
+        bayesian_state = update_bayesian_state(bayesian_state, statistic, metrics)
         current_statistic = statistic
         remaining -= cost
         spent += cost
@@ -460,14 +486,16 @@ def _run_policy(strategy, public_state, initial_posterior, truth, quality_rule,
         actions.append(action)
         step += 1
 
+    final_probability = bayesian_state["p_present"]
     return {
-        "posterior_signal_probability": posterior,
-        "final_entropy_nats": _entropy(posterior),
-        "realized_entropy_reduction_nats": _entropy(initial_posterior) - _entropy(posterior),
+        "posterior_signal_probability": final_probability,
+        "final_entropy_nats": _entropy(final_probability),
+        "realized_entropy_reduction_nats": _entropy(initial_bayesian_state["p_present"]) - _entropy(final_probability),
         "expected_information_gain_nats": expected_information,
         "simulated_cost_units": spent,
         "actions": actions,
     }
+
 
 
 def _score_predictions(predictions, truth):
