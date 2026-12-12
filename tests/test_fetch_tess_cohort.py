@@ -279,7 +279,10 @@ class TessCohortFetcherTests(unittest.TestCase):
                 processed["target_manifest_sha256"],
                 result["target_manifest_sha256"],
             )
+            self.assertEqual(processed["retrieval_started_at_utc"], result["retrieval_started_at_utc"])
             self.assertEqual(processed["retrieved_at_utc"], result["retrieved_at_utc"])
+            self.assertIn("lightkurve", processed["fetcher_software_versions"])
+            self.assertIn("python", processed["preprocessor_software_versions"])
             self.assertTrue(processed_manifest.is_file())
             self.assertEqual(
                 processed["observations"][0]["source_products"][0]["mast_product_metadata"]["data_uri"],
