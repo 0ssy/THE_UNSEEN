@@ -90,3 +90,8 @@ python -m unseen.evaluate_bayesian_follow_up_seed_sensitivity --per-family 250 -
 ```
 
 This is within-generator dataset-seed sensitivity, not new-family generalisation. The reported population standard deviations describe variation across five generated test draws; they are not confidence intervals. The paired seed comparison is descriptive with only five seed-level observations. The same matched-model likelihood assumptions and synthetic action costs apply. The exact per-seed records and aggregate metrics are saved in `results/independent_benchmark/ib1_bayesian_follow_up_seed_sensitivity_summary.json`.
+
+
+## Outcome-model misspecification stress test
+
+The companion [model-misspecification protocol](bayesian_follow_up_model_misspecification.md) keeps the policy likelihood fixed while changing the follow-up outcome generator's noise scale, signal strength and noise family. It uses paired dataset seeds so initial evidence, initial posterior and first actions are held constant across outcome scenarios. The stress test is deliberately synthetic and does not validate a real mission likelihood.
