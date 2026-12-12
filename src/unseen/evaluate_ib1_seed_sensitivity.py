@@ -12,8 +12,6 @@ import statistics
 import tempfile
 from pathlib import Path
 
-import numpy as np
-
 from unseen.evaluate_independent_baselines import evaluate as evaluate_baselines
 from unseen.evaluate_independent_benchmark import evaluate as evaluate_uere
 from unseen.generate_independent_benchmark import generate
