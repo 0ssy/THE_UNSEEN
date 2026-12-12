@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import platform
 from pathlib import Path
 import re
 
@@ -216,7 +217,7 @@ def fetch_tess_cohort(
     unavailable_targets = []
     download_errors = []
     seen_target_ids = set()
-    retrieved_at = datetime.now(timezone.utc).isoformat()
+    retrieval_started_at = datetime.now(timezone.utc).isoformat()
 
     for target_index, target in enumerate(targets):
         if not isinstance(target, dict):
@@ -370,7 +371,14 @@ def fetch_tess_cohort(
         "cohort_id": cohort_id,
         "target_manifest_filename": target_manifest_path.name,
         "target_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
-        "retrieved_at_utc": retrieved_at,
+        "retrieval_started_at_utc": retrieval_started_at,
+        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+        "software_versions": {
+            "python": platform.python_version(),
+            "lightkurve": str(getattr(lk, "__version__", "unknown")),
+            "numpy": np.__version__,
+            "pandas": pd.__version__,
+        },
         "query_defaults": {
             "mission": "TESS",
             "author": author,
