@@ -95,6 +95,11 @@ class TessCohortPreprocessingTests(unittest.TestCase):
             self.assertIn("relative_flux", processed.columns)
             self.assertIn("usable_for_initial_analysis", processed.columns)
             self.assertFalse(bool(processed.loc[100, "usable_for_initial_analysis"]))
+            self.assertTrue(pd.isna(processed.loc[100, "relative_flux"]))
+            self.assertGreater(
+                result["observations"][0]["source_products"][0]["selected_with_valid_flux_error"],
+                0,
+            )
 
     def test_preprocessor_rejects_non_spoc_mission(self):
         with tempfile.TemporaryDirectory() as directory:
