@@ -24,6 +24,8 @@ def make_raw_source(path, seed=1):
     quality = np.zeros(time.size, dtype=int)
     quality[100:105] = 1
     quality[720:724] = 2
+    time[10] = np.nan
+    flux[20] = np.nan
     pd.DataFrame({
         "time": time,
         "pdcsap_flux": flux,
@@ -96,6 +98,9 @@ class TessCohortPreprocessingTests(unittest.TestCase):
             self.assertIn("usable_for_initial_analysis", processed.columns)
             self.assertFalse(bool(processed.loc[100, "usable_for_initial_analysis"]))
             self.assertTrue(pd.isna(processed.loc[100, "relative_flux"]))
+            self.assertIn("quality_flag_not_accepted", processed.loc[100, "exclusion_reason"])
+            self.assertIn("invalid_time", processed.loc[10, "exclusion_reason"])
+            self.assertIn("invalid_flux", processed.loc[20, "exclusion_reason"])
             self.assertGreater(
                 result["observations"][0]["source_products"][0]["selected_with_valid_flux_error"],
                 0,
