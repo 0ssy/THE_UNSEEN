@@ -181,7 +181,11 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
             second = evaluate_tess_injection_cohort(processed_manifest, **kwargs)
 
         self.assertEqual(first["summary"]["target_count"], 2)
+        self.assertEqual(first["summary"]["requested_target_count"], 2)
+        self.assertEqual(first["summary"]["unavailable_target_count"], 0)
+        self.assertEqual(first["summary"]["download_error_target_count"], 0)
         self.assertEqual(first["summary"]["observation_count"], 2)
+        self.assertEqual(len(first["source_manifest_sha256"]), 64)
         self.assertEqual(first["summary"]["trial_count"], 4)
         self.assertEqual(first["summary"]["eligible_trial_count"], 4)
         self.assertEqual(set(first["summary_by_target"]), {"TIC 100001", "TIC 200002"})
