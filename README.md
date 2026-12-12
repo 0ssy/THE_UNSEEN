@@ -108,6 +108,7 @@ UERE accepts standardized evidence, rejects unexpected input fields, and keeps m
 A separate synthetic follow-up experiment now models new scalar measurements and posterior updates for IB1 primary non-detections:
 
 ```bash
+python -m unseen.generate_independent_benchmark --per-family 250 --seed 20261205
 python -m unseen.evaluate_bayesian_follow_up_ib1 --split test --seed 20261214 --budget 3 --draws 64
 ```
 
