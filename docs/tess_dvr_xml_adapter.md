@@ -26,7 +26,7 @@ The output contains:
 - the UERE assessment;
 - the diagnostic inventory, with each diagnostic marked `present` or `missing_from_product`;
 - raw source attributes and normalized values for selected TCE and DV diagnostic fields;
-- the SHA-256 digest of the uncompressed XML payload;
+- the SHA-256 digest of the uncompressed XML payload and the exact on-disk product bytes (the latter distinguishes gzip file versions);
 - the namespace, product filename, and root target/pipeline/sector metadata.
 
 No mission products, candidate rows, or derived case files should be committed unless the project owner has explicitly approved the exact data and license scope.
