@@ -23,11 +23,13 @@ unseen-evaluate-ib1-baselines = "unseen.evaluate_independent_baselines:main"
 unseen-evaluate-ib1-follow-up = "unseen.evaluate_follow_up_ib1:main"
 unseen-analyze-ib1-stratification = "unseen.analyze_ib1_stratification:main"
 unseen-evaluate-ib1-seed-sensitivity = "unseen.evaluate_ib1_seed_sensitivity:main"
+unseen-generate-ib1-ood-stress = "unseen.generate_ib1_ood_stress:main"
 unseen-tess-adapter = "unseen.tess_evidence_adapter:main"
 unseen-tess-archive-adapter = "unseen.tess_archive_adapter:main"
 unseen-kepler-adapter = "unseen.kepler_evidence_adapter:main"
 unseen-gaia-adapter = "unseen.gaia_evidence_adapter:main"
 unseen-inventory-tess-tce = "unseen.tess_tce_archive_inventory:main"
+unseen-audit-tess-tce-provenance = "unseen.tess_tce_provenance_audit:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
