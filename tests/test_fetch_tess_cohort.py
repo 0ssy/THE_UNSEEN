@@ -221,6 +221,7 @@ class TessCohortFetcherTests(unittest.TestCase):
                 raw_manifest_path,
                 root / "processed",
             )
+            processed_manifest_exists = processed_manifest.is_file()
         self.assertEqual(result["observations"], [])
         self.assertEqual(len(result["unavailable_targets"]), 1)
         self.assertIn(
@@ -229,7 +230,7 @@ class TessCohortFetcherTests(unittest.TestCase):
         )
         self.assertEqual(processed["observations"], [])
         self.assertEqual(len(processed["unavailable_targets"]), 1)
-        self.assertTrue(processed_manifest.is_file())
+        self.assertTrue(processed_manifest_exists)
 
     def test_fetcher_preserves_correct_filtered_product_rows_and_preprocessor_consumes_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
