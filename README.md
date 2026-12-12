@@ -112,7 +112,7 @@ python -m unseen.generate_independent_benchmark --per-family 250 --seed 20261205
 python -m unseen.evaluate_bayesian_follow_up_ib1 --split test --seed 20261214 --budget 3 --draws 64
 ```
 
-Its expected information gain uses a particle posterior over signal depth and event count under an explicit simplified IB1 likelihood and prior; it is not a real-mission observing optimizer. The first matched-model test run is summarized in [the results file](results/independent_benchmark/ib1_bayesian_follow_up_summary.json), with assumptions and limitations in [the experiment documentation](docs/bayesian_follow_up_information_gain.md).
+Its expected information gain uses a particle posterior over signal depth and event count under an explicit simplified IB1 likelihood and prior; it is not a real-mission observing optimizer. The first run is summarized in [the single-run results](results/independent_benchmark/ib1_bayesian_follow_up_summary.json). A five-dataset-seed sensitivity run found a lower mean Brier score for EIG than random in all five seeds (0.0319 vs 0.0600), but the comparison is descriptive, uses more of the shared synthetic budget on average, and remains within the same seven simulator families. See [the saved sensitivity results](results/independent_benchmark/ib1_bayesian_follow_up_seed_sensitivity_summary.json) and [the experiment assumptions](docs/bayesian_follow_up_information_gain.md).
 
 ## Tests and current status
 
@@ -127,13 +127,3 @@ The latest GitHub Actions verification passed editable installation, compilation
 
 Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.
 
-
-### Bayesian follow-up information-gain experiment
-
-A separate synthetic follow-up experiment now models new scalar measurements and posterior updates for IB1 primary non-detections:
-
-```bash
-python -m unseen.evaluate_bayesian_follow_up_ib1 --split test --seed 20261214 --budget 3 --draws 64
-```
-
-Its expected information gain uses a particle posterior over signal depth and event count under an explicit simplified IB1 likelihood and prior; it is not a real-mission observing optimizer. See [the model assumptions and limitations](docs/bayesian_follow_up_information_gain.md).
