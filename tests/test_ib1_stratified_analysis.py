@@ -34,6 +34,13 @@ class IB1StratifiedAnalysisTests(unittest.TestCase):
             0.934,
         )
         self.assertEqual(len(result["misclassified_cases"]), 33)
+        intervals = result["overall_metric_bootstrap_intervals"]
+        self.assertEqual(intervals["resamples"], 2000)
+        for key in ("accuracy_95_percentile_interval", "macro_f1_95_percentile_interval"):
+            lower, upper = intervals[key]
+            self.assertGreaterEqual(lower, 0.0)
+            self.assertLessEqual(upper, 1.0)
+            self.assertLessEqual(lower, upper)
 
 
 if __name__ == "__main__":
