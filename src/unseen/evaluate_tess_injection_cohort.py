@@ -51,6 +51,8 @@ def _boolean_mask(series, context):
 
 def load_processed_observation(manifest_path, observation):
     manifest_path = Path(manifest_path).resolve()
+    if not isinstance(observation, dict):
+        raise ValueError("Each processed observation must be a JSON object.")
     required = (
         "observation_id", "target_id", "mission", "instrument",
         "time_system", "selection_rationale", "processed_files",
@@ -65,6 +67,8 @@ def load_processed_observation(manifest_path, observation):
     frames = []
     file_records = []
     for relative_path in processed_files:
+        if not isinstance(relative_path, str) or not relative_path.strip():
+            raise ValueError("Every processed_files entry must be a non-empty path string.")
         path = (manifest_path.parent / relative_path).resolve()
         if not path.is_file():
             raise FileNotFoundError(f"Processed light curve does not exist: {path}")
@@ -313,23 +317,28 @@ def evaluate_tess_injection_cohort(
     observations = manifest.get("observations")
     if not isinstance(observations, list) or not observations:
         raise ValueError("Processed cohort manifest must contain observations.")
+    cohort_id = manifest.get("cohort_id")
+    if not isinstance(cohort_id, str) or not cohort_id.strip():
+        raise ValueError("Processed cohort manifest requires a non-empty cohort_id.")
 
     periods_days = [float(value) for value in periods_days]
     depths = [float(value) for value in depths]
     injection_durations_hours = [float(value) for value in injection_durations_hours]
     duration_grid_hours = [float(value) for value in duration_grid_hours]
-    if not periods_days or any(value <= 0 for value in periods_days):
+    if not np.isfinite(float(min_period_days)) or not np.isfinite(float(max_period_days)):
+        raise ValueError("Blind search period bounds must be finite.")
+    if not periods_days or any(not np.isfinite(value) or value <= 0 for value in periods_days):
         raise ValueError("periods_days must contain positive values.")
     if any(not 0 < value < 1 for value in depths):
         raise ValueError("depths must be fractions strictly between zero and one.")
-    if any(value <= 0 for value in injection_durations_hours):
-        raise ValueError("injection_durations_hours must be positive.")
+    if any(not np.isfinite(value) or value <= 0 for value in injection_durations_hours):
+        raise ValueError("injection_durations_hours must be positive and finite.")
     if any(value < min_period_days or value > max_period_days for value in periods_days):
         raise ValueError("Every injected period must lie within the blind search range.")
-    if int(epochs_per_configuration) < 1:
-        raise ValueError("epochs_per_configuration must be at least one.")
-    if int(min_usable_cadences) < 100:
-        raise ValueError("min_usable_cadences must be at least 100.")
+    if int(epochs_per_configuration) < 1 or int(epochs_per_configuration) != epochs_per_configuration:
+        raise ValueError("epochs_per_configuration must be a positive integer.")
+    if int(min_usable_cadences) < 100 or int(min_usable_cadences) != min_usable_cadences:
+        raise ValueError("min_usable_cadences must be an integer of at least 100.")
     if not 0 < float(period_tolerance) < 0.1:
         raise ValueError("period_tolerance must be between zero and 0.1.")
 
