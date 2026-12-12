@@ -103,6 +103,17 @@ The command stores only directory, HTTP, preamble, and column-schema metadata un
 
 UERE accepts standardized evidence, rejects unexpected input fields, and keeps missing measurements distinct from measured poor quality. It only supports scoped absence when an explicit complete profile permits that conclusion. The five outcomes and profile rules are documented in [`docs/uere_reasoning.md`](docs/uere_reasoning.md). The field-level data reference is in [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 
+### Bayesian follow-up information-gain experiment
+
+A separate synthetic follow-up experiment now models new scalar measurements and posterior updates for IB1 primary non-detections:
+
+```bash
+python -m unseen.generate_independent_benchmark --per-family 250 --seed 20261205
+python -m unseen.evaluate_bayesian_follow_up_ib1 --split test --seed 20261214 --budget 3 --draws 64
+```
+
+Its expected information gain uses a particle posterior over signal depth and event count under an explicit simplified IB1 likelihood and prior; it is not a real-mission observing optimizer. The first run is summarized in [the single-run results](results/independent_benchmark/ib1_bayesian_follow_up_summary.json). A five-dataset-seed sensitivity run found a lower mean Brier score for EIG than random in all five seeds (0.0319 vs 0.0600), but the comparison is descriptive, uses more of the shared synthetic budget on average, and remains within the same seven simulator families. See [the saved sensitivity results](results/independent_benchmark/ib1_bayesian_follow_up_seed_sensitivity_summary.json) and [the experiment assumptions](docs/bayesian_follow_up_information_gain.md).
+
 ## Tests and current status
 
 Run the regression suite and compile check from the project root:
@@ -112,6 +123,7 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
-The latest GitHub Actions verification passed editable installation, compilation, all 44 regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 robustness analysis also passed on Python 3.12. Passing tests do not establish scientific validity. New-family/alternative-model robustness, further real-data evaluation, information-gain follow-up analysis, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
+The latest GitHub Actions verification passed editable installation, compilation, the full regression suite, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 robustness analysis also passed on Python 3.12. Passing tests do not establish scientific validity. New-family/alternative-model robustness, further real-data evaluation, instrument-aware follow-up calibration, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
 
 Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.
+

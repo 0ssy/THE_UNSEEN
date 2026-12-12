@@ -160,3 +160,18 @@ Expected output: two assessments, both `inconclusive` with `partially_assessed` 
 - [`closeout_status.md`](closeout_status.md): ordered phase completion and outstanding work.
 
 The working project includes an MIT notice for original software and a CC BY 4.0 notice for the four generated IB1.0 core files; exact scope and exclusions are in [`licensing.md`](licensing.md). There is no public release tag. The clean install and local outputs do not imply that changes have been pushed or archived.
+
+
+## Bayesian follow-up information gain
+
+```bash
+python -m unseen.evaluate_bayesian_follow_up_ib1 \
+  --dataset-dir data/benchmark/independent_v1 \
+  --split test \
+  --seed 20261214 \
+  --budget 3 \
+  --draws 64 \
+  --output results/independent_benchmark/ib1_bayesian_follow_up.json
+```
+
+The initial likelihood is conditioned on a primary non-detection. The expected information gain and follow-up outcome simulator use the documented simplified IB1 likelihood; see `docs/bayesian_follow_up_information_gain.md` before interpreting the output.
