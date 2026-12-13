@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 
-TAP_URL = "https://gaia.aip.de/tap"
+TAP_URL = "https://gea.esac.esa.int/tap-server/tap"
 EPOCH_TABLE = "gaiadr3.epoch_photometry"
 REFERENCE_TABLE = "gaiadr3.vari_rrlyrae"
 TABLE_DOI = "10.17876/gaia/dr.3/55"
@@ -24,9 +24,7 @@ DATA_ACKNOWLEDGEMENT = (
     "This work has made use of data from the European Space Agency (ESA) mission Gaia, "
     "processed by the Gaia Data Processing and Analysis Consortium (DPAC)."
 )
-PROVIDER_ACKNOWLEDGEMENT = (
-    "Gaia@AIP is a service by the Leibniz-Institute for Astrophysics Potsdam (AIP)."
-)
+PROVIDER_ACKNOWLEDGEMENT = "Data retrieved from the ESA Gaia Archive TAP service."
 
 _G_TRANSIT_ARRAYS = (
     "transit_id",
@@ -213,7 +211,7 @@ def _write_long_form_csv(row, output_csv: Path) -> dict:
 
 
 def _run_tap_get(query: str, tap_url: str, timeout_seconds: int):
-    """Run a small TAP query using GET and parse the returned VOTable."""
+    """Run an ESA Gaia synchronous TAP GET query and parse its VOTable."""
     import requests
     from astropy.table import Table
 
@@ -231,8 +229,15 @@ def _run_tap_get(query: str, tap_url: str, timeout_seconds: int):
     )
     response.raise_for_status()
     if not response.content.strip():
-        raise RuntimeError("Gaia@AIP TAP returned an empty VOTable response.")
-    return Table.read(io.BytesIO(response.content), format="votable")
+        raise RuntimeError("ESA Gaia TAP returned an empty VOTable response.")
+    try:
+        return Table.read(io.BytesIO(response.content), format="votable")
+    except Exception as exc:
+        preview = response.text[:400].replace("\n", " ")
+        raise RuntimeError(
+            "ESA Gaia TAP returned a non-VOTable response "
+            f"(HTTP {response.status_code}, {response.headers.get('Content-Type')!r}): {preview}"
+        ) from exc
 
 
 def fetch_gaia_epoch_photometry(
@@ -270,11 +275,11 @@ def fetch_gaia_epoch_photometry(
                 time.sleep(2 ** attempt)
     if last_error is not None:
         raise RuntimeError(
-            f"Gaia@AIP TAP query failed after {max_retries} attempts."
+            f"ESA Gaia TAP query failed after {max_retries} attempts."
         ) from last_error
     if len(table) != 1:
         raise RuntimeError(
-            f"Gaia@AIP query expected exactly one RR Lyrae epoch-photometry row; received {len(table)}."
+            f"ESA Gaia query expected exactly one RR Lyrae epoch-photometry row; received {len(table)}."
         )
     row = table[0]
 
@@ -286,7 +291,7 @@ def fetch_gaia_epoch_photometry(
     manifest = {
         "dataset_type": "real_gaia_dr3_epoch_photometry",
         "data_release": "Gaia DR3",
-        "data_provider": "Gaia@AIP",
+        "data_provider": "ESA Gaia Archive",
         "tap_url": tap_url,
         "source_table": EPOCH_TABLE,
         "reference_table": REFERENCE_TABLE,
