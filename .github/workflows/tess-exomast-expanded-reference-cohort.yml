@@ -1,0 +1,145 @@
+name: TESS expanded Exo.MAST independent-target cohort audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/unseen/tess_exomast_reference_cohort.py"
+      - "tests/test_tess_exomast_reference_cohort.py"
+      - "src/unseen/tess_exomast_cross_reference.py"
+      - "src/unseen/tess_mast_dvr_product_resolver.py"
+      - "data/manifests/tess_exomast_expanded_reference_cohort.example.json"
+      - "data/manifests/tess_exomast_reference_cohort.example.json"
+      - "pyproject.toml"
+      - ".github/workflows/tess-exomast-expanded-reference-cohort.yml"
+      - ".github/workflows/tess-exomast-reference-cohort.yml"
+      - "README.md"
+      - "docs/tess_exomast_reference_cohort.md"
+      - "docs/closeout_status.md"
+      - "docs/nasa_tess_operational_readiness.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run offline cohort-audit tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_tess_exomast_reference_cohort.py" -v
+
+      - name: Query Exo.MAST and MAST for the expanded 11-target independent cohort
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_exomast_reference_cohort \
+            --manifest data/manifests/tess_exomast_expanded_reference_cohort.example.json \
+            --timeout 20 \
+            --max-tce-entries-per-target 25 \
+            --output "$RUNNER_TEMP/tess_exomast_expanded_reference_cohort_audit.json"
+
+      - name: Validate archive states are not interpreted as physical absence
+        env:
+          RESULT_PATH: ${{ runner.temp }}/tess_exomast_expanded_reference_cohort_audit.json
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          result = json.loads(Path(os.environ["RESULT_PATH"]).read_text())
+          assert result["target_count"] == 11
+          assert result["summary"]["target_count"] == 11
+          assert len(result["targets"]) == 11
+          allowed = {
+              "listing_unavailable_or_invalid",
+              "listing_response_unrecognized",
+              "no_tce_listed_for_selected_sectors",
+              "tce_metadata_retrieved",
+              "tce_entries_listed_metadata_unavailable_or_unverified",
+          }
+          for target in result["targets"]:
+              assert target["target_archive_status"] in allowed
+              assert "no_tce_listed" not in target["target_archive_status"] or "absence" not in target
+              assert target["unique_dvr_xml_product_count"] <= len(target["tce_records"])
+              for record in target["tce_records"]:
+                  if record["metadata_status"] == "retrieved_target_verified":
+                      context = record["dvt_observation_context"]
+                      assert context["status"] in {
+                          "same_search_context_file_match",
+                          "different_search_context",
+                          "unparseable_dvt_observation_id",
+                          "missing_dvt_observation_id",
+                      }
+                      if context["status"] == "same_search_context_file_match":
+                          assert context["matches_target"] is True
+                          assert context["matches_search_identifier"] is True
+                          assert context["matches_sector_range"] is True
+                      assert record["tce_csv_manifest_status"] == "not_applicable_catalogue_level_product"
+                      head = record["tce_csv_archive_head"]
+                      assert head["method"] == "HEAD"
+                      assert head["response_body_downloaded"] is False
+                      assert head["status"] in {
+                          "available",
+                          "not_found_at_query_time",
+                          "http_error_unverified",
+                          "request_unavailable_or_unverified",
+                          "invalid_search_identifier",
+                          "invalid_sector_range",
+                          "tess_datetime_missing",
+                      }
+          assert result["summary"]["dvr_xml_unique_product_count"] <= result["summary"]["dvr_xml_product_resolved_tce_record_count"]
+          assert result["summary"]["tce_csv_archive_head_unique_url_count"] <= result["summary"]["selected_tce_entry_count"]
+          context_count = sum(
+              result["summary"][key]
+              for key in (
+                  "dvt_observation_context_exact_match_count",
+                  "dvt_observation_context_different_context_count",
+                  "dvt_observation_context_unverified_count",
+              )
+          )
+          assert context_count == result["summary"]["target_identity_verified_count"]
+          csv_head_count = sum(
+              result["summary"][key]
+              for key in (
+                  "tce_csv_archive_head_available_count",
+                  "tce_csv_archive_head_not_found_count",
+                  "tce_csv_archive_head_unverified_count",
+                  "tce_csv_archive_head_not_probed_count",
+              )
+          )
+          assert csv_head_count == result["summary"]["selected_tce_entry_count"]
+          print(json.dumps({
+              "cohort_id": result["cohort_id"],
+              "summary": result["summary"],
+              "target_statuses": [
+                  {"target_id": x["target_id"], "status": x["target_archive_status"]}
+                  for x in result["targets"]
+              ],
+          }, indent=2))
+          PY
+
+      - name: Upload metadata-only cohort audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-exomast-expanded-reference-cohort-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess_exomast_expanded_reference_cohort_audit.json
+          if-no-files-found: error
+          retention-days: 30
