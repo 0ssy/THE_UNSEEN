@@ -16,6 +16,42 @@ This cohort workflow adds:
 
 It is an experimental evaluation harness. It does not itself select a scientifically representative target cohort or provide an independently validated astronomical completeness estimate.
 
+## Reference-diversity multi-target pilot
+
+The original `tess_cohort_targets_pilot.example.json` remains a one-target pipeline smoke test. A second, explicitly purposive manifest is now provided at [`tess_cohort_reference_diversity_pilot.example.json`](../data/manifests/tess_cohort_reference_diversity_pilot.example.json). It includes five target contexts:
+
+- TIC 25155310: the existing project pilot, with no external disposition assigned.
+- TIC 307210830 (L 98-59): a confirmed transiting-planet host; the selected sectors are from the published TESS discovery observations.
+- TIC 150428135 (TOI-700): a system with four confirmed planets in the NASA Exoplanet Archive.
+- TIC 24265684: a target with one upstream TCE statistics CSV record; no independent planet confirmation is asserted.
+- TIC 346418409 (TOI 1423.01): a published false-positive case whose TESS event was traced to nearby eclipsing binary TIC 346418402.
+
+The last case is a source-confusion example, **not** a signal-free or physically absent target. Likewise, a confirmed planet host is not a positive label for every event in its light curve, and a TCE-only record is not a confirmed planet. All reference statuses and source URLs are carried as target-selection provenance and are not passed to the blind BLS search.
+
+The sample is deliberately small and purposive. It is not a representative TESS cohort, a balanced classifier dataset, a non-detection benchmark, or a calibrated completeness estimate. It exists to exercise retrieval and injection-recovery across varied real light curves and reference contexts.
+
+Run the reference-diversity pilot with:
+
+```bash
+python -m unseen.fetch_tess_cohort \
+  --target-manifest data/manifests/tess_cohort_reference_diversity_pilot.example.json \
+  --output-dir data/raw/tess_cohort/reference_diversity_pilot \
+  --max-products-per-target 2 --exptime-seconds 120
+
+python -m unseen.preprocess_tess_cohort \
+  --manifest data/raw/tess_cohort/reference_diversity_pilot/raw_cohort_manifest.json \
+  --output-dir data/processed/tess_cohort/reference_diversity_pilot
+
+python -m unseen.evaluate_tess_injection_cohort \
+  --manifest data/processed/tess_cohort/reference_diversity_pilot/processed_cohort_manifest.json \
+  --output data/processed/tess_cohort/reference_diversity_pilot/injection_recovery_results.json \
+  --periods-days 2 4 7 --depths 0.001 0.003 0.005 \
+  --injection-durations-hours 2 --epochs-per-configuration 2 \
+  --min-period-days 1 --max-period-days 10 --seed 20261220
+```
+
+The `tess-multitarget-real-pilot.yml` workflow runs the same retrieval, preprocessing and blind injection configuration. It requires at least three targets to yield public products, preserves unavailable/download-error states, and uploads the raw and processed manifests, processed light curves, and aggregate results. Raw FITS and raw light-curve CSV downloads are not uploaded.
+
 ## 1. Select targets and retrieve public products
 
 Start from [the editable target-list example](../data/manifests/tess_cohort_targets_pilot.example.json). It contains the existing TIC 25155310 pilot target only, so it is a pipeline smoke test rather than a scientific cohort. Add further independently selected targets and a documented selection rationale for each.
