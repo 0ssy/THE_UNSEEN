@@ -187,7 +187,7 @@ unseen-audit-tess-exomast-cohort \\
   --output data/processed/uere/tess_exomast_reference_cohort_audit.json
 ```
 
-This metadata-only audit checks Exo.MAST TCE listings, target identity, exact DVT observation IDs, MAST DVR XML product availability, and TCE statistics CSV product availability. It does not download candidate rows or infer absence from missing archive records. The manifest excludes the reference-status labels used by the separate injection-recovery pilot. See [the cohort audit contract](docs/tess_exomast_reference_cohort.md).
+This metadata-only audit checks Exo.MAST TCE listings, target identity, exact DVT observation IDs, and MAST DVR XML product availability. It checks the catalogue-level TCE statistics CSV endpoint separately with HTTP HEAD rather than searching for it in a target-specific observation manifest; no CSV rows are downloaded. It distinguishes per-TCE XML resolutions from unique DVR products and never infers physical absence from missing archive records. The manifest excludes the reference-status labels used by the separate injection-recovery pilot. See [the cohort audit contract](docs/tess_exomast_reference_cohort.md).
 
 ## TESS same-search candidate product linkage audit
 
