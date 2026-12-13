@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 
-AUDIT_VERSION = "tess-tce-candidate-linkage-audit-0.1.0"
+AUDIT_VERSION = "tess-tce-candidate-linkage-audit-0.2.0"
 
 
 def _read_json(path: str | Path) -> dict[str, Any]:
@@ -336,8 +336,10 @@ def audit_tess_tce_candidate_linkage(
             "scope": "provisional_pair_specific",
             "description": (
                 "The field-specific tolerances in this audit are provisional comparison bounds "
-                "for this one archive product pair. They are not calibrated measurement "
-                "uncertainties, global TESS thresholds, or defaults for other pipeline versions."
+                "for each tested archive product pair. They are not calibrated measurement "
+                "uncertainties, global TESS thresholds, or defaults for other pipeline versions. "
+                "The left-value decimal-rounding diagnostic is descriptive only and never relaxes "
+                "these strict comparisons or changes the audit status."
             ),
         },
         "stage_specific_ephemerides": {
