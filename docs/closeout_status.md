@@ -20,6 +20,7 @@ The following pull requests are open. Conflict-resolution commits have synchroni
 | [#11](https://github.com/0ssy/THE_UNSEEN/pull/11) | Uncertainty-aware Bayesian stopping rules | Stacked on #9. Optional posterior-confidence and expected-information-gain-per-cost stopping thresholds; thresholds are uncalibrated sensitivity parameters. |
 | [#12](https://github.com/0ssy/THE_UNSEEN/pull/12) | Official TESS TCE CSV schema probe | Stacked on #4. Live MAST probe retrieved the field-description document and compared one current and one prior header; it read no candidate rows. |
 | [#13](https://github.com/0ssy/THE_UNSEEN/pull/13) | Version-locked TESS TCE CSV evidence adapter | Stacked on #12. Supports one exact current 123-column header and deliberately rejects the known legacy 29-column schema pending a reviewed mapping. One real MAST row was adapted; this is a single-row integration smoke test. |
+| [#14](https://github.com/0ssy/THE_UNSEEN/pull/14) | Reconciled closeout tracker | Documentation-only update against main; records current merged/open PR state and remaining scientific gates. |
 
 PRs #1, #2, #3, #8, and #10 are closed/merged. PR #4, #5, and #7 had their conflicts resolved by merging the latest main history into their branches. Dependent branches #6 and #9 were then synchronized with their updated base branches. PRs #11–#13 add subsequent work. No PR was merged by the assistant during this work session; the repository owner retains final merge and release authority.
 
