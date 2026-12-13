@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import os
+from http.client import RemoteDisconnected
 from pathlib import Path
 import time
 
@@ -122,7 +123,7 @@ def fetch_gaia_dr3_epoch_photometry(
                     verbose=False,
                 )
                 break
-            except RequestException:
+            except (RequestException, RemoteDisconnected):
                 if attempt > len(retry_delays_seconds):
                     raise
                 time.sleep(retry_delays_seconds[attempt - 1])
