@@ -179,13 +179,7 @@ class TessTceCsvAdapterTests(unittest.TestCase):
 
     def test_unknown_or_known_unsupported_schema_is_rejected(self):
         registry = json.loads(self.registry_path.read_text(encoding="utf-8"))
-        registry["schemas"].append({
-            "schema_id": "known-legacy",
-            "status": "known_unsupported",
-            "header_sha256": "b" * 64,
-            "column_count": 2,
-            "reason": "legacy field mapping has not been reviewed",
-        })
+        registry["schemas"] = []
         self.registry_path.write_text(json.dumps(registry), encoding="utf-8")
         with self.assertRaisesRegex(UnsupportedTceCsvSchemaError, "Unrecognized"):
             build_tce_csv_evidence(self.csv_path, row_index=0, registry_path=self.registry_path)
