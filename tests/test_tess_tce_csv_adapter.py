@@ -9,6 +9,7 @@ from pathlib import Path
 
 from unseen.tess_tce_csv_adapter import (
     UnsupportedTceCsvSchemaError,
+    _resolve_schema,
     build_tce_csv_evidence,
 )
 
@@ -188,6 +189,21 @@ class TessTceCsvAdapterTests(unittest.TestCase):
         self.registry_path.write_text(json.dumps(registry), encoding="utf-8")
         with self.assertRaisesRegex(UnsupportedTceCsvSchemaError, "Unrecognized"):
             build_tce_csv_evidence(self.csv_path, row_index=0, registry_path=self.registry_path)
+
+    def test_recognized_legacy_schema_is_rejected_with_reason(self):
+        legacy_header = "old_target,old_candidate"
+        legacy_hash = hashlib.sha256(legacy_header.encode("utf-8")).hexdigest()
+        registry = {
+            "schemas": [{
+                "schema_id": "legacy-test",
+                "status": "known_unsupported",
+                "header_sha256": legacy_hash,
+                "reason": "legacy field mapping is not reviewed",
+            }]
+        }
+        self.registry_path.write_text(json.dumps(registry), encoding="utf-8")
+        with self.assertRaisesRegex(UnsupportedTceCsvSchemaError, "legacy field mapping is not reviewed"):
+            _resolve_schema(["old_target", "old_candidate"], legacy_header, self.registry_path)
 
     def test_non_numeric_mapped_value_is_rejected(self):
         row = dict(self.row, tce_period="not-a-number")
