@@ -164,6 +164,7 @@ jobs:
             --csv-card "$RUNNER_TEMP/csv_card.json" \
             --xml-card "$RUNNER_TEMP/xml_card.json" \
             --output "$RUNNER_TEMP/cross_product_bundle.json"
+          set +e
           python -m unseen.tess_tce_candidate_linkage \
             --csv-card "$RUNNER_TEMP/csv_card.json" \
             --xml-card "$RUNNER_TEMP/xml_card.json" \
@@ -171,6 +172,13 @@ jobs:
             --mast-resolution "$RUNNER_TEMP/mast_resolution.json" \
             --mast-download-manifest "$RUNNER_TEMP/xml_download_manifest.json" \
             --output "$RUNNER_TEMP/candidate_linkage_audit.json"
+          audit_exit_code=$?
+          set -e
+          if [ ! -s "$RUNNER_TEMP/candidate_linkage_audit.json" ]; then
+            echo "Candidate linkage audit did not produce a result (exit $audit_exit_code)." >&2
+            exit "$audit_exit_code"
+          fi
+          echo "Audit JSON was produced; the next step will validate identity separately from measurement status."
 
       - name: Validate exact identity and report measurement comparison outcome
         id: outcome
