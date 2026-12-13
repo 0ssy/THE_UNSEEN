@@ -81,6 +81,12 @@ These checks establish software-path behavior and limited product ingestion, not
 
 ## Latest verification
 
+The latest fully completed implementation PR is #21, head `23b7b413ec91bc53bc7cef6c001df0bfab4e7f03`. The full regression suite passed on Python 3.10, 3.11, and 3.12 (pull-request run 49094630940 and push run 49094614241); the TESS Exo.MAST candidate-linkage workflow passed (run 49094630933); and the Bayesian, TCE CSV schema-probe, and CSV adapter integration workflows passed on the push head (runs 49094614230, 49094614203, and 49094614214).
+
+PR #20's live five-target metadata audit passed in workflow run 49088903516; its artifact is 16665282413. The artifact records 73 target-verified TCE metadata records, 73 record-level DVR references, and five unique DVR XML dataURIs. All 73 RESFILE strings differed from the manifest filenames but the product resolver found the XML by DVT observation ID. The two larger target lists were truncated at 25 entries. Its zero CSV manifest matches are not evidence that the CSV catalogue files were absent; the audit searched the wrong manifest and PR #22 replaces that check with direct HEAD probes.
+
+PR #22 is currently under validation. Its corrected live audit must finish before any catalogue CSV availability counts are published.
+
 The final PR #15 head was `c86ed7f68c234bd77f96ab85e4204648aa08e5e0`. All listed GitHub Actions checks passed on that exact head:
 
 - Full regression suite across Python 3.10, 3.11, and 3.12: pull-request workflow run 49085482325 and push workflow run 49085448281.
