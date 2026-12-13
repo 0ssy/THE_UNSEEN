@@ -80,6 +80,20 @@ The Exo.MAST RESFILE filename did not exactly match the MAST product manifest fi
 
 The derived summary is checked in at [tess_tce_candidate_linkage_tic24265684_sector1_summary.json](../results/real_data/tess_tce_candidate_linkage_tic24265684_sector1_summary.json). The live workflow artifact contains the complete cards, manifests, and detailed comparison audit. Raw XML and CSV archive products are not committed.
 
+## Second multi-sector integration result
+
+The first run of the second live integration exercised TIC 346418409 / TCE 1 / sectors s0014-s0086:
+
+- The Exo.MAST request, CSV preamble, DVT filename, and MAST DVR product filename agreed on the exact TIC/search/sector context.
+- The CSV adapter selected the unique row by TIC plus TCE number (zero-based row index 11028) from the registered 123-column schema.
+- All eight identity checks passed; all three TPS candidate-statistic comparisons passed.
+- Only two of five CSV-versus-XML all-transits-fit comparisons and four of seven CSV-versus-Exo.MAST measurements passed the current strict, pair-specific tolerances.
+- Period, duration, and depth differences were small but exceeded the first example's provisional tolerances. The audit therefore returned `same_search_context_with_measurement_conflict`, not a supported candidate link.
+
+The first-run artifact is GitHub Actions run 49096843485, artifact 16669226594. It preserves the CSV/XML cards, source hashes, MAST resolution, and comparison audit. The CSV row reports period 2.75639 days, duration 3.31009 hours, and depth 2670.21 ppm; the XML all-transits fit reports 2.756394062 days, 3.310093572 hours, and 2670.214447 ppm. Exo.MAST agrees with the XML values. These differences may reflect the CSV product's numeric representation, but no tolerance is widened on that basis. A diagnostic-only decimal-rounding comparison is being added to show whether the values round to the same displayed decimal without changing strict comparison outcomes or audit status.
+
+This second case demonstrates why product-link identity and measurement consistency must be reported separately. The file context is exact, but the current measurement contract does not yet support an unqualified same-candidate link.
+
 ## Scope limits
 
 The first live integration covers one TIC, one sector, one TCE, and one pair of archive products. The second multi-sector integration exercises a separate target and search context; neither example establishes that the mapping generalizes to every TESS pipeline version, every product release, or every mission. Broader product-version coverage, negative controls, expert review, and independent reproduction remain necessary.
