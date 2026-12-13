@@ -168,6 +168,16 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertEqual(counts["excluded_sector_count"], 1)
         self.assertEqual(counts["excluded_missing_provenance_count"], 0)
 
+    def test_product_selection_is_deterministic_when_mast_rows_arrive_unsorted(self):
+        shuffled = make_search_table().iloc[[4, 3, 2, 1, 0]].reset_index(drop=True)
+        selected, _ = select_public_spoc_products(
+            shuffled,
+            exptime_seconds=120,
+            sector_ids=[1, 2],
+        )
+        self.assertEqual(selected["productFilename"].tolist(), ["p1.fits", "p4.fits"])
+        self.assertEqual(selected["_search_index"].tolist(), [4, 1])
+
     def test_fetcher_refuses_to_overwrite_nonempty_output_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -224,6 +234,7 @@ class TessCohortFetcherTests(unittest.TestCase):
             processed_manifest_exists = processed_manifest.is_file()
         self.assertEqual(result["observations"], [])
         self.assertEqual(len(result["unavailable_targets"]), 1)
+        self.assertIsNone(result["unavailable_targets"][0]["target_selection_metadata"])
         self.assertIn(
             "not evidence of no TCE",
             result["unavailable_targets"][0]["interpretation"],
