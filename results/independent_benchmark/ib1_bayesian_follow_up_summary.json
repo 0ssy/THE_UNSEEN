@@ -1,0 +1,106 @@
+{
+  "experiment": "IB1.0 Bayesian follow-up information-gain experiment",
+  "workflow_run_id": 49006279601,
+  "workflow_run_url": "https://github.com/0ssy/THE_UNSEEN/actions/runs/49006279601",
+  "code_commit": "ac49517b29df511879c7b61c7145a9784d6b8a62",
+  "dataset_version": "IB1.0",
+  "dataset_seed": 20261205,
+  "dataset_per_family": 250,
+  "partition": "test",
+  "test_partition_size": 500,
+  "eligible_non_detection_cases": 326,
+  "physical_signal_prevalence_in_eligible_cases": 0.3374233128834356,
+  "initial_posterior_metrics": {
+    "brier_score": 0.1272198425839923,
+    "log_loss": 0.39982893630751276,
+    "accuracy_at_0_5": 0.8282208588957055,
+    "mean_posterior_probability": 0.2891659252865359,
+    "mean_posterior_entropy_nats": 0.3650144828414546
+  },
+  "strategies": {
+    "no_followup": {
+      "brier_score": 0.1272198425839923,
+      "log_loss": 0.39982893630751276,
+      "accuracy_at_0_5": 0.8282208588957055,
+      "mean_posterior_probability": 0.2891659252865359,
+      "mean_posterior_entropy_nats": 0.3650144828414546,
+      "mean_simulated_cost_units": 0,
+      "mean_model_expected_information_gain_nats": 0,
+      "mean_realized_entropy_reduction_nats": 0,
+      "action_counts": {}
+    },
+    "random": {
+      "brier_score": 0.04482359640651297,
+      "log_loss": 0.14925514002796741,
+      "accuracy_at_0_5": 0.9355828220858896,
+      "mean_posterior_probability": 0.31337641177196474,
+      "mean_posterior_entropy_nats": 0.1453382215999051,
+      "mean_simulated_cost_units": 2.6303680981595092,
+      "mean_model_expected_information_gain_nats": 0.19328810832162735,
+      "mean_realized_entropy_reduction_nats": 0.2196762633613058,
+      "action_counts": {
+        "event_coverage": 213,
+        "sensitivity": 161,
+        "noise": 215,
+        "coverage": 188
+      }
+    },
+    "largest_quality_gap": {
+      "brier_score": 0.08113421624194928,
+      "log_loss": 0.27934515577692764,
+      "accuracy_at_0_5": 0.8926380368098159,
+      "mean_posterior_probability": 0.30611409903235853,
+      "mean_posterior_entropy_nats": 0.23940531316491243,
+      "mean_simulated_cost_units": 1.4800613496932515,
+      "mean_model_expected_information_gain_nats": 0.1326715948909109,
+      "mean_realized_entropy_reduction_nats": 0.12560917083070788,
+      "action_counts": {
+        "event_coverage": 101,
+        "sensitivity": 117,
+        "noise": 124,
+        "coverage": 82
+      }
+    },
+    "legacy_recommender": {
+      "brier_score": 0.07506683302429595,
+      "log_loss": 0.24116670029741621,
+      "accuracy_at_0_5": 0.901840490797546,
+      "mean_posterior_probability": 0.30738986029554155,
+      "mean_posterior_entropy_nats": 0.22026462489417548,
+      "mean_simulated_cost_units": 1.7576687116564418,
+      "mean_model_expected_information_gain_nats": 0.14655007507425052,
+      "mean_realized_entropy_reduction_nats": 0.14474985938099627,
+      "action_counts": {
+        "event_coverage": 136,
+        "sensitivity": 128,
+        "noise": 151,
+        "coverage": 94
+      }
+    },
+    "expected_information_gain": {
+      "brier_score": 0.025580664400891646,
+      "log_loss": 0.09244944259870877,
+      "accuracy_at_0_5": 0.9662576687116564,
+      "mean_posterior_probability": 0.3303855969696976,
+      "mean_posterior_entropy_nats": 0.09593167172508502,
+      "mean_simulated_cost_units": 2.9003067484662575,
+      "mean_model_expected_information_gain_nats": 0.2847631611089533,
+      "mean_realized_entropy_reduction_nats": 0.2690828158747006,
+      "action_counts": {
+        "noise": 600,
+        "event_coverage": 193,
+        "sensitivity": 29,
+        "coverage": 109
+      }
+    }
+  },
+  "limitations": [
+    "Single fixed seed; no bootstrap confidence intervals or repeated-seed sensitivity analysis for this follow-up experiment.",
+    "Matched-model synthetic study: the follow-up simulator and action policy share the same likelihood family.",
+    "The hidden physical-presence bit selects the null or signal-present follow-up outcome branch; it is not passed to the action policy.",
+    "Signal depth and event count for follow-up outcomes are sampled from the current model posterior, not read from hidden physical depth.",
+    "Event-count prior is uniform 1..14 and approximates IB1 generator cases whose event counts are capped by period or family.",
+    "Action costs are synthetic bookkeeping units, not telescope time or financial cost.",
+    "Not validated against TESS, Kepler, Gaia, or any real observatory."
+  ]
+}
