@@ -116,7 +116,7 @@ A separate five-target reference-diversity pilot manifest is now available at [t
 
 ## NASA/TESS operational-readiness work
 
-MAST retains prior and replacement versions of some TESS TCE statistics files, but the current prototype has no TCE-level evidence adapter or validated TCE benchmark. The proposed first use is an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
+MAST retains prior and replacement versions of some TESS TCE statistics files. THE UNSEEN now includes an experimental TESS SPOC DV XML adapter that builds a candidate-level evidence card for one selected TCE. It inventories available diagnostics and leaves observation coverage, sensitivity, noise, cadence, and gaps unknown when the XML does not provide them. A TCE is an upstream pipeline detection, not a planet confirmation. The adapter passed a manual MAST integration for one public DVR XML product (TIC 307210830, Sector 12, TCE 1); matching XSD validation and broader archive-version compatibility remain pending. The separate CSV inventory remains metadata-only: there is no semantically validated CSV candidate-row adapter or TCE outcome benchmark. The proposed first use remains an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
 
 Inventory the MAST TCE archive without saving candidate rows:
 
@@ -134,6 +134,30 @@ python -m unseen.tess_tce_provenance_audit --inventory data/raw/tess_tce_archive
 ```
 
 The audit groups exact header layouts and flags same-filename schema changes. It treats first public availability as unknown unless an explicit evidence ledger supports the timestamp; `Created Date` and HTTP `Last-Modified` remain diagnostic only. See [TCE schema and provenance audit](docs/tess_tce_provenance_audit.md).
+
+## TESS SPOC DV XML evidence card
+
+A separate experimental adapter reads a local TESS SPOC Data Validation Results XML product and builds a UERE evidence card for one selected TCE:
+
+```bash
+python -m unseen.tess_dvr_xml_adapter \\
+  --xml path/to/tess_target_dvr.xml.gz \\
+  --planet-number 1 \\
+  --output data/processed/uere/tess_dvr_case.json
+```
+
+For a public archive product, retrieve by its exact MAST dataURI and build the card with the reproducible downloader:
+
+```bash
+python -m unseen.download_tess_dvr_product \\
+  --data-uri "mast:TESS/product/tess2019141104532-s0012-s0012-0000000307210830-00219_dvr.xml" \\
+  --xml-output data/raw/tess_dv/l98_59_sector12_dvr.xml \\
+  --planet-number 1 \\
+  --card-output data/processed/uere/l98_59_sector12_evidence.json \\
+  --manifest-output data/processed/uere/l98_59_sector12_download_manifest.json
+```
+
+The parser passed a real MAST integration for one public product (TIC 307210830, Sector 12, TCE 1). It extracts available target/TCE fields and DV diagnostics, records product hashes, and leaves observation completeness, sensitivity, noise, cadence, and gaps unknown when absent. The matching XSD validation remains pending, and one product does not establish compatibility across all archive revisions. A TCE is not a confirmed planet; this is not a non-detection catalogue or benchmark. See [the adapter contract](docs/tess_dvr_xml_adapter.md) and [the recorded integration result](results/real_data/tess_dvr_l98_59_sector12_integration.json).
 
 ## UERE and data formats
 
