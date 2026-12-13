@@ -168,7 +168,7 @@ class TessTceCandidateLinkageTests(unittest.TestCase):
         args[0]["evidence_case"]["provenance"]["selected_fit_values"]["depth_ppm"] = 900.0
         result = audit_tess_tce_candidate_linkage(*args)
         self.assertEqual(result["status"], "same_search_context_with_measurement_conflict")
-        self.assertFalse(result["measurement_comparisons_csv_vs_xml_all_transits_fit"]["depth_ppm"]["matches"])
+        self.assertFalse(result["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"]["depth_ppm"]["matches"])
 
 
 if __name__ == "__main__":
