@@ -110,7 +110,7 @@ python -m unseen.tess_tce_provenance_audit --inventory data/raw/tess_tce_archive
 
 The audit groups exact header layouts and flags same-filename schema changes. It treats first public availability as unknown unless an explicit evidence ledger supports the timestamp; `Created Date` and HTTP `Last-Modified` remain diagnostic only. See [TCE schema and provenance audit](docs/tess_tce_provenance_audit.md).
 
-A separate row adapter now recognizes one exact current TESS TCE CSV header fingerprint and emits a UERE candidate-evidence card. It rejects the known legacy header until a version-matched field mapping is reviewed. The card preserves the upstream detection while leaving observation completeness, sensitivity, noise, cadence, gaps, and event coverage unknown. See [the TCE CSV adapter contract](docs/tess_tce_csv_adapter.md). This is not a non-detection catalogue or planet confirmation.
+A separate row adapter now recognizes one exact current TESS TCE CSV header fingerprint and emits a UERE candidate-evidence card. It rejects the known legacy header until a version-matched field mapping is reviewed. The card preserves the upstream detection while leaving observation completeness, sensitivity, noise, cadence, gaps, and event coverage unknown. See [the TCE CSV adapter contract](docs/tess_tce_csv_adapter.md). This is not a non-detection catalogue or planet confirmation. The first real MAST row-level smoke-test summary is recorded [here](results/real_data/tess_tce_csv_adapter_tic24265684_sector1_summary.json).
 
 ## UERE and data formats
 
