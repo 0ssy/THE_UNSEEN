@@ -1,6 +1,7 @@
 """Regression tests for real-mission evidence adapters."""
 
 import csv
+import hashlib
 import json
 import tempfile
 import unittest
@@ -302,10 +303,58 @@ class GaiaAdapterTests(unittest.TestCase):
         self.assertIsNone(case.signal)
         self.assertIn("no periodic-transit-search result", case.search_scope)
         self.assertEqual(case.provenance["rows_rejected_by_photometry"], 1)
+        self.assertIn("TCB", case.provenance["time_axis"])
         self.assertIn("retained as provenance", case.provenance["variability_processing_flags"])
         self.assertEqual(case.provenance["source_file"], path_name)
         self.assertEqual(EvidenceReasoningEngine().assess(case).signal_status, "inconclusive")
         self.assertEqual(ObservationEvidenceInterface().validate_record(asdict(case)), "GAIA")
+
+    def test_gaia_source_manifest_adds_archive_and_reference_provenance(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            csv_path = root / "gaia_epoch.csv"
+            self._make_csv(csv_path)
+            manifest_path = root / "gaia_manifest.json"
+            manifest = {
+                "data_provider": "Gaia@AIP",
+                "tap_url": "https://gaia.aip.de/tap",
+                "source_table": "gaiadr3.epoch_photometry",
+                "reference_table": "gaiadr3.vari_rrlyrae",
+                "source_table_doi": "10.17876/gaia/dr.3/55",
+                "source_table_license": "CC BY-NC 3.0 IGO",
+                "source_selection_protocol": "deterministic RR Lyrae test selection",
+                "source_query_sha256": "query-sha",
+                "retrieved_at_utc": "2026-12-13T00:00:00+00:00",
+                "csv_sha256": hashlib.sha256(csv_path.read_bytes()).hexdigest(),
+                "quality_flag_mapping": {"rejected_by_photometry": "photometry_flag_noisy_data"},
+                "source_metadata": {
+                    "source_id": "123",
+                    "reference_period_days": 0.5123,
+                    "reference_period_error_days": 0.0002,
+                    "reference_classification": "RRab",
+                    "reference_peak_to_peak_g_mag": 0.82,
+                    "num_clean_epochs_g": 3,
+                },
+            }
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            case = build_gaia_case(
+                csv_path,
+                "123",
+                source_manifest_json=manifest_path,
+            )
+            with self.assertRaisesRegex(ValueError, "source_id does not match"):
+                manifest["source_metadata"]["source_id"] = "999"
+                manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                build_gaia_case(csv_path, "123", source_manifest_json=manifest_path)
+
+        self.assertEqual(case.provenance["archive_service"], "Gaia@AIP")
+        self.assertEqual(case.provenance["source_table_doi"], "10.17876/gaia/dr.3/55")
+        self.assertEqual(case.provenance["source_table_license"], "CC BY-NC 3.0 IGO")
+        self.assertEqual(case.provenance["reference_classification"], "RRab")
+        self.assertAlmostEqual(case.provenance["reference_period_days"], 0.5123)
+        self.assertEqual(case.provenance["source_query_sha256"], "query-sha")
+        self.assertEqual(case.provenance["source_file_sha256"], manifest["csv_sha256"])
+        self.assertEqual(EvidenceReasoningEngine().assess(case).signal_status, "inconclusive")
 
     def test_gaia_candidate_requires_documented_search(self):
         with tempfile.TemporaryDirectory() as temporary:
