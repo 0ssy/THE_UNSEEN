@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 from .tess_exomast_cross_reference import (
     BASE_URL,
@@ -22,7 +23,7 @@ from .tess_mast_dvr_product_resolver import (
 )
 
 
-AUDIT_VERSION = "tess-exomast-reference-cohort-audit-0.1.0"
+AUDIT_VERSION = "tess-exomast-reference-cohort-audit-0.2.0"
 TCE_ENTRY_RE = re.compile(r"^(s[0-9]{4}-s[0-9]{4}):TCE_([0-9]+)$")
 
 
@@ -53,6 +54,79 @@ def _tic_digits(target_id: str) -> str:
     if not match:
         raise ValueError(f"Invalid TIC target identifier: {target_id!r}")
     return match.group(1)
+
+
+def _head_tce_csv_archive_product(tess_datetime: str, sector_range: str, timeout: float) -> dict:
+    """Check catalogue CSV URL metadata with HEAD; never download candidate rows."""
+    if not isinstance(tess_datetime, str) or not re.fullmatch(r"tess[0-9]{13}", tess_datetime):
+        return {
+            "status": "invalid_search_identifier",
+            "method": "HEAD",
+            "reason": "Exo.MAST TESSDatetime did not match the documented search-identifier shape.",
+        }
+    if not isinstance(sector_range, str) or not re.fullmatch(r"s[0-9]{4}-s[0-9]{4}", sector_range):
+        return {
+            "status": "invalid_sector_range",
+            "method": "HEAD",
+            "reason": "Sector range did not match sNNNN-sNNNN.",
+        }
+
+    filename = f"{tess_datetime}-{sector_range}_dvr-tcestats.csv"
+    url = f"https://archive.stsci.edu/missions/tess/catalogs/tce/{filename}"
+    request = Request(url, method="HEAD", headers={"User-Agent": "THE_UNSEEN-TCE-archive-audit/0.2.0"})
+    checked_at = datetime.now(timezone.utc).isoformat()
+    try:
+        with urlopen(request, timeout=float(timeout)) as response:
+            status_code = int(response.status)
+            headers = response.headers
+        status = "available" if 200 <= status_code < 300 else "http_status_unexpected"
+        return {
+            "status": status,
+            "method": "HEAD",
+            "url": url,
+            "filename": filename,
+            "checked_at_utc": checked_at,
+            "http_status": status_code,
+            "content_length": headers.get("Content-Length"),
+            "last_modified": headers.get("Last-Modified"),
+            "etag": headers.get("ETag"),
+            "content_type": headers.get("Content-Type"),
+            "response_body_downloaded": False,
+            "interpretation": (
+                "The catalogue product endpoint responded to a metadata-only HEAD request. "
+                "This establishes current endpoint availability only, not first public availability."
+            ),
+        }
+    except HTTPError as exc:
+        headers = exc.headers or {}
+        return {
+            "status": "not_found_at_query_time" if exc.code == 404 else "http_error_unverified",
+            "method": "HEAD",
+            "url": url,
+            "filename": filename,
+            "checked_at_utc": checked_at,
+            "http_status": int(exc.code),
+            "last_modified": headers.get("Last-Modified"),
+            "response_body_downloaded": False,
+            "error": f"HTTP {exc.code}: {exc.reason}",
+            "interpretation": (
+                "The catalogue endpoint returned HTTP 404 at query time; this is an archive-path "
+                "state, not evidence of physical absence or a non-detection."
+                if exc.code == 404 else
+                "The catalogue endpoint returned an HTTP error; product availability remains unverified."
+            ),
+        }
+    except (URLError, TimeoutError, OSError, ValueError) as exc:
+        return {
+            "status": "request_unavailable_or_unverified",
+            "method": "HEAD",
+            "url": url,
+            "filename": filename,
+            "checked_at_utc": checked_at,
+            "response_body_downloaded": False,
+            "error": f"{type(exc).__name__}: {exc}",
+            "interpretation": "A failed metadata request does not establish product absence.",
+        }
 
 
 def _product_manifest_digest(products) -> str:
@@ -133,12 +207,16 @@ def audit_reference_cohort(
         "selected_tce_entry_count": 0,
         "info_metadata_retrieved_count": 0,
         "target_identity_verified_count": 0,
-        "dvr_xml_product_resolved_count": 0,
-        "tce_csv_product_resolved_count": 0,
-        "resfile_exact_match_count": 0,
-        "resfile_manifest_mismatch_count": 0,
+        "dvr_xml_product_resolved_tce_record_count": 0,
+        "dvr_xml_unique_product_count": 0,
+        "tce_csv_archive_head_available_count": 0,
+        "tce_csv_archive_head_not_found_count": 0,
+        "tce_csv_archive_head_unverified_count": 0,
+        "resfile_exact_match_tce_record_count": 0,
+        "resfile_manifest_mismatch_tce_record_count": 0,
         "truncated_target_count": 0,
     }
+    unique_dvr_xml_data_uris = set()
 
     for target in targets:
         if not isinstance(target, dict):
@@ -161,8 +239,10 @@ def audit_reference_cohort(
             "all_tce_listing_entries": [],
             "selected_tce_entries": [],
             "tce_records": [],
+            "unique_dvr_xml_product_count": 0,
             "target_archive_status": "not_queried",
         }
+        target_xml_data_uris = set()
 
         listing_url = f"{BASE_URL}/{quote(tic, safe='')}/tces/"
         try:
@@ -317,37 +397,45 @@ def audit_reference_cohort(
                                 "product_subgroup": product.get("productSubGroupDescription"),
                                 "resfile_matches_manifest": xml_selection.get("preferred_filename_matches", False),
                             }
-                            summary["dvr_xml_product_resolved_count"] += 1
+                            summary["dvr_xml_product_resolved_tce_record_count"] += 1
+                            if isinstance(product.get("dataURI"), str):
+                                unique_dvr_xml_data_uris.add(product["dataURI"])
+                                target_xml_data_uris.add(product["dataURI"])
                             if xml_selection.get("preferred_filename_matches"):
-                                summary["resfile_exact_match_count"] += 1
+                                summary["resfile_exact_match_tce_record_count"] += 1
                             else:
-                                summary["resfile_manifest_mismatch_count"] += 1
+                                summary["resfile_manifest_mismatch_tce_record_count"] += 1
                     except Exception as exc:
                         record["dvr_xml_manifest_status"] = "manifest_selection_error"
                         record["dvr_xml_manifest_error"] = f"{type(exc).__name__}: {exc}"
                 else:
                     record["dvr_xml_manifest_status"] = "dvt_observation_id_missing"
 
+                # The TCE statistics CSV is a catalogue-level archive product, not a
+                # per-target observation product. Do not search the target product
+                # manifest for it; probe its exact documented archive URL with HEAD.
+                record["tce_csv_manifest_status"] = "not_applicable_catalogue_level_product"
                 if isinstance(tess_datetime, str) and tess_datetime:
-                    csv_filename = f"{tess_datetime}-{sector_range}_dvr-tcestats.csv"
-                    record["expected_tce_csv_filename"] = csv_filename
-                    try:
-                        csv_selection = select_exact_dvr_product(products, csv_filename)
-                        record["tce_csv_manifest_status"] = csv_selection["status"]
-                        if csv_selection.get("product"):
-                            product = csv_selection["product"]
-                            record["tce_csv_product"] = {
-                                "product_filename": product.get("productFilename"),
-                                "data_uri": product.get("dataURI"),
-                                "product_subgroup": product.get("productSubGroupDescription"),
-                            }
-                            summary["tce_csv_product_resolved_count"] += 1
-                    except Exception as exc:
-                        record["tce_csv_manifest_status"] = "manifest_selection_error"
-                        record["tce_csv_manifest_error"] = f"{type(exc).__name__}: {exc}"
+                    csv_check = _head_tce_csv_archive_product(
+                        tess_datetime, sector_range, float(timeout)
+                    )
+                    record["expected_tce_csv_filename"] = csv_check.get("filename")
+                    record["tce_csv_archive_head"] = csv_check
+                    if csv_check["status"] == "available":
+                        summary["tce_csv_archive_head_available_count"] += 1
+                    elif csv_check["status"] == "not_found_at_query_time":
+                        summary["tce_csv_archive_head_not_found_count"] += 1
+                    else:
+                        summary["tce_csv_archive_head_unverified_count"] += 1
                 else:
-                    record["tce_csv_manifest_status"] = "tess_datetime_missing"
+                    record["tce_csv_archive_head"] = {
+                        "status": "tess_datetime_missing",
+                        "method": "HEAD",
+                        "response_body_downloaded": False,
+                        "interpretation": "No archive URL was constructed because Exo.MAST did not supply TESSDatetime.",
+                    }
 
+            target_result["unique_dvr_xml_product_count"] = len(target_xml_data_uris)
             target_result["tce_records"].append(record)
 
         if not selected:
@@ -358,6 +446,7 @@ def audit_reference_cohort(
             target_result["target_archive_status"] = "tce_entries_listed_metadata_unavailable_or_unverified"
         cohort_results.append(target_result)
 
+    summary["dvr_xml_unique_product_count"] = len(unique_dvr_xml_data_uris)
     return {
         "audit_version": AUDIT_VERSION,
         "cohort_id": manifest.get("cohort_id"),
