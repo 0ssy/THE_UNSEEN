@@ -441,8 +441,8 @@ def audit_reference_cohort(
                     "method": "HEAD",
                     "response_body_downloaded": False,
                     "interpretation": "No archive URL was constructed because Exo.MAST did not supply TESSDatetime.",
-                    }
-                    summary["tce_csv_archive_head_not_probed_count"] += 1
+                }
+                summary["tce_csv_archive_head_not_probed_count"] += 1
 
             target_result["unique_dvr_xml_product_count"] = len(target_xml_data_uris)
             target_result["tce_records"].append(record)
