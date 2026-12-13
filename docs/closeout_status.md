@@ -5,6 +5,41 @@
 
 This tracker follows the supplied master closeout plan. An implementation milestone is not treated as scientific validation or release acceptance.
 
+
+## Active GitHub work snapshot (2026-12-13)
+
+The following implementation branches are open for owner review and merge. A green workflow verifies the tested software path; it does not independently validate the scientific assumptions.
+
+| Pull request | Work | Current boundary / dependency |
+|---|---|---|
+| [#3](https://github.com/0ssy/THE_UNSEEN/pull/3) | Separately generated IB1 observation-shift stress evaluation | Synthetic stress regimes only. The first 1,000-case result has high raw accuracy but weak scoped-absence recall because that class has only two test examples; raw accuracy must not be presented alone. |
+| [#4](https://github.com/0ssy/THE_UNSEEN/pull/4) | Metadata-only TESS TCE schema and availability audit | No candidate rows are read; no TCE row adapter or benchmark is delivered. |
+| [#5](https://github.com/0ssy/THE_UNSEEN/pull/5) | Bayesian follow-up information-gain experiment | Synthetic IB1 follow-up model; action costs are not telescope time or money. |
+| [#6](https://github.com/0ssy/THE_UNSEEN/pull/6) | Experimental TESS SPOC DV XML evidence-card adapter | Stacked on #4. Manual MAST integration passed for one public DVR XML product (TIC 307210830, Sector 12, TCE 1). This is one real-product parse, not broad schema compatibility, a TCE benchmark, or non-detection evaluation. |
+| [#7](https://github.com/0ssy/THE_UNSEEN/pull/7) | TESS cohort retrieval and blind injection-recovery workflow | CI passed, but the example target list contains one target and live MAST retrieval was not performed by CI. No multi-target astronomical result is claimed. |
+| [#8](https://github.com/0ssy/THE_UNSEEN/pull/8) | Strict UERE evidence and assessment output contracts | CI passed on the branch. Structural validation does not calibrate mission measurements or thresholds. |
+| [#9](https://github.com/0ssy/THE_UNSEEN/pull/9) | Bayesian follow-up model-misspecification stress test | Stacked on #5. Synthetic noise/signal perturbations only; same IB1 scenario-family scope, not real-instrument validation. |
+
+The dependency order is explicit: review/merge #4 before #6, and #5 before #9. The other listed PRs target `main` independently. No PR has been merged by this work session; the repository owner retains merge and final-review control.
+
+### Verified branch-level checks
+
+- PR #3, #4, and #7 each have a completed passing GitHub Actions regression run.
+- PR #6's manual MAST archive-integration workflow completed successfully. The workflow downloads the exact public DVR product, builds a card, checks that observation completeness fields remain unknown, and records the retrieval manifest. Its successful result is specific to that product.
+- PR #8's full test workflow completed successfully on its head commit.
+- PR #9's Bayesian experiment workflow and full regression workflow completed successfully on its head commit.
+
+These are branch-level checks. Until the PRs are merged, the default branch and this tracker remain at the earlier baseline. Review the PR diffs and workflow artifacts before merging.
+
+### Updated outstanding scientific gates
+
+1. Complete a version-aware, semantically reviewed TCE CSV row adapter only after field names, units, and mappings are verified against actual archive products and the relevant product documentation. The metadata-only schema registry and one DV XML parser do not satisfy this gate.
+2. Expand TESS real-data evaluation beyond the one-target pilot: prespecify a multi-target cohort, retrieve actual products, preserve product-level provenance, and include independently defined controls and known-reference context. Blind injection recovery is a conditional pipeline-recovery experiment, not a natural-population completeness estimate.
+3. Evaluate observation-shift and follow-up methods under genuinely new scenario families and alternative physical/instrument models; do not tune frozen thresholds on the test stress sets.
+4. Obtain domain-expert review of the scientific framing, measurement semantics, failure cases, and analysis protocol. Invitations are not reviews, and no endorsement is implied.
+5. Calibrate mission-specific observation metrics and follow-up likelihoods before interpreting UERE outcomes or information gain operationally.
+6. Finish clean-room reproduction, legacy CLI coverage, consolidated protocol, manuscript authorship, packaging, and release authorization before any formal public research release.
+
 ## Ordered phase status
 
 1. **UERE and cross-mission interpretation — implementation hardened.** Evidence validation, unknown-versus-poor-quality handling, opt-in real-mission profiles, scope-limited absence, reference-detection requirements for missed-signal outcomes, provenance preservation, metric semantics, and same-target comparison gates are implemented and regression-tested. Mission-specific scientific thresholds remain uncalibrated.
