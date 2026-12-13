@@ -1,0 +1,417 @@
+{
+  "summary_version": "tess-exomast-expanded-reference-cohort-summary-0.1.0",
+  "source": {
+    "workflow_run_id": 49099766508,
+    "artifact_id": 16669769968,
+    "artifact_sha256": "568984b840a72cd265eb6d734ca8189d4983b8431ff6a0f1e2d908b384692513",
+    "audit_version": "tess-exomast-reference-cohort-audit-0.3.0",
+    "cohort_id": "THE_UNSEEN_TESS_EXOMAST_EXPANDED_INDEPENDENT_TARGET_COHORT_2026_12",
+    "target_manifest_sha256": "f7c611b5f379b231817afb27becf09afa866133d9ad4ad6337baba94efab2f7e",
+    "queried_at_utc": "2026-12-13T10:47:55.065578+00:00"
+  },
+  "aggregate": {
+    "target_count": 11,
+    "listing_retrieved_count": 11,
+    "selected_tce_entry_count": 137,
+    "info_metadata_retrieved_count": 137,
+    "target_identity_verified_count": 137,
+    "dvr_xml_product_resolved_tce_record_count": 137,
+    "dvr_xml_unique_product_count": 11,
+    "tce_csv_archive_head_available_count": 135,
+    "tce_csv_archive_head_not_found_count": 0,
+    "tce_csv_archive_head_not_probed_count": 0,
+    "tce_csv_archive_head_unverified_count": 2,
+    "tce_csv_archive_head_unique_url_count": 34,
+    "dvt_observation_context_exact_match_count": 13,
+    "dvt_observation_context_different_context_count": 124,
+    "dvt_observation_context_search_mismatch_count": 82,
+    "dvt_observation_context_sector_mismatch_count": 124,
+    "dvt_observation_context_target_mismatch_count": 0,
+    "dvt_observation_context_unverified_count": 0,
+    "resfile_exact_match_tce_record_count": 0,
+    "resfile_manifest_mismatch_tce_record_count": 137,
+    "truncated_target_count": 2
+  },
+  "per_target": [
+    {
+      "target_id": "TIC 25155310",
+      "requested_sector_ids": [
+        1,
+        2
+      ],
+      "listing_entry_count": 53,
+      "selected_tce_entry_count": 13,
+      "truncated": false,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 0
+    },
+    {
+      "target_id": "TIC 307210830",
+      "requested_sector_ids": [
+        2,
+        5
+      ],
+      "listing_entry_count": 104,
+      "selected_tce_entry_count": 25,
+      "truncated": true,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 0
+    },
+    {
+      "target_id": "TIC 150428135",
+      "requested_sector_ids": [
+        1,
+        3
+      ],
+      "listing_entry_count": 39,
+      "selected_tce_entry_count": 25,
+      "truncated": true,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 0
+    },
+    {
+      "target_id": "TIC 24265684",
+      "requested_sector_ids": [
+        1
+      ],
+      "listing_entry_count": 1,
+      "selected_tce_entry_count": 1,
+      "truncated": false,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 1
+    },
+    {
+      "target_id": "TIC 346418409",
+      "requested_sector_ids": [
+        16,
+        56
+      ],
+      "listing_entry_count": 11,
+      "selected_tce_entry_count": 9,
+      "truncated": false,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 4
+    },
+    {
+      "target_id": "TIC 257605131",
+      "toi": "TOI-451",
+      "requested_sector_ids": [
+        4,
+        5,
+        31
+      ],
+      "listing_entry_count": 6,
+      "selected_tce_entry_count": 6,
+      "truncated": false,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 1
+    },
+    {
+      "target_id": "TIC 55650590",
+      "toi": "TOI-206",
+      "requested_sector_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "listing_entry_count": 15,
+      "selected_tce_entry_count": 12,
+      "truncated": false,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 1
+    },
+    {
+      "target_id": "TIC 259962054",
+      "toi": "TOI-203",
+      "requested_sector_ids": [
+        1,
+        2
+      ],
+      "listing_entry_count": 2,
+      "selected_tce_entry_count": 2,
+      "truncated": false,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 1
+    },
+    {
+      "target_id": "TIC 220479565",
+      "toi": "TOI-269",
+      "requested_sector_ids": [
+        3,
+        4,
+        5
+      ],
+      "listing_entry_count": 26,
+      "selected_tce_entry_count": 9,
+      "truncated": false,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 0
+    },
+    {
+      "target_id": "TIC 420112589",
+      "toi": "TOI-1452",
+      "requested_sector_ids": [
+        14,
+        15,
+        16,
+        17,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        40,
+        41,
+        47
+      ],
+      "listing_entry_count": 20,
+      "selected_tce_entry_count": 20,
+      "truncated": false,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 4
+    },
+    {
+      "target_id": "TIC 198212955",
+      "toi": "TOI-1242",
+      "requested_sector_ids": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        40,
+        41
+      ],
+      "listing_entry_count": 16,
+      "selected_tce_entry_count": 15,
+      "truncated": false,
+      "unique_dvr_xml_products": 1,
+      "exact_dvt_context_matches": 1
+    }
+  ],
+  "exact_dvt_context_matches": [
+    {
+      "target_id": "TIC 24265684",
+      "tce_number": 1,
+      "listing_entry": "s0001-s0001:TCE_1",
+      "sector_range": "s0001-s0001",
+      "search_identifier": "tess2018206190142",
+      "dvt_observation_id": "tess2018206190142-s0001-s0001-0000000024265684-00366",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2018206045859-s0001-s0001-0000000024265684-00366_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 346418409",
+      "tce_number": 1,
+      "listing_entry": "s0014-s0086:TCE_1",
+      "sector_range": "s0014-s0086",
+      "search_identifier": "tess2019199201929",
+      "dvt_observation_id": "tess2019199201929-s0014-s0086-0000000346418409-00971",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0086_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2019198215352-s0014-s0086-0000000346418409-00971_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 346418409",
+      "tce_number": 2,
+      "listing_entry": "s0014-s0086:TCE_2",
+      "sector_range": "s0014-s0086",
+      "search_identifier": "tess2019199201929",
+      "dvt_observation_id": "tess2019199201929-s0014-s0086-0000000346418409-00971",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0086_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2019198215352-s0014-s0086-0000000346418409-00971_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 346418409",
+      "tce_number": 3,
+      "listing_entry": "s0014-s0086:TCE_3",
+      "sector_range": "s0014-s0086",
+      "search_identifier": "tess2019199201929",
+      "dvt_observation_id": "tess2019199201929-s0014-s0086-0000000346418409-00971",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0086_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2019198215352-s0014-s0086-0000000346418409-00971_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 346418409",
+      "tce_number": 4,
+      "listing_entry": "s0014-s0086:TCE_4",
+      "sector_range": "s0014-s0086",
+      "search_identifier": "tess2019199201929",
+      "dvt_observation_id": "tess2019199201929-s0014-s0086-0000000346418409-00971",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0086_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2019198215352-s0014-s0086-0000000346418409-00971_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 257605131",
+      "toi": "TOI-451",
+      "tce_number": 1,
+      "listing_entry": "s0001-s0006:TCE_1",
+      "sector_range": "s0001-s0006",
+      "search_identifier": "tess2018206190142",
+      "dvt_observation_id": "tess2018206190142-s0001-s0006-0000000257605131-00196",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0006_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2018206045859-s0001-s0006-0000000257605131-00196_dvt.fits.gz"
+    },
+    {
+      "target_id": "TIC 55650590",
+      "toi": "TOI-206",
+      "tce_number": 1,
+      "listing_entry": "s0001-s0065:TCE_1",
+      "sector_range": "s0001-s0065",
+      "search_identifier": "tess2018206190142",
+      "dvt_observation_id": "tess2018206190142-s0001-s0065-0000000055650590-00734",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0065_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2018206045859-s0001-s0065-0000000055650590-00734_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 259962054",
+      "toi": "TOI-203",
+      "tce_number": 1,
+      "listing_entry": "s0001-s0002:TCE_1",
+      "sector_range": "s0001-s0002",
+      "search_identifier": "tess2018206190142",
+      "dvt_observation_id": "tess2018206190142-s0001-s0002-0000000259962054-00111",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0002_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2018206045859-s0001-s0002-0000000259962054-00111_dvt.fits.gz"
+    },
+    {
+      "target_id": "TIC 420112589",
+      "toi": "TOI-1452",
+      "tce_number": 1,
+      "listing_entry": "s0014-s0078:TCE_1",
+      "sector_range": "s0014-s0078",
+      "search_identifier": "tess2019199201929",
+      "dvt_observation_id": "tess2019199201929-s0014-s0078-0000000420112589-00929",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0078_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2019198215352-s0014-s0078-0000000420112589-00929_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 420112589",
+      "toi": "TOI-1452",
+      "tce_number": 2,
+      "listing_entry": "s0014-s0078:TCE_2",
+      "sector_range": "s0014-s0078",
+      "search_identifier": "tess2019199201929",
+      "dvt_observation_id": "tess2019199201929-s0014-s0078-0000000420112589-00929",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0078_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2019198215352-s0014-s0078-0000000420112589-00929_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 420112589",
+      "toi": "TOI-1452",
+      "tce_number": 3,
+      "listing_entry": "s0014-s0078:TCE_3",
+      "sector_range": "s0014-s0078",
+      "search_identifier": "tess2019199201929",
+      "dvt_observation_id": "tess2019199201929-s0014-s0078-0000000420112589-00929",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0078_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2019198215352-s0014-s0078-0000000420112589-00929_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 420112589",
+      "toi": "TOI-1452",
+      "tce_number": 4,
+      "listing_entry": "s0014-s0078:TCE_4",
+      "sector_range": "s0014-s0078",
+      "search_identifier": "tess2019199201929",
+      "dvt_observation_id": "tess2019199201929-s0014-s0078-0000000420112589-00929",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0078_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2019198215352-s0014-s0078-0000000420112589-00929_dvr.xml.gz"
+    },
+    {
+      "target_id": "TIC 198212955",
+      "toi": "TOI-1242",
+      "tce_number": 1,
+      "listing_entry": "s0014-s0078:TCE_1",
+      "sector_range": "s0014-s0078",
+      "search_identifier": "tess2019199201929",
+      "dvt_observation_id": "tess2019199201929-s0014-s0078-0000000198212955-00929",
+      "csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0078_dvr-tcestats.csv",
+      "csv_head": "available",
+      "dvr_xml_resolution": "product_resolved_by_obs_id",
+      "resfile": "tess2019198215352-s0014-s0078-0000000198212955-00929_dvr.xml.gz"
+    }
+  ],
+  "csv_head_unverified": [
+    {
+      "target_id": "TIC 420112589",
+      "listing_entry": "s0014-s0023:TCE_1",
+      "http_status": 503,
+      "status": "http_error_unverified",
+      "url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0023_dvr-tcestats.csv"
+    },
+    {
+      "target_id": "TIC 198212955",
+      "listing_entry": "s0014-s0023:TCE_1",
+      "http_status": 503,
+      "status": "http_error_unverified",
+      "url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0023_dvr-tcestats.csv"
+    }
+  ],
+  "interpretation_limits": [
+    "The 13 exact DVT context matches establish TIC/search/sector file context only; they do not verify the selected XML planet number or same-candidate identity.",
+    "The 124 different-context records are not physical-absence or non-detection labels; most differ in search identifier and/or sector range.",
+    "All 137 Exo.MAST metadata records verified the requested TIC identity, and 11 unique DVR XML products were resolved by DVT observation ID.",
+    "The Exo.MAST RESFILE field matched none of the current MAST DVR XML product filenames; it is not a reliable stand-alone key for current DVR XML resolution and is retained as raw provenance.",
+    "135 of 137 CSV HEAD checks were available; two returned HTTP 503 and remain unverified, not unavailable or absent.",
+    "Two target listings were truncated at 25 selected entries (TIC 307210830 and TIC 150428135); their selected TCE lists are not exhaustive.",
+    "This is a purposive 11-target archive metadata cohort, not a random or representative sample. No candidate rows or science product bodies were downloaded."
+  ]
+}
