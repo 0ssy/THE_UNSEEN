@@ -27,6 +27,23 @@ The pull-request workflow `.github/workflows/tess-multi-tce-product-cohort.yml` 
 
 Each matrix job uploads only derived evidence cards, product-resolution/download manifests, and the candidate-linkage audit. Raw CSV and XML files are not committed to the repository.
 
+## First live cohort result
+
+The first three-job matrix completed in GitHub Actions run 49098662484:
+
+| TCE | CSV row (zero-based) | CSV tceid | Identity checks | Fit comparisons | Exo.MAST comparisons | Candidate statistics | Result |
+|---:|---:|---|---:|---:|---:|---:|---|
+| 1 (PR #23) | 11028 | `00346418409-01` | 8/8 | 2/5 | 4/7 | 3/3 | Strict comparison conflict |
+| 2 | 16857 | `00346418409-02` | 8/8 | 5/5 | 7/7 | 3/3 | Supported same-search candidate link |
+| 3 | 17479 | `00346418409-03` | 8/8 | 5/5 | 7/7 | 3/3 | Supported same-search candidate link |
+| 4 | 19192 | `00346418409-04` | 8/8 | 5/5 | 7/7 | 3/3 | Supported same-search candidate link |
+
+TCE 2, 3, and 4 each passed all eight identity checks, all five CSV/XML all-transits-fit comparisons, all seven CSV/Exo.MAST comparisons, and all three candidate-statistic comparisons. TCE 1 remains in strict-comparison conflict because period, duration, and depth exceed the provisional absolute tolerances; its decimal-rounding and XML-uncertainty diagnostics do not change that status.
+
+All four records share the same exact TIC/search/sector context, CSV file SHA-256 `9c0feb02204ba6a6ee188ae3c1b8ef810db754504a9fb4eca3e3180b80297dcd`, and DVR XML file SHA-256 `d328dba21c5cc60b5e97f2400b11f98da2819af5a9b0e0a57829e0c89cb9706c`. The Exo.MAST `RESFILE` value differs from the current MAST filename; the product was resolved using the returned DVT observation ID, and the exact DVT/MAST product context was independently checked.
+
+The durable derived summary is [`results/real_data/tess_multi_tce_product_cohort_tic346418409_sector14_86_summary.json`](../results/real_data/tess_multi_tce_product_cohort_tic346418409_sector14_86_summary.json). It records exact row selectors, source hashes, per-TCE statuses, comparison counts, and interpretation limits. Workflow artifacts are 16669722290 (TCE 2), 16669672338 (TCE 3), and 16669782051 (TCE 4).
+
 ## Interpretation
 
 This is a within-target, within-product multi-TCE consistency cohort. It is not a multi-target validation set and does not establish performance across independent stars, pipeline versions, or TESS sectors generally.
