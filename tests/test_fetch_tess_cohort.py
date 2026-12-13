@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from unseen.fetch_tess_cohort import (
+    _inspect_flux_semantics,
     fetch_tess_cohort,
     select_public_spoc_products,
 )
@@ -167,6 +168,52 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertEqual(counts["excluded_exposure_count"], 1)
         self.assertEqual(counts["excluded_sector_count"], 1)
         self.assertEqual(counts["excluded_missing_provenance_count"], 0)
+
+    def test_flux_semantics_are_verified_against_exact_fits_column(self):
+        from astropy.io import fits
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.fits"
+            selected_flux = np.asarray([100.0, 101.0, 99.0])
+            columns = [
+                fits.Column(name="TIME", format="D", array=np.asarray([1.0, 2.0, 3.0])),
+                fits.Column(name="SAP_FLUX", format="D", unit="electron/s", array=np.asarray([90.0, 91.0, 89.0])),
+                fits.Column(name="PDCSAP_FLUX", format="D", unit="electron/s", array=selected_flux),
+            ]
+            table = fits.BinTableHDU.from_columns(columns)
+            table.header["FLUX_COLUMN"] = "PDCSAP_FLUX"
+            fits.HDUList([fits.PrimaryHDU(), table]).writeto(path)
+            light_curve = SimpleNamespace(
+                flux=SimpleNamespace(value=selected_flux),
+                meta={},
+            )
+            report = _inspect_flux_semantics(light_curve, path)
+        self.assertTrue(report["flux_semantics_verified"])
+        self.assertEqual(report["flux_field"], "PDCSAP_FLUX")
+        self.assertEqual(report["flux_field_matches"], ["PDCSAP_FLUX"])
+        self.assertEqual(report["fits_header_flux_column"], "PDCSAP_FLUX")
+        self.assertEqual(report["flux_field_max_abs_difference"], 0.0)
+
+    def test_ambiguous_flux_semantics_are_not_guessed(self):
+        from astropy.io import fits
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ambiguous.fits"
+            same_flux = np.asarray([100.0, 101.0, 99.0])
+            columns = [
+                fits.Column(name="TIME", format="D", array=np.asarray([1.0, 2.0, 3.0])),
+                fits.Column(name="SAP_FLUX", format="D", array=same_flux),
+                fits.Column(name="PDCSAP_FLUX", format="D", array=same_flux),
+            ]
+            fits.HDUList([fits.PrimaryHDU(), fits.BinTableHDU.from_columns(columns)]).writeto(path)
+            light_curve = SimpleNamespace(
+                flux=SimpleNamespace(value=same_flux),
+                meta={},
+            )
+            report = _inspect_flux_semantics(light_curve, path)
+        self.assertFalse(report["flux_semantics_verified"])
+        self.assertIsNone(report["flux_field"])
+        self.assertEqual(report["flux_field_matches"], ["PDCSAP_FLUX", "SAP_FLUX"])
 
     def test_product_selection_is_deterministic_when_mast_rows_arrive_unsorted(self):
         shuffled = make_search_table().iloc[[4, 3, 2, 1, 0]].reset_index(drop=True)
