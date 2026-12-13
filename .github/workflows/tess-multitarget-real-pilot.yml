@@ -69,7 +69,10 @@ jobs:
               }
               for item in data["observations"]
               for source in item["source_files"]
-              if source.get("mast_product_metadata", {}).get("flux_semantics_verified") is not True
+              if (
+                  source.get("mast_product_metadata", {}).get("flux_semantics_verified") is not True
+                  or source.get("mast_product_metadata", {}).get("flux_field") != "PDCSAP_FLUX"
+              )
           ]
           print(json.dumps({
               "requested_targets": len(data["observations"]) + len(data["unavailable_targets"]) + len(data["download_errors"]),
@@ -82,7 +85,7 @@ jobs:
           if count < 3:
               raise SystemExit("Fewer than three targets produced usable public SPOC products; refusing to call this a multi-target pilot.")
           if unverified_flux:
-              raise SystemExit("At least one selected product has unverified Lightkurve flux semantics; refusing to run injection recovery.")
+              raise SystemExit("At least one selected product lacks verified PDCSAP_FLUX; refusing to mix flux products or run injection recovery.")
           PY
 
       - name: Upload metadata-only diagnostics after a failed flux audit
