@@ -1,0 +1,175 @@
+name: TESS reference-diversity multi-target pilot
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: tess-reference-diversity-pilot-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  real-data-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run cohort fetcher regression tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_fetch_tess_cohort.py" -v
+
+      - name: Retrieve selected public SPOC products for reference-diversity cohort
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.fetch_tess_cohort \
+            --target-manifest data/manifests/tess_cohort_reference_diversity_pilot.example.json \
+            --output-dir "$RUNNER_TEMP/tess-reference-cohort/raw" \
+            --max-products-per-target 2 \
+            --exptime-seconds 120
+
+      - name: Require multiple retrieved targets and preserve unavailable states
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "tess-reference-cohort/raw/raw_cohort_manifest.json"
+          data = json.loads(path.read_text())
+          count = len(data["observations"])
+          unverified_flux = [
+              {
+                  "target_id": item["target_id"],
+                  "product": source["mast_product_metadata"].get("product_filename"),
+                  "flux_field": source["mast_product_metadata"].get("flux_field"),
+                  "flux_field_matches": source["mast_product_metadata"].get("flux_field_matches"),
+                  "fits_flux_columns": source["mast_product_metadata"].get("fits_flux_columns"),
+                  "fits_header_flux_column": source["mast_product_metadata"].get("fits_header_flux_column"),
+                  "fits_header_flux_columns": source["mast_product_metadata"].get("fits_header_flux_columns"),
+                  "lightkurve_meta_flux_column": source["mast_product_metadata"].get("lightkurve_meta_flux_column"),
+                  "flux_semantics_note": source["mast_product_metadata"].get("flux_semantics_note"),
+              }
+              for item in data["observations"]
+              for source in item["source_files"]
+              if (
+                  source.get("mast_product_metadata", {}).get("flux_semantics_verified") is not True
+                  or source.get("mast_product_metadata", {}).get("flux_field") != "PDCSAP_FLUX"
+              )
+          ]
+          print(json.dumps({
+              "requested_targets": len(data["observations"]) + len(data["unavailable_targets"]) + len(data["download_errors"]),
+              "retrieved_targets": count,
+              "unavailable_targets": len(data["unavailable_targets"]),
+              "download_errors": len(data["download_errors"]),
+              "selected_products": sum(len(item["source_files"]) for item in data["observations"]),
+              "unverified_flux_products": unverified_flux,
+          }, indent=2))
+          if count < 3:
+              raise SystemExit("Fewer than three targets produced usable public SPOC products; refusing to call this a multi-target pilot.")
+          if unverified_flux:
+              raise SystemExit("At least one selected product lacks verified PDCSAP_FLUX; refusing to mix flux products or run injection recovery.")
+          PY
+
+      - name: Upload metadata-only diagnostics after a failed flux audit
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-reference-diversity-flux-audit-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess-reference-cohort/raw/raw_cohort_manifest.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Preprocess retrieved cohort
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.preprocess_tess_cohort \
+            --manifest "$RUNNER_TEMP/tess-reference-cohort/raw/raw_cohort_manifest.json" \
+            --output-dir "$RUNNER_TEMP/tess-reference-cohort/processed"
+
+      - name: Run blind injection-recovery pilot
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.evaluate_tess_injection_cohort \
+            --manifest "$RUNNER_TEMP/tess-reference-cohort/processed/processed_cohort_manifest.json" \
+            --output "$RUNNER_TEMP/tess-reference-cohort/injection_recovery_results.json" \
+            --periods-days 2 4 7 \
+            --depths 0.001 0.003 0.005 \
+            --injection-durations-hours 2 \
+            --epochs-per-configuration 2 \
+            --min-period-days 1 \
+            --max-period-days 10 \
+            --seed 20261220
+
+      - name: Build cohort run summary
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-reference-cohort"
+          raw = json.loads((root / "raw/raw_cohort_manifest.json").read_text())
+          processed = json.loads((root / "processed/processed_cohort_manifest.json").read_text())
+          results = json.loads((root / "injection_recovery_results.json").read_text())
+          summary = {
+              "cohort_id": raw["cohort_id"],
+              "requested_target_count": len(raw["observations"]) + len(raw["unavailable_targets"]) + len(raw["download_errors"]),
+              "retrieved_target_count": len(raw["observations"]),
+              "processed_observation_count": len(processed["observations"]),
+              "unavailable_targets": raw["unavailable_targets"],
+              "download_errors": raw["download_errors"],
+              "target_manifest_sha256": raw["target_manifest_sha256"],
+              "raw_retrieval_started_at_utc": raw["retrieval_started_at_utc"],
+              "raw_retrieved_at_utc": raw["retrieved_at_utc"],
+              "processed_manifest_sha256": results["processed_manifest_sha256"],
+              "processed_source_product_count": sum(len(item["source_products"]) for item in processed["observations"]),
+              "verified_flux_fields": sorted({
+                  product["mast_product_metadata"].get("flux_field")
+                  for item in raw["observations"]
+                  for product in item["source_files"]
+                  if product["mast_product_metadata"].get("flux_semantics_verified") is True
+              }),
+              "all_flux_semantics_verified": all(
+                  product["mast_product_metadata"].get("flux_semantics_verified") is True
+                  for item in raw["observations"]
+                  for product in item["source_files"]
+              ),
+              "injection_result_file": "injection_recovery_results.json",
+              "result_summary": results["summary"],
+              "summary_by_target": results["summary_by_target"],
+              "parameters": results["parameters"],
+              "interpretation_limits": results["interpretation_limits"],
+              "scientific_scope": "purposive multi-target real-light-curve injection smoke test; not a representative cohort or calibrated completeness estimate",
+          }
+          (root / "cohort_run_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+          PY
+
+      - name: Upload manifests, processed light curves, and aggregate results only
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-reference-diversity-pilot-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tess-reference-cohort/raw/raw_cohort_manifest.json
+            ${{ runner.temp }}/tess-reference-cohort/processed/processed_cohort_manifest.json
+            ${{ runner.temp }}/tess-reference-cohort/processed/**/*.csv
+            ${{ runner.temp }}/tess-reference-cohort/injection_recovery_results.json
+            ${{ runner.temp }}/tess-reference-cohort/cohort_run_summary.json
+          if-no-files-found: error
+          retention-days: 30
