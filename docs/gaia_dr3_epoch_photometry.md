@@ -1,10 +1,10 @@
 # Gaia DR3 epoch-photometry retrieval
 
-THE UNSEEN already has a Gaia DR3 evidence adapter. This workflow adds a real, reproducible input path through the Gaia@AIP TAP mirror because the ESA archive endpoint previously used for a Kepler-10 lookup was unavailable.
+THE UNSEEN already has a Gaia DR3 evidence adapter. This workflow adds a real, reproducible input path through the ESA Gaia Archive TAP mirror because the ESA archive endpoint previously used for a Kepler-10 lookup was unavailable.
 
 ## Data product and selection
 
-The fetcher queries the Gaia@AIP synchronous TAP GET endpoint and parses the returned VOTable; transient request failures are retried with bounded backoff. It queries gaiadr3.epoch_photometry joined to gaiadr3.vari_rrlyrae. It selects one RR Lyrae source with the largest G-band transit count among sources with both n_transits and num_clean_epochs_g at or above the configured minimum (default 50); ties are resolved by ascending source_id. This is a deliberately selected high-sampling example, not a representative Gaia sample.
+The fetcher queries the public ESA Gaia Archive synchronous TAP GET endpoint and parses the returned VOTable; transient request failures are retried with bounded backoff. It queries gaiadr3.epoch_photometry joined to gaiadr3.vari_rrlyrae. It selects one RR Lyrae source with the largest G-band transit count among sources with both n_transits and num_clean_epochs_g at or above the configured minimum (default 50); ties are resolved by ascending source_id. This is a deliberately selected high-sampling example, not a representative Gaia sample.
 
 The Gaia DR3 epoch_photometry table stores one row per source, with array-valued per-transit G, BP and RP measurements. The fetcher expands the G-band transit arrays into the long-form CSV expected by gaia_evidence_adapter.py. It preserves transit IDs, transit times, G flux/error, flux-over-error, magnitude, contributing CCD count, photometry flags, and the variability-processing flag.
 
@@ -21,7 +21,7 @@ The Gaia DR3 epoch_photometry table stores one row per source, with array-valued
 
 The fetcher writes a CSV and a JSON manifest containing the exact ADQL query and hash, source_id, solution_id, RR Lyrae reference period/classification, retrieval timestamp, product/table identifiers, quality-flag mapping and CSV SHA-256.
 
-The Gaia@AIP epoch-photometry table is published under CC BY-NC 3.0 IGO and has DOI 10.17876/gaia/dr.3/55. The RR Lyrae reference table is DOI 10.17876/gaia/dr.3/90; it has the same license. Cite the Gaia@AIP service (Leibniz-Institute for Astrophysics Potsdam) and include the ESA/DPAC acknowledgement; the workflow artifact includes both attributions. These data are not covered by the repository's software license. The raw epoch-photometry CSV is not committed to the repository; it is provided in the run artifact with its source license and attribution.
+The ESA Gaia Archive epoch-photometry table is published under CC BY-NC 3.0 IGO and has DOI 10.17876/gaia/dr.3/55. The RR Lyrae reference table is DOI 10.17876/gaia/dr.3/90; it has the same license. Cite the ESA Gaia Archive service (Leibniz-Institute for Astrophysics Potsdam) and include the ESA/DPAC acknowledgement; the workflow artifact includes both attributions. These data are not covered by the repository's software license. The raw epoch-photometry CSV is not committed to the repository; it is provided in the run artifact with its source license and attribution.
 
 ## Running the workflow
 
