@@ -86,7 +86,9 @@ jobs:
           assert "TCB" in provenance["time_axis"]
           assert provenance["source_table_license"] == "CC BY-NC 3.0 IGO"
           assert provenance["reference_table_doi"] == "10.17876/gaia/dr.3/90"
-          assert provenance["quality_flag_mapping"]["rejected_by_photometry"] == "photometry_flag_noisy_data == true"
+          assert provenance["quality_flag_mapping"]["rejected_by_photometry"].startswith("not available as a whole-transit flag")
+          assert provenance["rows_rejected_by_photometry"] == 0
+          assert provenance["photometry_flag_noisy_data_count"] is not None
           print(json.dumps({
               "source_id": record["target_id"],
               "mission": record["mission"],
