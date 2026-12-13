@@ -50,6 +50,7 @@ jobs:
             --output "$RUNNER_TEMP/tess_exomast_cross_reference.json"
 
       - name: Verify audit is explicit about archive and identity status
+        id: audit
         env:
           RESULT_PATH: ${{ runner.temp }}/tess_exomast_cross_reference.json
         run: |
@@ -75,6 +76,14 @@ jobs:
           }
           if result["archive_query_status"] == "listed_metadata_retrieved":
               assert result["archive_target_identity_verified"] is True
+              resfile = result["tce_metadata"]["DV Primary Header"]["RESFILE"]
+              if not isinstance(resfile, str) or not resfile.endswith("_dvr.xml.gz"):
+                  raise SystemExit("Exo.MAST did not return an exact DV XML RESFILE.")
+              print(f"resfile={resfile}")
+              print("listed=true")
+          else:
+              print("resfile=")
+              print("listed=false")
           print(json.dumps({
               "archive_query_status": result["archive_query_status"],
               "archive_target_identity_verified": result["archive_target_identity_verified"],
@@ -82,8 +91,86 @@ jobs:
               "metadata_response_sha256": result["metadata_query"].get("response_sha256"),
           }, indent=2))
           PY
+          if [ -f "$GITHUB_OUTPUT" ]; then
+            python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          from pathlib import Path
+          result = json.loads(Path(os.environ["RESULT_PATH"]).read_text())
+          listed = result["archive_query_status"] == "listed_metadata_retrieved" and result["archive_target_identity_verified"] is True
+          resfile = result["tce_metadata"]["DV Primary Header"]["RESFILE"] if listed else ""
+          print(f"listed={'true' if listed else 'false'}")
+          print(f"resfile={resfile}")
+          PY
+          fi
 
-      - name: Upload metadata-only cross-reference audit
+      - name: Resolve exact DVR XML product from the MAST product manifest
+        id: resolve
+        if: steps.audit.outputs.listed == 'true'
+        env:
+          RESFILE: ${{ steps.audit.outputs.resfile }}
+        run: |
+          python -m unseen.tess_mast_dvr_product_resolver \
+            --tic-id 24265684 \
+            --expected-filename "$RESFILE" \
+            --output "$RUNNER_TEMP/tess_mast_dvr_product_resolution.json"
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          from pathlib import Path
+          result = json.loads((Path(os.environ["RUNNER_TEMP"]) / "tess_mast_dvr_product_resolution.json").read_text())
+          if result["status"] != "exact_product_resolved":
+              raise SystemExit("Exact Exo.MAST RESFILE was not uniquely resolved by the MAST product manifest.")
+          print("resolved=true")
+          print(f"data_uri={result['product']['dataURI']}")
+          PY
+
+      - name: Download and parse the exact linked DV XML product
+        if: steps.resolve.outputs.resolved == 'true'
+        env:
+          DVR_DATA_URI: ${{ steps.resolve.outputs.data_uri }}
+          PYTHONPATH: src
+        run: |
+          python -m unseen.download_tess_dvr_product \
+            --data-uri "$DVR_DATA_URI" \
+            --xml-output "$RUNNER_TEMP/tess_24265684_sector1_dvr.xml.gz" \
+            --planet-number 1 \
+            --card-output "$RUNNER_TEMP/tess_24265684_dvr_card.json" \
+            --manifest-output "$RUNNER_TEMP/tess_24265684_dvr_manifest.json"
+
+      - name: Build matching TCE CSV card and target-level bundle
+        if: steps.resolve.outputs.resolved == 'true'
+        env:
+          PYTHONPATH: src
+        run: |
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
+            --output "$RUNNER_TEMP/tess24265684_tce.csv"
+          python -m unseen.tess_tce_csv_adapter \
+            --csv "$RUNNER_TEMP/tess24265684_tce.csv" \
+            --tce-id "00024265684-01" \
+            --source-url "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
+            --output "$RUNNER_TEMP/tess_24265684_csv_card.json"
+          python -m unseen.tess_cross_product_bundle \
+            --csv-card "$RUNNER_TEMP/tess_24265684_csv_card.json" \
+            --xml-card "$RUNNER_TEMP/tess_24265684_dvr_card.json" \
+            --output "$RUNNER_TEMP/tess_24265684_cross_product_bundle.json"
+
+      - name: Upload cross-reference, product resolution, and evidence cards
+        if: steps.resolve.outputs.resolved == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-exomast-cross-product-evidence-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tess_exomast_cross_reference.json
+            ${{ runner.temp }}/tess_mast_dvr_product_resolution.json
+            ${{ runner.temp }}/tess_24265684_dvr_card.json
+            ${{ runner.temp }}/tess_24265684_dvr_manifest.json
+            ${{ runner.temp }}/tess_24265684_csv_card.json
+            ${{ runner.temp }}/tess_24265684_cross_product_bundle.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload metadata-only cross-reference audit when no product could be resolved
+        if: steps.resolve.outputs.resolved != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: tess-exomast-cross-reference-${{ github.run_id }}
