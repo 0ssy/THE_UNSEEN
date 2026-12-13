@@ -42,21 +42,21 @@ class FakeResponse:
 class TessTceSchemaProbeTests(unittest.TestCase):
     def test_reads_official_description_and_header_without_consuming_candidate_row(self):
         description = b"# TESS TCE CSV field descriptions\nTICID: target id\n"
-        csv_prefix = (
+        comments = (
             b"# Mission = TESS\n"
             b"# Search = SPOC\n"
             b"# Sectors = 1\n"
             b"# Created Date = 2021-05-12\n"
-            b"TICID,TCEID,PERIOD,MES\n"
-            b"123,1,2.5,9.1\n"
         )
+        previous_csv = comments + b"TARGET_ID,TCE_NUMBER,PERIOD,MES\n" + b"123,1,2.5,9.1\n"
+        current_csv = comments + b"TICID,TCEID,PERIOD,MES\n" + b"123,1,2.5,9.1\n"
         responses = {
             "https://archive.stsci.edu/missions/tess/catalogs/tce/TCE_csv_description.txt":
                 FakeResponse(description, headers={"Last-Modified": "Wed, 12 Dec 2018 00:00:00 GMT"}),
             "https://archive.stsci.edu/missions/tess/catalogs/tce/prev_ver/example.csv":
-                FakeResponse(csv_prefix, headers={"Content-Length": "100"}),
+                FakeResponse(previous_csv, headers={"Content-Length": "100"}),
             "https://archive.stsci.edu/missions/tess/catalogs/tce/example.csv":
-                FakeResponse(csv_prefix, headers={"Content-Length": "100"}),
+                FakeResponse(current_csv, headers={"Content-Length": "100"}),
         }
         def opener(request: Request, timeout: float):
             return responses[request.full_url]
@@ -84,11 +84,12 @@ class TessTceSchemaProbeTests(unittest.TestCase):
         self.assertEqual(report["schema_description"]["line_count"], 2)
         self.assertEqual(report["products"][0]["columns"], ["TARGET_ID", "TCE_NUMBER", "PERIOD", "MES"])
         self.assertEqual(report["products"][1]["columns"], ["TICID", "TCEID", "PERIOD", "MES"])
-        self.assertTrue(report["schema_comparison"]["same_ordered_columns"])
+        self.assertFalse(report["schema_comparison"]["same_ordered_columns"])
+        self.assertFalse(report["schema_comparison"]["column_sets_equal"])
         self.assertFalse(report["candidate_rows_read"])
         self.assertFalse(report["candidate_rows_saved"])
         for response in responses.values():
-            if response._body == csv_prefix:
+            if response._body in (previous_csv, current_csv):
                 self.assertEqual(response._line_index, 5)
                 self.assertFalse(response._read)
 
