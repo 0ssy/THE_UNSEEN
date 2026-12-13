@@ -101,6 +101,32 @@ class GaiaEpochPhotometryFetcherTests(unittest.TestCase):
             self.assertEqual(manifest["retry_delays_seconds"], [15, 30])
             self.assertEqual(sleep.call_count, 2)
 
+    def test_retries_remote_disconnect_and_records_attempts(self):
+        from http.client import RemoteDisconnected
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "gaia"
+            captured = {}
+            calls = {"count": 0}
+            success = self._mock_load(_table(), captured)
+
+            def flaky_load(**kwargs):
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    raise RemoteDisconnected("Remote end closed connection without response")
+                return success(**kwargs)
+
+            with patch("astroquery.gaia.Gaia.load_data", side_effect=flaky_load), patch(
+                "unseen.fetch_gaia_epoch_photometry.time.sleep"
+            ) as sleep:
+                result = fetch_gaia_dr3_epoch_photometry(123, output)
+
+            manifest = json.loads(Path(result["metadata_path"]).read_text())
+            self.assertEqual(calls["count"], 2)
+            self.assertEqual(manifest["retrieval_attempts"], 2)
+            self.assertEqual(manifest["retry_delays_seconds"], [15])
+            sleep.assert_called_once_with(15)
+
     def test_rejects_product_for_a_different_source_id(self):
         with tempfile.TemporaryDirectory() as temporary:
             captured = {}
