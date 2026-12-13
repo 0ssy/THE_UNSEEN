@@ -50,9 +50,39 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m unseen.fetch_gaia_epoch_photometry \
-            --source-id 2132155017099178624 \
-            --output-dir "$RUNNER_TEMP/gaia-dr3-kepler10"
+          python - <<'PY'
+          import json, os, subprocess, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "gaia-dr3-kepler10"
+          root.mkdir(parents=True, exist_ok=True)
+          command = [
+              sys.executable, "-m", "unseen.fetch_gaia_epoch_photometry",
+              "--source-id", "2132155017099178624",
+              "--output-dir", str(root),
+          ]
+          result = subprocess.run(command, capture_output=True, text=True)
+          print(result.stdout)
+          if result.stderr:
+              print(result.stderr, file=sys.stderr)
+          status = {
+              "status": "success" if result.returncode == 0 else "archive_service_or_retrieval_error",
+              "source_id": "2132155017099178624",
+              "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+              "return_code": result.returncode,
+              "command": command,
+              "stdout": result.stdout,
+              "stderr": result.stderr,
+              "interpretation": "A retrieval error is an archive-availability state, not a source-specific non-detection or physical-absence result.",
+          }
+          (root / "gaia_datalink_fetch_status.json").write_text(
+              json.dumps(status, indent=2, sort_keys=True) + "\\n",
+              encoding="utf-8",
+          )
+          if result.returncode:
+              raise SystemExit(result.returncode)
+          PY
 
       - name: Build Gaia UERE evidence record from the retrieved product
         env:
@@ -112,6 +142,7 @@ jobs:
           PY
 
       - name: Upload Gaia DataLink archive and evidence records
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: gaia-dr3-kepler10-epoch-photometry-${{ github.run_id }}
@@ -121,5 +152,6 @@ jobs:
             ${{ runner.temp }}/gaia-dr3-kepler10/gaia_dr3_epoch_photometry_2132155017099178624_manifest.json
             ${{ runner.temp }}/gaia-dr3-kepler10/gaia_evidence_record.json
             ${{ runner.temp }}/gaia-dr3-kepler10/gaia_assessment.json
-          if-no-files-found: error
+            ${{ runner.temp }}/gaia-dr3-kepler10/gaia_datalink_fetch_status.json
+          if-no-files-found: warn
           retention-days: 30
