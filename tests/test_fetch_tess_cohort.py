@@ -128,15 +128,26 @@ class FakeSearch:
         return FakeSearch(self.frame.iloc[list(indices)].reset_index(drop=True))
 
     def download_all(self, *, download_dir, quality_bitmask):
+        from astropy.io import fits
+
         assert quality_bitmask == "none"
         directory = Path(download_dir)
         directory.mkdir(parents=True, exist_ok=True)
         curves = []
         for row in self.frame.to_dict(orient="records"):
             product = row["productFilename"]
-            (directory / product).write_bytes(("fake-fits-" + product).encode())
             sector = int(row["sequence_number"])
-            curves.append(make_fake_light_curve(sector))
+            curve = make_fake_light_curve(sector)
+            columns = [
+                fits.Column(name="TIME", format="D", array=np.asarray(curve.time.value)),
+                fits.Column(name="SAP_FLUX", format="D", unit="electron/s", array=np.asarray(curve.flux.value) + 1.0),
+                fits.Column(name="PDCSAP_FLUX", format="D", unit="electron/s", array=np.asarray(curve.flux.value)),
+                fits.Column(name="QUALITY", format="J", array=np.asarray(curve.quality)),
+            ]
+            table = fits.BinTableHDU.from_columns(columns)
+            table.header["FLUX_COLUMN"] = "PDCSAP_FLUX"
+            fits.HDUList([fits.PrimaryHDU(), table]).writeto(directory / product)
+            curves.append(curve)
         return curves
 
 
