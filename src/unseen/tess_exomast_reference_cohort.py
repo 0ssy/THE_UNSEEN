@@ -592,7 +592,7 @@ def audit_reference_cohort(
             "A missing or unavailable MAST product is an archive-availability state, not a non-detection.",
             "The audit reads archive metadata and product manifests only; it does not download candidate rows, XML files, or light curves.",
             "The cohort is purposive and is not a representative or mission-wide sample.",
-            "A matching DVT observation ID and DVR XML product suffix support an archive product link but do not independently validate the astrophysical signal.",
+            "A resolved DVT observation ID is not automatically a same-search link: the embedded TIC, search identifier, and sector range are compared with the requested TCE context; even an exact file-context match does not verify the TCE planet number inside the XML.",
             "An Exo.MAST RESFILE mismatch is recorded and is not silently overridden.",
         ],
         "targets": cohort_results,
