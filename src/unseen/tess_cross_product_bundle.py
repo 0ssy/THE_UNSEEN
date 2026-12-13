@@ -132,7 +132,7 @@ def main() -> None:
     bundle = build_tess_cross_product_bundle_from_files(args.csv_card, args.xml_card)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
-        json.dumps(bundle, indent=2, sort_keys=True, allow_nan=False) + "\\n",
+        json.dumps(bundle, indent=2, sort_keys=True, allow_nan=False) + chr(10),
         encoding="utf-8",
     )
     print(json.dumps({
