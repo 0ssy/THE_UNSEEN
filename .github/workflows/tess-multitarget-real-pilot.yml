@@ -59,15 +59,24 @@ jobs:
           path = Path(os.environ["RUNNER_TEMP"]) / "tess-reference-cohort/raw/raw_cohort_manifest.json"
           data = json.loads(path.read_text())
           count = len(data["observations"])
+          unverified_flux = [
+              {"target_id": item["target_id"], "product": source["mast_product_metadata"].get("product_filename")}
+              for item in data["observations"]
+              for source in item["source_files"]
+              if source.get("mast_product_metadata", {}).get("flux_semantics_verified") is not True
+          ]
           print(json.dumps({
               "requested_targets": len(data["observations"]) + len(data["unavailable_targets"]) + len(data["download_errors"]),
               "retrieved_targets": count,
               "unavailable_targets": len(data["unavailable_targets"]),
               "download_errors": len(data["download_errors"]),
               "selected_products": sum(len(item["source_files"]) for item in data["observations"]),
+              "unverified_flux_products": unverified_flux,
           }, indent=2))
           if count < 3:
               raise SystemExit("Fewer than three targets produced usable public SPOC products; refusing to call this a multi-target pilot.")
+          if unverified_flux:
+              raise SystemExit("At least one selected product has unverified Lightkurve flux semantics; refusing to run injection recovery.")
           PY
 
       - name: Preprocess retrieved cohort
