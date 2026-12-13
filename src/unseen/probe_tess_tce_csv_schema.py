@@ -64,7 +64,7 @@ def _parse_header_prefix(prefix: bytes):
     for line in text.splitlines():
         stripped = line.strip()
         match = re.match(
-            r"^#\\s*(Mission|Search|Sectors|Created Date)\\s*=\\s*(.*?)\\s*$",
+            r"^#\s*(Mission|Search|Sectors|Created Date)\s*=\s*(.*?)\s*$",
             stripped,
             re.I,
         )
