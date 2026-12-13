@@ -173,8 +173,11 @@ def _write_long_form_csv(row, output_csv: Path) -> dict:
                 "flux_over_error": float(arrays["g_transit_flux_over_error"][index]),
                 "magnitude": float(arrays["g_transit_mag"][index]),
                 "n_obs": int(arrays["g_transit_n_obs"][index]),
-                "rejected_by_photometry": bool(arrays["photometry_flag_noisy_data"][index]),
+                # The DR3 table has no whole-transit photometry-rejection field.
+                # Keep all finite rows and preserve the noisy-data flag separately.
+                "rejected_by_photometry": False,
                 "rejected_by_variability": bool(arrays["variability_flag_g_reject"][index]),
+                "photometry_flag_noisy_data": bool(arrays["photometry_flag_noisy_data"][index]),
             }
             for name in _G_TRANSIT_ARRAYS:
                 if name in record or name in {
@@ -282,7 +285,8 @@ def fetch_gaia_epoch_photometry(
         "flux_unit_in_source_product": "electron s-1",
         "time_axis": "Gaia DR3 BJD (TCB) days from 2010-01-01T00:00:00.",
         "quality_flag_mapping": {
-            "rejected_by_photometry": "photometry_flag_noisy_data == true",
+            "rejected_by_photometry": "not available as a whole-transit flag in this table; set false so no transit is excluded on that basis",
+            "photometry_flag_noisy_data": "retained as a separate G-band noisy-data quality flag; not treated as a rejection",
             "variability_flag_g_reject": "retained in CSV provenance; not used as a photometry exclusion",
             "individual_CCD_flags": "all G-band photometry unavailable/reject flags retained as per-transit columns; not collapsed into a whole-transit rejection",
         },
