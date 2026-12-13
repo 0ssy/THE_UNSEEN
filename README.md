@@ -112,6 +112,8 @@ python -m unseen.evaluate_tess_injection_cohort \
 
 The example manifest contains only the existing TIC 25155310 five-sector pilot and is a pipeline smoke test, not a multi-target result. Add independently selected targets and record each selection rationale before making cohort-level claims. The blind BLS power is not a calibrated false-alarm probability, and these injections do not establish universal mission completeness. See [the cohort workflow and scientific limits](docs/tess_injection_cohort.md).
 
+A separate five-target reference-diversity pilot manifest is now available at [tess_cohort_reference_diversity_pilot.example.json](data/manifests/tess_cohort_reference_diversity_pilot.example.json). It includes confirmed planet hosts, a literature-confirmed off-target false-positive case, a TCE-only record, and the existing project pilot. It is a purposive smoke-test sample, not a representative cohort or calibrated completeness benchmark. The [real-data pilot workflow](.github/workflows/tess-multitarget-real-pilot.yml) preserves unavailable targets as archive-availability states and uploads processed light curves and aggregate results only.
+
 ## NASA/TESS operational-readiness work
 
 MAST retains prior and replacement versions of some TESS TCE statistics files, but the current prototype has no TCE-level evidence adapter or validated TCE benchmark. The proposed first use is an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
