@@ -79,6 +79,17 @@ jobs:
               assert target["unique_dvr_xml_product_count"] <= len(target["tce_records"])
               for record in target["tce_records"]:
                   if record["metadata_status"] == "retrieved_target_verified":
+                      context = record["dvt_observation_context"]
+                      assert context["status"] in {
+                          "same_search_context_file_match",
+                          "different_search_context",
+                          "unparseable_dvt_observation_id",
+                          "missing_dvt_observation_id",
+                      }
+                      if context["status"] == "same_search_context_file_match":
+                          assert context["matches_target"] is True
+                          assert context["matches_search_identifier"] is True
+                          assert context["matches_sector_range"] is True
                       assert record["tce_csv_manifest_status"] == "not_applicable_catalogue_level_product"
                       head = record["tce_csv_archive_head"]
                       assert head["method"] == "HEAD"
@@ -94,6 +105,15 @@ jobs:
                       }
           assert result["summary"]["dvr_xml_unique_product_count"] <= result["summary"]["dvr_xml_product_resolved_tce_record_count"]
           assert result["summary"]["tce_csv_archive_head_unique_url_count"] <= result["summary"]["selected_tce_entry_count"]
+          context_count = sum(
+              result["summary"][key]
+              for key in (
+                  "dvt_observation_context_exact_match_count",
+                  "dvt_observation_context_different_search_count",
+                  "dvt_observation_context_unverified_count",
+              )
+          )
+          assert context_count == result["summary"]["target_identity_verified_count"]
           csv_head_count = sum(
               result["summary"][key]
               for key in (
