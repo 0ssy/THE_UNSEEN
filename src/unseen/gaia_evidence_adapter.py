@@ -170,7 +170,7 @@ def build_evidence_case(
         "time_axis": "Gaia DR3 BJD (TCB) days from 2010-01-01T00:00:00 reference epoch, as supplied by the archive export.",
         "quality_filter": (
             "rejected_by_photometry == false; Gaia DR3 epoch_photometry has no whole-transit "
-            "photometry-rejection field, so the Gaia@AIP fetcher sets this false and retains "
+            "photometry-rejection field, so the Gaia DR3 TAP fetcher sets this false and retains "
             "photometry_flag_noisy_data as a separate quality indicator; finite time, "
             "positive finite flux, and positive finite flux_error"
         ),
