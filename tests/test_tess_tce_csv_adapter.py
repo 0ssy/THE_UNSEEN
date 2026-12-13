@@ -213,6 +213,10 @@ class TessTceCsvAdapterTests(unittest.TestCase):
         schema = registry["schemas"][0]
         schema["header_sha256"] = hashlib.sha256(header.encode("utf-8")).hexdigest()
         schema["field_mapping"]["tce_id"]["column"] = "archive_tce_key"
+        schema["required_columns"] = [
+            "archive_tce_key" if item == "tceid" else item
+            for item in schema["required_columns"]
+        ]
         self.registry_path.write_text(json.dumps(registry), encoding="utf-8")
         row = dict(self.row)
         row["archive_tce_key"] = row.pop("tceid")
