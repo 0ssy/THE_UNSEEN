@@ -99,13 +99,18 @@ class GaiaEpochPhotometryFetcherTests(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         self.assertEqual({row["band"] for row in rows}, {"G"})
         self.assertEqual([row["time"] for row in rows], ["100.0", "100.5", "101.0"])
-        self.assertEqual([row["rejected_by_photometry"] for row in rows], ["False", "True", "False"])
+        self.assertEqual([row["rejected_by_photometry"] for row in rows], ["False", "False", "False"])
         self.assertEqual([row["rejected_by_variability"] for row in rows], ["False", "False", "True"])
-        self.assertEqual(rows[0]["photometry_flag_noisy_data"], "False")
+        self.assertEqual([row["photometry_flag_noisy_data"] for row in rows], ["False", "True", "False"])
         self.assertEqual(manifest["source_metadata"]["source_id"], "1234567890123")
         self.assertEqual(manifest["source_metadata"]["reference_classification"], "RRab")
         self.assertAlmostEqual(manifest["source_metadata"]["reference_period_days"], 0.5123)
         self.assertEqual(manifest["source_table_license"], "CC BY-NC 3.0 IGO")
+        self.assertEqual(
+            manifest["quality_flag_mapping"]["rejected_by_photometry"],
+            "not available as a whole-transit flag in this table; set false so no transit is excluded on that basis",
+        )
+        self.assertEqual(manifest["source_metadata"]["rows_flagged_noisy_by_photometry"], 1)
         self.assertIn("TCB", manifest["time_axis"])
         self.assertEqual(manifest["csv_sha256"], manifest["source_metadata"]["raw_csv_sha256"])
         self.assertTrue(csv_path.is_file())
