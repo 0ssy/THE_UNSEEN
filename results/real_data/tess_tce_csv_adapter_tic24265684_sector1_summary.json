@@ -1,0 +1,67 @@
+{
+  "record_type": "single real TESS SPOC TCE CSV row adapter smoke-test summary",
+  "status": "real_archive_row_parsed",
+  "investigation_id": "TESS-TCECSV-00024265684-01",
+  "target_id": "TIC 24265684",
+  "tce_id": "00024265684-01",
+  "tce_number": 1,
+  "selected_row_index_zero_based": 0,
+  "source": {
+    "archive_product_uri": "mast:TESS/product/tess2018206190142-s0001-s0001_dvr-tcestats.csv",
+    "https_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv",
+    "source_file_sha256": "0c8749091c304be6621ca863e2106e355a57ece507e4665dc94c8a8f7040e3f0",
+    "product_created_date": "2021-05-12",
+    "product_search": "tess2018206190142",
+    "product_sectors": "s0001-s0001",
+    "schema_id": "tess-tce-current-2021-sector1",
+    "schema_header_sha256": "687f88ba5da170db6f6341673ad45d385f82678413174ed49126e8a7912aa0c5",
+    "schema_description_sha256": "ea9cc7d78173b3e7fdd3d88441e23049efa2be0999b6c953d99b103ea23fd301"
+  },
+  "mapped_candidate_evidence": {
+    "fit_converged": true,
+    "dv_all_transits_fit_period_days": 9.02618,
+    "dv_all_transits_fit_epoch_btjd": 1325.96,
+    "dv_all_transits_fit_duration_hours": 0.967348,
+    "dv_all_transits_fit_depth_ppm": 504.129,
+    "dv_all_transits_fit_depth_uncertainty_ppm": 124.987,
+    "maximum_multiple_event_statistic_mes": 8.64574,
+    "all_transits_model_fit_snr": 9.952743,
+    "maximum_single_event_statistic": 14.10509,
+    "observed_transit_count": 4,
+    "observed_sectors": "01",
+    "delivery_sectors": "s0001",
+    "bootstrap_significance_raw": 2.34988295466071e-11
+  },
+  "uere_assessment": {
+    "signal_status": "signal_detected",
+    "observation_quality": "not_assessed",
+    "absence_conclusion": "not_applicable_signal_candidate_present",
+    "confidence": "candidate_reported_upstream",
+    "independent_validation": false
+  },
+  "observation_metrics": {
+    "observed_fraction": null,
+    "relative_sensitivity": null,
+    "noise_level": null,
+    "event_coverage": null,
+    "cadence_days": null,
+    "largest_gap_days": null,
+    "usable_observations": null,
+    "total_observations": null
+  },
+  "evidence_boundaries": [
+    "This is one upstream TESS SPOC TCE record, not a planet confirmation.",
+    "Period, epoch, duration, and depth are DV all-transits-fit values, not a separately recovered TPS search ephemeris.",
+    "The maximum multiple-event statistic (MES) is distinct from the all-transits model-fit SNR.",
+    "The observed transit count is not an event-coverage fraction.",
+    "Observation completeness, calibrated sensitivity, noise, cadence, gaps, and event-window coverage remain unknown.",
+    "The full raw CSV row was not saved; only selected mapped source fields were retained in the evidence card.",
+    "Product Created Date and HTTP Last-Modified are not proof of first public availability."
+  ],
+  "reproducibility": {
+    "workflow_run_id": 49080211756,
+    "workflow_url": "https://github.com/0ssy/THE_UNSEEN/actions/runs/49080211756",
+    "artifact_id": 16661514545,
+    "adapter_version": "uere-tess-tce-csv-adapter-v0.1.0"
+  }
+}
