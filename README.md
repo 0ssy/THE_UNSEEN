@@ -148,6 +148,20 @@ unseen-build-tess-cross-product-bundle \\
 
 The bundle requires exact matching TIC identifiers and preserves both full evidence cards, investigation IDs, product hashes, and assessments. It deliberately reports candidate correspondence as `not_established`: a shared target does not prove that two product records refer to the same TCE. It does not merge measurements, overwrite provenance, infer first-public availability, or fill missing observation metrics. See [the cross-product bundle contract](docs/tess_cross_product_bundle.md).
 
+## TESS Exo.MAST archive cross-reference
+
+The current target-level bundle deliberately does not claim that the CSV row and DV XML record are the same TCE. The next step is to audit exact target/sector/TCE context against Exo.MAST:
+
+```bash
+unseen-audit-tess-exomast-reference \\
+  --tic-id 24265684 \\
+  --tce-number 1 \\
+  --sector s0001-s0001 \\
+  --output data/processed/uere/tess_exomast_cross_reference.json
+```
+
+The audit first checks the exact entry in the current Exo.MAST TCE listing, then retrieves TCE metadata only when listed. It records response hashes and target identity; service unavailability is not interpreted as absence. Even a successful listing is an archive-context cross-reference, not proof of same-candidate identity across pipeline runs. See [the Exo.MAST audit contract](docs/tess_exomast_cross_reference.md).
+
 ## TESS SPOC TCE CSV evidence card
 
 The schema-locked CSV adapter reads one selected row from a local MAST TCE statistics CSV:
