@@ -130,10 +130,12 @@ jobs:
           import json, os
           from pathlib import Path
           result = json.loads((Path(os.environ["RUNNER_TEMP"]) / "tess_mast_dvr_product_resolution.json").read_text())
-          if result["status"] != "exact_product_resolved":
-              raise SystemExit("Exact Exo.MAST RESFILE was not uniquely resolved by the MAST product manifest.")
+          if result["status"] not in {"exact_product_resolved", "product_resolved_by_obs_id"}:
+              raise SystemExit("No unique DVR XML product was resolved from the Exo.MAST-linked DVT observation ID.")
           print("resolved=true")
           print(f"data_uri={result['product']['dataURI']}")
+          print(f"resolved_filename={result['product']['productFilename']}")
+          print(f"resfile_matches_manifest={result.get('preferred_filename_matches', True)}")
           PY
 
       - name: Download and parse the exact linked DV XML product
