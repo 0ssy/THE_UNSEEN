@@ -123,7 +123,8 @@ class TessTceCandidateLinkageTests(unittest.TestCase):
         result = audit_tess_tce_candidate_linkage(*_inputs())
         self.assertEqual(result["status"], "supported_same_search_candidate_link")
         self.assertTrue(all(result["identity_checks"].values()))
-        self.assertTrue(all(x["matches"] for x in result["measurement_comparisons_csv_vs_xml_all_transits_fit"].values()))
+        self.assertTrue(all(x["matches"] for x in result["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"].values()))
+        self.assertTrue(all(x["matches"] for x in result["candidate_metric_comparisons_csv_vs_xml_tps_candidate"].values()))
         self.assertTrue(all(x["matches"] for x in result["measurement_comparisons_csv_vs_exomast_dv_header"].values()))
         self.assertFalse(result["product_identity"]["exomast_resfile_exactly_matches_manifest"])
         self.assertAlmostEqual(
