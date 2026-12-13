@@ -89,8 +89,8 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: tess-reference-diversity-flux-audit-diagnostics-\${{ github.run_id }}
-          path: \${{ runner.temp }}/tess-reference-cohort/raw/raw_cohort_manifest.json
+          name: tess-reference-diversity-flux-audit-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess-reference-cohort/raw/raw_cohort_manifest.json
           if-no-files-found: warn
           retention-days: 7
 
