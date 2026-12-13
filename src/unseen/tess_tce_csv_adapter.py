@@ -220,6 +220,8 @@ def build_tce_csv_evidence(
         if isinstance(tce_number, bool) or not str(tce_number).isdigit() or int(tce_number) < 1:
             raise ValueError("tce_number must be a positive integer.")
         tce_number = int(tce_number)
+    selector_tic_id = tic_id
+    selector_tce_number = tce_number
     source_url = _validate_source_url(source_url)
 
     csv_path = Path(csv_path)
@@ -350,7 +352,7 @@ def build_tce_csv_evidence(
         "schema_description_url": registry["source_description"]["url"],
         "schema_description_sha256": registry["source_description"]["sha256"],
         "selected_row_index_zero_based": selected_index,
-        "selector": {"tce_id": tce_id, "row_index": row_index, "tic_id": tic_id, "tce_number": tce_number},
+        "selector": {"tce_id": tce_id, "row_index": row_index, "tic_id": selector_tic_id, "tce_number": selector_tce_number},
         "source_fields": raw_source_fields,
         "source_semantics": schema["field_mapping"],
         "full_raw_csv_row_saved": False,
