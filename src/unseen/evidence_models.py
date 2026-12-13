@@ -31,6 +31,27 @@ OUTCOME_STATUSES = {
 }
 
 
+def _validate_json_value(name: str, value: Any):
+    """Reject non-JSON values and non-finite numbers in preserved provenance."""
+    if value is None or isinstance(value, (str, bool, int)):
+        return
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"{name} contains a non-finite number.")
+        return
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            _validate_json_value(f"{name}[{index}]", item)
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise ValueError(f"{name} object keys must be strings.")
+            _validate_json_value(f"{name}.{key}", item)
+        return
+    raise ValueError(f"{name} contains a non-JSON value of type {type(value).__name__}.")
+
+
 def _finite_number(name: str, value: Any, *, minimum=None, maximum=None, strict_minimum=False):
     if value is None:
         return
@@ -152,6 +173,7 @@ class EvidenceCase:
             self.signal.validate()
         if not isinstance(self.provenance, dict):
             raise ValueError("provenance must be a JSON object.")
+        _validate_json_value("provenance", self.provenance)
 
 
 @dataclass
@@ -173,6 +195,109 @@ class EvidenceAssessment:
     provenance: Dict[str, Any]
     method_version: str
 
+    def validate(self):
+        """Validate output vocabulary, JSON safety, and cross-field consistency."""
+        text_fields = (
+            "investigation_id", "target_id", "signal_status",
+            "observation_quality", "absence_conclusion", "confidence",
+            "search_scope", "method_version",
+        )
+        for name in text_fields:
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string.")
+
+        allowed_quality = {
+            "unusable", "not_assessed", "partially_assessed",
+            "measured_not_yet_calibrated", "inadequate_under_configured_profile",
+            "adequate_under_configured_profile",
+        }
+        allowed_absence = {
+            "not_supported", "not_established", "supported_within_scope",
+            "not_applicable_signal_candidate_present",
+        }
+        allowed_confidence = {
+            "conflicting_evidence", "insufficient_evidence",
+            "candidate_reported_upstream", "candidate_reported_by_synthetic_detector",
+            "conditional_on_configured_profile",
+        }
+        if self.signal_status not in {status.value for status in OUTCOME_STATUSES}:
+            raise ValueError(f"Unsupported signal_status: {self.signal_status}")
+        if self.observation_quality not in allowed_quality:
+            raise ValueError(f"Unsupported observation_quality: {self.observation_quality}")
+        if self.absence_conclusion not in allowed_absence:
+            raise ValueError(f"Unsupported absence_conclusion: {self.absence_conclusion}")
+        if self.confidence not in allowed_confidence:
+            raise ValueError(f"Unsupported categorical confidence: {self.confidence}")
+
+        for name in ("limiting_factors", "limitations"):
+            values = getattr(self, name)
+            if not isinstance(values, list) or any(not isinstance(item, str) for item in values):
+                raise ValueError(f"{name} must be a list of strings.")
+        for name in ("evidence_items", "alternative_explanations"):
+            values = getattr(self, name)
+            if not isinstance(values, list) or any(not isinstance(item, dict) for item in values):
+                raise ValueError(f"{name} must be a list of JSON objects.")
+            _validate_json_value(name, values)
+        if not isinstance(self.recommended_next_observation, dict):
+            raise ValueError("recommended_next_observation must be a JSON object.")
+        if not isinstance(self.provenance, dict):
+            raise ValueError("provenance must be a JSON object.")
+        _validate_json_value("recommended_next_observation", self.recommended_next_observation)
+        _validate_json_value("provenance", self.provenance)
+
+        priority = self.recommended_next_observation.get("priority")
+        reason = self.recommended_next_observation.get("reason")
+        if not isinstance(priority, str) or not priority.strip():
+            raise ValueError("recommended_next_observation.priority must be a non-empty string.")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("recommended_next_observation.reason must be a non-empty string.")
+
+        def evidence_value(item_name):
+            for item in self.evidence_items:
+                if item.get("item") == item_name:
+                    return item.get("value")
+            return None
+
+        candidate = evidence_value("candidate_present")
+        reference = evidence_value("independent_reference_candidate_present")
+        reference_validated = evidence_value("independent_reference_validated")
+        usable = evidence_value("usable_observations")
+
+        if self.signal_status == EvidenceStatus.SIGNAL_DETECTED.value and candidate is not True:
+            raise ValueError("signal_detected requires candidate_present=true in evidence_items.")
+        if self.signal_status == EvidenceStatus.NOT_OBSERVED.value:
+            if usable != 0 or self.observation_quality != "unusable":
+                raise ValueError("not_observed requires zero usable observations and unusable quality.")
+        if self.signal_status == EvidenceStatus.MISSED_DUE_TO_OBSERVATION.value:
+            if not (
+                candidate is False
+                and reference is True
+                and reference_validated is True
+                and self.observation_quality == "inadequate_under_configured_profile"
+            ):
+                raise ValueError(
+                    "missed_due_to_observation requires a primary non-detection, "
+                    "validated independent reference candidate, and inadequate configured quality."
+                )
+        if self.signal_status == EvidenceStatus.ABSENCE_SUPPORTED.value:
+            profile = self.provenance.get("assessment_profile")
+            if not (
+                candidate is False
+                and self.absence_conclusion == "supported_within_scope"
+                and self.observation_quality == "adequate_under_configured_profile"
+                and self.confidence == "conditional_on_configured_profile"
+                and isinstance(profile, str)
+                and profile.strip()
+                and self.search_scope.strip()
+            ):
+                raise ValueError("absence_supported_within_scope requires a complete scoped profile assessment.")
+        elif self.absence_conclusion == "supported_within_scope":
+            raise ValueError("Only absence_supported_within_scope may claim supported_within_scope.")
+
     def to_dict(self) -> Dict[str, Any]:
-        """Convert the assessment into a JSON-compatible dictionary."""
-        return asdict(self)
+        """Validate and convert the assessment into a JSON-compatible dictionary."""
+        self.validate()
+        result = asdict(self)
+        _validate_json_value("assessment", result)
+        return result
