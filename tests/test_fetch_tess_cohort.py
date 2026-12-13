@@ -215,6 +215,31 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertIsNone(report["flux_field"])
         self.assertEqual(report["flux_field_matches"], ["PDCSAP_FLUX", "SAP_FLUX"])
 
+    def test_conflicting_fits_flux_column_headers_are_rejected(self):
+        from astropy.io import fits
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "conflicting.fits"
+            selected_flux = np.asarray([100.0, 101.0, 99.0])
+            primary = fits.PrimaryHDU()
+            primary.header["FLUX_COLUMN"] = "SAP_FLUX"
+            columns = [
+                fits.Column(name="TIME", format="D", array=np.asarray([1.0, 2.0, 3.0])),
+                fits.Column(name="SAP_FLUX", format="D", array=np.asarray([90.0, 91.0, 89.0])),
+                fits.Column(name="PDCSAP_FLUX", format="D", array=selected_flux),
+            ]
+            table = fits.BinTableHDU.from_columns(columns)
+            table.header["FLUX_COLUMN"] = "PDCSAP_FLUX"
+            fits.HDUList([primary, table]).writeto(path)
+            light_curve = SimpleNamespace(
+                flux=SimpleNamespace(value=selected_flux),
+                meta={},
+            )
+            report = _inspect_flux_semantics(light_curve, path)
+        self.assertFalse(report["flux_semantics_verified"])
+        self.assertTrue(report["fits_header_flux_column_conflict"])
+        self.assertIsNone(report["flux_field"])
+
     def test_product_selection_is_deterministic_when_mast_rows_arrive_unsorted(self):
         shuffled = make_search_table().iloc[[4, 3, 2, 1, 0]].reset_index(drop=True)
         selected, _ = select_public_spoc_products(
