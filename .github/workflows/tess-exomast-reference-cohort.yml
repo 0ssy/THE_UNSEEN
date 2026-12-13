@@ -89,6 +89,16 @@ jobs:
                           "tess_datetime_missing",
                       }
           assert result["summary"]["dvr_xml_unique_product_count"] <= result["summary"]["dvr_xml_product_resolved_tce_record_count"]
+          csv_head_count = sum(
+              result["summary"][key]
+              for key in (
+                  "tce_csv_archive_head_available_count",
+                  "tce_csv_archive_head_not_found_count",
+                  "tce_csv_archive_head_unverified_count",
+                  "tce_csv_archive_head_not_probed_count",
+              )
+          )
+          assert csv_head_count == result["summary"]["selected_tce_entry_count"]
           print(json.dumps({
               "cohort_id": result["cohort_id"],
               "summary": result["summary"],
