@@ -50,7 +50,30 @@ python -m unseen.evaluate_tess_injection_cohort \
   --min-period-days 1 --max-period-days 10 --seed 20261220
 ```
 
-The workflow runs the reference-diversity pilot with the same retrieval, preprocessing and blind injection configuration. It requires at least three targets to yield public products, preserves unavailable/download-error states, and uploads the raw and processed manifests, processed light curves, and aggregate results. Raw FITS and raw light-curve CSV downloads are not uploaded. Before preprocessing, the fetcher reads flux directly from the named FITS table column, preferring `PDCSAP_FLUX` and recording its unit and time-reference metadata; it does not use the generic Lightkurve `.flux` property for the analysis values. The real-cohort workflow requires `PDCSAP_FLUX` on every selected product, so SAP-only or unsupported products block the run rather than being silently mixed into the cohort.
+The workflow runs the reference-diversity pilot with the same retrieval, preprocessing and blind injection configuration. It requires at least three targets to yield public products, preserves unavailable/download-error states, and uploads the raw and processed manifests, processed light curves, and aggregate results. Raw FITS and raw light-curve CSV downloads are not uploaded. Before preprocessing, the fetcher reads flux directly from the named FITS table column, preferring `PDCSAP_FLUX` and recording its unit and time-reference metadata; it does not use the generic Lightkurve `.flux` property for the analysis values. The real-cohort workflow requires `PDCSAP_FLUX` on every selected product, so SAP-only or unsupported products block the run rather than being silently mixed into the cohort. The workflow is manually dispatched from GitHub Actions (Actions → TESS reference-diversity multi-target pilot → Run workflow) to avoid repeated live archive downloads on code pushes.
+
+## Completed reference-diversity pilot run (2026-12-13)
+
+The live MAST workflow completed successfully: [GitHub Actions run 49081930220](https://github.com/0ssy/THE_UNSEEN/actions/runs/49081930220). It retrieved all five requested targets, nine public 120-second SPOC products, and no unavailable targets or download errors. All nine products were read directly from their FITS PDCSAP_FLUX column; the recorded flux unit is e-/s and the FITS time reference is BTJD/TDB with BJDREF 2457000. The workflow artifact (ID 16662458543) contains the raw and processed manifests, nine processed light-curve CSVs, the 90-trial results, and the run summary; it is retained for 30 days. A durable metadata/results summary is checked in at [tess_reference_diversity_pilot_2026-12-13.json](../results/real_data/tess_reference_diversity_pilot_2026-12-13.json).
+
+| Target | Sectors | Largest gap (days) | Mean observed-transit fraction | Exact recovery | Harmonic aliases | Not recovered |
+|---|---:|---:|---:|---:|---:|---:|
+| TIC 25155310 | 1, 2 | 1.44 | 0.892 | 0/18 | 0/18 | 18/18 |
+| TIC 307210830 (L 98-59) | 2, 5 | 56.46 | 0.444 | 8/18 | 4/18 | 6/18 |
+| TIC 150428135 (TOI-700) | 1, 3 | 28.86 | 0.526 | 11/18 | 5/18 | 2/18 |
+| TIC 24265684 | 1 | 1.13 | 0.972 | 18/18 | 0/18 | 0/18 |
+| TIC 346418409 (TOI 1423.01) | 16, 56 | 1061.93 | 0.039 | 1/18 | 5/18 | 12/18 |
+
+Across all 90 eligible trials, exact period recovery was 38/90 (42.2%), harmonic aliases were 14/90 (15.6%), and 38/90 (42.2%) were not recovered. Alias types were 11 half-period and 3 double-period cases. The observed-transit fraction is a per-injection event-window sampling fraction, not a global completeness or sensitivity estimate.
+
+Two diagnostic patterns matter:
+
+- TIC 25155310 had high injected-event sampling (mean 0.892), but the blind search repeatedly returned its pre-existing 3.2887-day baseline BLS signal instead of the injected 2-, 4-, or 7-day periods. This is a competing-signal failure mode, not evidence that the target lacks a signal.
+- TIC 346418409 had a 1061.93-day gap between its two selected sectors and a mean observed-transit fraction of only 0.039; its exact recovery was 1/18. The low recovery coincides with poor event-window coverage, illustrating why a non-detection cannot be interpreted without observation context. This pilot does not establish causality or a calibrated gap-response curve.
+
+TIC 24265684 achieved 18/18 exact recoveries in its single-sector product, but this is only one target and one short observing baseline. The confirmed-host and false-positive reference statuses were retained as provenance and were not passed to the blind BLS search. The false-positive target is a source-confusion example, not a signal-free negative control.
+
+This remains a small purposive engineering pilot: two epochs per period-depth configuration, no signal-free negative control, no masking of known natural astrophysical signals, and no mission-wide completeness claim. The 42.2% figure must not be presented as TESS-wide performance.
 
 ## 1. Select targets and retrieve public products
 
@@ -66,7 +89,7 @@ python -m unseen.fetch_tess_cohort \
   --max-products-per-target 10
 ```
 
-The downloader filters MAST search results to public products, the requested exposure time and optional sectors. It downloads with `quality_bitmask="none"` so the original quality flags remain available, saves the exact product filename/data URI and file hashes, and writes `raw_cohort_manifest.json`. Use a new, empty output directory for every retrieval; the fetcher refuses to overwrite an existing run. The raw CSV uses Lightkurve's `time`, `flux` and `quality` fields; the exact FITS flux-column semantics are retained as provenance and must be checked before scientific interpretation.
+The downloader filters MAST search results to public products, the requested exposure time and optional sectors. It downloads with `quality_bitmask="none"` so the original quality flags remain available, saves the exact product filename/data URI and file hashes, and writes `raw_cohort_manifest.json`. Use a new, empty output directory for every retrieval; the fetcher refuses to overwrite an existing run. The analysis CSV is constructed directly from the FITS TIME, PDCSAP_FLUX (preferred; SAP_FLUX is recorded as a fallback), PDCSAP_FLUX_ERR/SAP_FLUX_ERR when present, and QUALITY columns. The generic Lightkurve .flux property is not used for the analysis values. FITS BJDREFI/BJDREFF, TIMEUNIT, TIMESYS, selected flux field and column unit are retained in provenance.
 
 Targets with no matching public products are listed under `unavailable_targets`; this is archive availability, not evidence of no TCE or no astronomical signal. Search/download errors are recorded separately. Both states are carried into the processed manifest rather than silently dropping those targets. The injection evaluator requires at least one successfully processed observation and will not turn an unavailable target into a negative example. The downloader does not choose targets or assign astronomical labels.
 
