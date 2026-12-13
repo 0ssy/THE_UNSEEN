@@ -150,7 +150,7 @@ The bundle requires exact matching TIC identifiers and preserves both full evide
 
 ## TESS Exo.MAST archive cross-reference
 
-The current target-level bundle deliberately does not claim that the CSV row and DV XML record are the same TCE. The next step is to audit exact target/sector/TCE context against Exo.MAST:
+The target-level bundle deliberately does not claim that the CSV row and DV XML record are the same TCE. THE UNSEEN now has a live audit that checks the exact target/sector/TCE context against Exo.MAST, resolves the linked DVR XML through the MAST product manifest, and compares the CSV, XML, and Exo.MAST fit measurements:
 
 ```bash
 unseen-audit-tess-exomast-reference \\
@@ -189,7 +189,7 @@ unseen-audit-tess-tce-candidate-linkage \
   --output data/processed/uere/tess_candidate_linkage_audit.json
 ```
 
-The audit requires agreement on TIC, sector, TCE number, search identifier, exact MAST product URI, downloaded XML hash, converged all-transits fit, and mapped fit measurements. It keeps CSV max-single-event sigma distinct from Exo.MAST MAXSES (which matches XML maxSesInMes in the sampled product), and its numeric tolerances are provisional for this one product pair. It keeps the TPS candidate ephemeris distinct from the later DV all-transits-fit ephemeris. A passing result supports a same-search TCE product link for this one archive example; it is not a planet confirmation or independent validation. The first live TIC 24265684 / Sector 1 / TCE 1 result passed all 8 identity checks, 5 fit comparisons, 3 candidate-statistic comparisons, and 7 Exo.MAST header comparisons; see the [checked-in summary](results/real_data/tess_tce_candidate_linkage_tic24265684_sector1_summary.json) and [linkage audit contract](docs/tess_tce_candidate_linkage.md).
+The GitHub Actions workflow is now parameterized for manual runs: supply the exact TIC, sector range, TCE number, TCE CSV URL, and `tceid` instead of editing a hard-coded workflow. It validates the archive URL and retains the strict current-schema gate; see the [reusable workflow instructions](docs/tess_tce_candidate_linkage.md#reusable-live-workflow). The audit requires agreement on TIC, sector, TCE number, search identifier, exact MAST product URI, downloaded XML hash, converged all-transits fit, and mapped fit measurements. It keeps CSV max-single-event sigma distinct from Exo.MAST MAXSES (which matches XML maxSesInMes in the sampled product), and its numeric tolerances are provisional for this one product pair. It keeps the TPS candidate ephemeris distinct from the later DV all-transits-fit ephemeris. A passing result supports a same-search TCE product link for this one archive example; it is not a planet confirmation or independent validation. The first live TIC 24265684 / Sector 1 / TCE 1 result passed all 8 identity checks, 5 fit comparisons, 3 candidate-statistic comparisons, and 7 Exo.MAST header comparisons; see the [checked-in summary](results/real_data/tess_tce_candidate_linkage_tic24265684_sector1_summary.json) and [linkage audit contract](docs/tess_tce_candidate_linkage.md).
 
 ## TESS SPOC TCE CSV evidence card
 
