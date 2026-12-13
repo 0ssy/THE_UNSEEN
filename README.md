@@ -135,6 +135,19 @@ python -m unseen.tess_tce_provenance_audit --inventory data/raw/tess_tce_archive
 
 The audit groups exact header layouts and flags same-filename schema changes. It treats first public availability as unknown unless an explicit evidence ledger supports the timestamp; `Created Date` and HTTP `Last-Modified` remain diagnostic only. See [TCE schema and provenance audit](docs/tess_tce_provenance_audit.md).
 
+## TESS cross-product evidence bundle
+
+Once separate CSV and DV XML cards have been generated, they can be packaged at target level:
+
+```bash
+unseen-build-tess-cross-product-bundle \\
+  --csv-card data/processed/uere/tess_tce_csv_evidence_card.json \\
+  --xml-card data/processed/uere/tess_dvr_evidence_card.json \\
+  --output data/processed/uere/tess_cross_product_evidence_bundle.json
+```
+
+The bundle requires exact matching TIC identifiers and preserves both full evidence cards, investigation IDs, product hashes, and assessments. It deliberately reports candidate correspondence as `not_established`: a shared target does not prove that two product records refer to the same TCE. It does not merge measurements, overwrite provenance, infer first-public availability, or fill missing observation metrics. See [the cross-product bundle contract](docs/tess_cross_product_bundle.md).
+
 ## TESS SPOC TCE CSV evidence card
 
 The schema-locked CSV adapter reads one selected row from a local MAST TCE statistics CSV:
