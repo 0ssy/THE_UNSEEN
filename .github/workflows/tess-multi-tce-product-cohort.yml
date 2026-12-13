@@ -148,7 +148,7 @@ jobs:
               print(f"filename={filename}", file=output)
           PY
 
-      - name: Download and parse TCE planet number 1 from the exact DVR XML
+      - name: Download and parse this matrix TCE planet number from the exact DVR XML
         run: |
           python -m unseen.download_tess_dvr_product \
             --data-uri "${{ steps.resolve.outputs.data_uri }}" \
@@ -220,7 +220,7 @@ jobs:
               print(f"status={result['status']}", file=output)
           PY
 
-      - name: Upload derived multi-sector linkage evidence
+      - name: Upload derived multi-TCE linkage evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
