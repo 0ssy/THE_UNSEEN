@@ -61,6 +61,11 @@ jobs:
           PYTHONPATH: src
         run: python -m unseen.evaluate_bayesian_follow_up_ib1 --dataset-dir "$RUNNER_TEMP/ib1" --split test --seed 20261214 --budget 3 --draws 64 --output "$RUNNER_TEMP/ib1_bayesian_follow_up.json"
 
+      - name: Run uncertainty-aware stopping sensitivity
+        env:
+          PYTHONPATH: src
+        run: python -m unseen.evaluate_bayesian_follow_up_ib1 --dataset-dir "$RUNNER_TEMP/ib1" --split test --seed 20261214 --budget 3 --draws 64 --minimum-eig-per-cost 0.02 --posterior-confidence-threshold 0.95 --output "$RUNNER_TEMP/ib1_bayesian_follow_up_stopping.json"
+
       - name: Run five-seed Bayesian follow-up sensitivity
         env:
           PYTHONPATH: src
@@ -81,6 +86,7 @@ jobs:
           name: ib1-bayesian-follow-up-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/ib1_bayesian_follow_up.json
+            ${{ runner.temp }}/ib1_bayesian_follow_up_stopping.json
             ${{ runner.temp }}/ib1_bayesian_follow_up_seed_sensitivity.json
             ${{ runner.temp }}/ib1_bayesian_follow_up_model_misspecification.json
           if-no-files-found: error

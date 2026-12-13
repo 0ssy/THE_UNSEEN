@@ -70,6 +70,24 @@ The EIG policy also used more of the available synthetic budget on average than 
 
 The complete per-seed metrics, paired differences, and aggregate results are in `results/independent_benchmark/ib1_bayesian_follow_up_seed_sensitivity_summary.json`. The dedicated five-seed CI run is [49007730763](https://github.com/0ssy/THE_UNSEEN/actions/runs/49007730763); the full regression suite passed on Python 3.10, 3.11, and 3.12 in [49007730742](https://github.com/0ssy/THE_UNSEEN/actions/runs/49007730742).
 
+## Uncertainty-aware stopping rules
+
+The evaluator now supports two optional stopping criteria for the expected-information-gain policy:
+
+- **Posterior-confidence stop:** stop when max(p_present, 1 - p_present) reaches a user-specified threshold.
+- **Marginal-value stop:** stop when the best selected action's estimated expected information gain divided by its simulated cost falls below a user-specified nats-per-cost-unit threshold.
+
+Example sensitivity run:
+
+```bash
+python -m unseen.evaluate_bayesian_follow_up_ib1 \
+  --split test --seed 20261214 --budget 3 --draws 64 \
+  --minimum-eig-per-cost 0.02 \
+  --posterior-confidence-threshold 0.95
+```
+
+A threshold of zero disables the marginal-value rule; omitting the posterior threshold disables the confidence rule. Both rules apply only to the EIG strategy, not the random, quality-gap, or legacy baselines. The report records stop reasons, action counts, and realized simulated cost. The thresholds are experimental sensitivity parameters, not calibrated mission decision limits. A high posterior can be confidently wrong under model misspecification, so confidence stopping must be assessed alongside the mismatch stress test rather than presented as a universal safe stopping rule. Simulated cost units are not telescope time or money.
+
 ## Leakage boundary
 
 Eligible cases are public primary non-detections with at least one usable observation. The initial posterior and each policy's first action are calculated from public evidence before the hidden labels file is opened. Hidden physical truth is used only by the follow-up measurement simulator and final scoring; it is not passed to the action-selection function. The simulator reads only the physical-presence bit to choose the null or signal-present branch; the hidden physical depth is not used. Signal depth and event count for a simulated follow-up are sampled from the current model posterior. The final metrics compare posterior probabilities with the simulator's physical-presence variable, not with the five-class UERE outcome label.
