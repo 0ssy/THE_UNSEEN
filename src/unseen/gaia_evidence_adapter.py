@@ -22,7 +22,7 @@ from unseen.evidence_engine import EvidenceReasoningEngine
 from unseen.evidence_models import EvidenceCase, ObservationMetrics, SignalEvidence
 
 
-METHOD_VERSION = "uere-mission-adapter-v0.2.0"
+METHOD_VERSION = "uere-mission-adapter-v0.3.0"
 _ALLOWED_BANDS = {"G", "BP", "RP"}
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -64,6 +64,7 @@ def build_evidence_case(
     scope_definition_id=None,
     comparison_target_id=None,
     comparison_crossmatch_method=None,
+    source_manifest_json=None,
 ):
     """Build a UERE case from one source and one Gaia DR3 photometric band.
 
@@ -157,8 +158,12 @@ def build_evidence_case(
         "data_release": "Gaia DR3",
         "photometric_band": band,
         "flux_unit_in_source_product": "electron s-1",
-        "time_axis": "Gaia DR3 BJD days from 2010-01-01 reference epoch, as supplied by the archive export.",
-        "quality_filter": "rejected_by_photometry == false; finite time, positive finite flux, and positive finite flux_error",
+        "time_axis": "Gaia DR3 BJD (TCB) days from 2010-01-01T00:00:00 reference epoch, as supplied by the archive export.",
+        "quality_filter": (
+            "rejected_by_photometry == false (for the Gaia@AIP fetcher this maps to "
+            "photometry_flag_noisy_data == false); finite time, positive finite flux, "
+            "and positive finite flux_error"
+        ),
         "total_band_rows": total,
         "usable_rows": len(times),
         "rows_rejected_by_photometry": rejected_by_photometry,
@@ -173,6 +178,41 @@ def build_evidence_case(
         },
         "scope_definition_id": "gaia-dr3-per-transit-photometric-variability-monitoring-v1",
     }
+    if source_manifest_json is not None:
+        manifest_path = Path(source_manifest_json)
+        with manifest_path.open("r", encoding="utf-8") as handle:
+            source_manifest = json.load(handle)
+        manifest_source = str(source_manifest.get("source_metadata", {}).get("source_id", ""))
+        if manifest_source != expected_source:
+            raise ValueError(
+                "Gaia source manifest source_id does not match the requested source_id."
+            )
+        manifest_csv_hash = source_manifest.get("csv_sha256")
+        if manifest_csv_hash and manifest_csv_hash != provenance["source_file_sha256"]:
+            raise ValueError(
+                "Gaia source manifest CSV hash does not match the supplied epoch-photometry CSV."
+            )
+        source_metadata = source_manifest.get("source_metadata", {})
+        provenance.update({
+            "source_manifest_file": _portable_path(manifest_path),
+            "source_manifest_sha256": _sha256(manifest_path),
+            "archive_service": source_manifest.get("data_provider"),
+            "archive_tap_url": source_manifest.get("tap_url"),
+            "source_table": source_manifest.get("source_table"),
+            "reference_table": source_manifest.get("reference_table"),
+            "source_table_doi": source_manifest.get("source_table_doi"),
+            "source_table_license": source_manifest.get("source_table_license"),
+            "source_selection_protocol": source_manifest.get("source_selection_protocol"),
+            "source_query_sha256": source_manifest.get("source_query_sha256"),
+            "source_retrieved_at_utc": source_manifest.get("retrieved_at_utc"),
+            "reference_period_days": source_metadata.get("reference_period_days"),
+            "reference_period_error_days": source_metadata.get("reference_period_error_days"),
+            "reference_classification": source_metadata.get("reference_classification"),
+            "reference_peak_to_peak_g_mag": source_metadata.get("reference_peak_to_peak_g_mag"),
+            "reference_num_clean_epochs_g": source_metadata.get("num_clean_epochs_g"),
+            "quality_flag_mapping": source_manifest.get("quality_flag_mapping"),
+        })
+
     if comparison_group_id:
         provenance["comparison_group_id"] = comparison_group_id
         provenance["scope_definition_id"] = scope_definition_id
@@ -240,6 +280,7 @@ def main():
     parser.add_argument("--scope-definition-id", default=None)
     parser.add_argument("--comparison-target-id", default=None)
     parser.add_argument("--comparison-crossmatch-method", default=None)
+    parser.add_argument("--source-manifest", default=None, help="Optional Gaia@AIP source-query/provenance JSON.")
     parser.add_argument("--output", default="gaia_evidence_record.json")
     args = parser.parse_args()
 
@@ -254,6 +295,7 @@ def main():
         scope_definition_id=args.scope_definition_id,
         comparison_target_id=args.comparison_target_id,
         comparison_crossmatch_method=args.comparison_crossmatch_method,
+        source_manifest_json=args.source_manifest,
     )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
