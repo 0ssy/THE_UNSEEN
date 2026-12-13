@@ -69,6 +69,12 @@ The unit tests use synthetic CSV rows with a test-only schema registry. The GitH
 
 The integration sample is one Sector 1 product and does not establish compatibility with every TCE CSV vintage, sector, pipeline run, or schema. The current schema registry must be expanded only after an exact product header and authoritative field semantics have been reviewed.
 
+## Real archive smoke-test record
+
+The live GitHub Actions integration workflow downloaded the exact MAST Sector 1 TCE statistics CSV and adapted its first data row. The derived, non-raw summary is checked in at [the TIC 24265684 evidence summary](../results/real_data/tess_tce_csv_adapter_tic24265684_sector1_summary.json).
+
+The selected record is TCE ID `00024265684-01` for TIC 24265684. Its converged DV all-transits fit reports a 9.02618-day period, 0.967348-hour duration, and 504.129 ± 124.987 ppm depth. The upstream maximum MES is 8.64574; the distinct all-transits model-fit SNR is 9.952743. The UERE assessment is `signal_detected`, `not_assessed` observation quality, and `candidate_reported_upstream` confidence. All observation-completeness, sensitivity, noise, cadence, gap, and event-coverage metrics remain null. This is one row-level adapter integration test, not independent candidate validation or a scientific performance result.
+
 ## Provenance and availability
 
 The evidence card records the source filename and SHA-256, exact source URL when supplied, archive preamble, schema registry version, schema ID, header hash, selected row index, and field mapping. Product `Created Date`, HTTP `Last-Modified`, and local retrieval time are metadata only; none proves first public availability to an analyst.
