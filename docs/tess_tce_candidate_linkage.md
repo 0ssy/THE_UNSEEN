@@ -30,7 +30,7 @@ The GitHub Actions workflow `.github/workflows/tess-exomast-cross-reference.yml`
 
 The workflow validates that the CSV URL is HTTPS on `archive.stsci.edu` and points into the TESS TCE catalog path. It then queries Exo.MAST, resolves the linked DVR XML through the DVT observation identifier and exact MAST product manifest, downloads the exact XML dataURI, and runs the CSV adapter, target-level bundle, and candidate-linkage audit. It uploads the evidence cards and audit as a run artifact; raw archive products are not committed.
 
-The workflow does not infer the CSV URL or `tceid` from a TIC alone. The caller must provide the exact CSV product and row identifier. The current CSV adapter supports only the registered 123-column schema; a different header is rejected rather than silently mapped. A successful run on a second target would broaden the real-product integration evidence, but would still not establish archive-wide compatibility.
+The workflow does not infer the CSV URL from a TIC alone. The caller must provide the exact CSV product; the adapter can select one row either by exact `tceid` or by the paired exact TIC identifier and TCE planet number, rejecting missing or ambiguous matches. TCE planet numbers are scoped to the exact search product and are not assumed stable across pipeline reruns. The current CSV adapter supports only the registered 123-column schema; a different header is rejected rather than silently mapped. A successful run on a second target would broaden the real-product integration evidence, but would still not establish archive-wide compatibility.
 
 ## Linkage evidence required
 
@@ -38,7 +38,7 @@ The audit requires all of the following:
 
 1. Exact TIC identity agreement across the CSV card, XML card, and Exo.MAST metadata.
 2. Exact TCE number agreement between the CSV's TCE planet number, Exo.MAST's sector/TCE listing, and the XML's DV planet number.
-3. Exact sector-range agreement, with the XML product filename and observed-sector metadata consistent with the selected sector.
+3. Exact sector-range agreement across the CSV product preamble, Exo.MAST request, DVT observation ID, and MAST DVR XML filename. Single-sector and multi-sector ranges are both supported; the filename's exact range is compared rather than assuming the XML root's observed-sector list has identical formatting.
 4. Exact search identifier agreement between the CSV product preamble, Exo.MAST TESSDatetime, the DVT filename, and the MAST-manifest DVR XML filename.
 5. The MAST-manifest dataURI must be the same URI recorded by the XML download manifest and XML evidence card.
 6. The downloaded XML SHA-256 must agree between the download manifest and XML evidence card.
