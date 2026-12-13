@@ -12,7 +12,7 @@ The Gaia DR3 epoch_photometry table stores one row per source, with array-valued
 
 - G-band flux and uncertainty are transit-averaged electron s-1 values from g_transit_flux and g_transit_flux_error.
 - g_transit_time is BJD days from 2010-01-01T00:00:00. Gaia DR3 time coordinates are TCB; the adapter records BJD (TCB), not UTC or TDB.
-- rejected_by_photometry is mapped only to photometry_flag_noisy_data. This is the G-band per-transit noisy-data flag.
+- Gaia DR3 epoch_photometry does not expose a whole-transit photometry-rejection field. The adapter schema requires rejected_by_photometry, so the fetcher sets it false for all rows rather than inventing a rejection. photometry_flag_noisy_data is preserved separately as a G-band per-transit quality indicator and summarized in provenance; it is not used to exclude rows.
 - The individual CCD unavailable/reject flags are retained in the CSV. They are not collapsed into a whole-transit rejection.
 - variability_flag_g_reject is retained as provenance only. It is not used as a photometry-quality exclusion because it reflects variability processing, not the photometry quality decision.
 - No transit-search result is inferred. observed_fraction, relative_sensitivity and event_coverage remain unknown because this Gaia time series does not define a target-specific planned observing window or transit-search sensitivity.
