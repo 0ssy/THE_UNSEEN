@@ -189,7 +189,7 @@ unseen-audit-tess-tce-candidate-linkage \
   --output data/processed/uere/tess_candidate_linkage_audit.json
 ```
 
-The audit requires agreement on TIC, sector, TCE number, search identifier, exact MAST product URI, downloaded XML hash, converged all-transits fit, and mapped fit measurements. It keeps the TPS candidate ephemeris distinct from the later DV all-transits-fit ephemeris. A passing result supports a same-search TCE product link for this one archive example; it is not a planet confirmation or independent validation. See [the linkage audit contract](docs/tess_tce_candidate_linkage.md).
+The audit requires agreement on TIC, sector, TCE number, search identifier, exact MAST product URI, downloaded XML hash, converged all-transits fit, and mapped fit measurements. It keeps the TPS candidate ephemeris distinct from the later DV all-transits-fit ephemeris. A passing result supports a same-search TCE product link for this one archive example; it is not a planet confirmation or independent validation. The first live TIC 24265684 / Sector 1 / TCE 1 result passed all 8 identity checks, 5 fit comparisons, 3 candidate-statistic comparisons, and 7 Exo.MAST header comparisons; see the [checked-in summary](results/real_data/tess_tce_candidate_linkage_tic24265684_sector1_summary.json) and [linkage audit contract](docs/tess_tce_candidate_linkage.md).
 
 ## TESS SPOC TCE CSV evidence card
 
