@@ -23,6 +23,9 @@ DATA_ACKNOWLEDGEMENT = (
     "This work has made use of data from the European Space Agency (ESA) mission Gaia, "
     "processed by the Gaia Data Processing and Analysis Consortium (DPAC)."
 )
+PROVIDER_ACKNOWLEDGEMENT = (
+    "Gaia@AIP is a service by the Leibniz-Institute for Astrophysics Potsdam (AIP)."
+)
 
 _G_TRANSIT_ARRAYS = (
     "transit_id",
@@ -273,6 +276,7 @@ def fetch_gaia_epoch_photometry(
         "source_table_license": TABLE_LICENSE,
         "reference_table_license": TABLE_LICENSE,
         "data_acknowledgement": DATA_ACKNOWLEDGEMENT,
+        "provider_acknowledgement": PROVIDER_ACKNOWLEDGEMENT,
         "source_selection_protocol": (
             "Join Gaia DR3 RR Lyrae catalogue to epoch_photometry; select the source with "
             "the largest n_transits among rows with n_transits and num_clean_epochs_g "
