@@ -1,0 +1,117 @@
+{
+  "experiment": "IB1-OOD1.0 frozen-profile synthetic observation-shift stress evaluation",
+  "workflow_run_id": 49003898675,
+  "workflow_run_url": "https://github.com/0ssy/THE_UNSEEN/actions/runs/49003898675",
+  "generator_seed": 20261213,
+  "per_family": 250,
+  "record_count": 1000,
+  "label_counts": {
+    "signal_detected": 219,
+    "absence_supported_within_scope": 2,
+    "missed_due_to_observation": 203,
+    "inconclusive": 538,
+    "not_observed": 38
+  },
+  "partition": "test",
+  "profile_id": "IB1-evaluation-profile-v1",
+  "metrics": {
+    "accuracy": 0.996,
+    "balanced_accuracy": 0.7992565055762082,
+    "macro_f1": 0.7982761134193455,
+    "false_absence_count": 0,
+    "false_absence_rate": 0,
+    "abstention_count": 538,
+    "abstention_rate": 0.538,
+    "coverage": 0.462,
+    "selective_accuracy": 0.9956709956709957
+  },
+  "per_class": {
+    "absence_supported_within_scope": {
+      "support": 2,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0
+    },
+    "inconclusive": {
+      "support": 538,
+      "precision": 0.9962825278810409,
+      "recall": 0.9962825278810409,
+      "f1": 0.9962825278810409
+    },
+    "missed_due_to_observation": {
+      "support": 203,
+      "precision": 0.9902439024390244,
+      "recall": 1,
+      "f1": 0.9950980392156863
+    },
+    "not_observed": {
+      "support": 38,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "signal_detected": {
+      "support": 219,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    }
+  },
+  "confusion_matrix": {
+    "absence_supported_within_scope": {
+      "absence_supported_within_scope": 0,
+      "inconclusive": 2,
+      "missed_due_to_observation": 0,
+      "not_observed": 0,
+      "signal_detected": 0
+    },
+    "inconclusive": {
+      "absence_supported_within_scope": 0,
+      "inconclusive": 536,
+      "missed_due_to_observation": 2,
+      "not_observed": 0,
+      "signal_detected": 0
+    },
+    "missed_due_to_observation": {
+      "absence_supported_within_scope": 0,
+      "inconclusive": 0,
+      "missed_due_to_observation": 203,
+      "not_observed": 0,
+      "signal_detected": 0
+    },
+    "not_observed": {
+      "absence_supported_within_scope": 0,
+      "inconclusive": 0,
+      "missed_due_to_observation": 0,
+      "not_observed": 38,
+      "signal_detected": 0
+    },
+    "signal_detected": {
+      "absence_supported_within_scope": 0,
+      "inconclusive": 0,
+      "missed_due_to_observation": 0,
+      "not_observed": 0,
+      "signal_detected": 219
+    }
+  },
+  "leakage_audit": {
+    "ground_truth_passed_to_reasoning_engine": false,
+    "ground_truth_loaded_after_assessment": true,
+    "hidden_truth_fields_absent": true,
+    "scenario_family_names_absent_from_evidence": true,
+    "sha256_fingerprints_verified": true
+  },
+  "interpretation": {
+    "accuracy_is_misleading_under_severe_class_imbalance": true,
+    "absence_supported_within_scope_is_not_recovered": true,
+    "false_absence_predictions_were_not_observed": true,
+    "meaning": "The frozen profile made no unsupported absence claims in this run, but it also failed to identify either of the two simulator-labelled scoped-absence cases. Accuracy 0.996 is dominated by class distribution and must not be presented alone. Balanced accuracy and macro F1 are materially lower. Results are specific to this synthetic stress generator and inherited label convention."
+  },
+  "limitations": [
+    "Synthetic out-of-generator stress test only; not real astronomy or mission generalisation.",
+    "Only two cases have the absence_supported_within_scope label, so its recall estimate is extremely unstable.",
+    "The label oracle uses thresholds observed_fraction >= 0.60, relative_sensitivity >= 0.50, noise_level <= 0.30, event_coverage >= 0.50, while the frozen UERE evaluation profile uses stricter thresholds 0.65, 0.55, 0.25, 0.55; this is part of the stress mismatch and explains why scoped absence may be withheld.",
+    "No raw photometry, calibrated instrument response, realistic correlated stellar/instrument noise, or expert labels.",
+    "No threshold tuning is performed on this test set."
+  ]
+}
