@@ -104,6 +104,23 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
         public_mask.to_numpy() & exposure_mask & sector_mask & provenance_mask
     )
     selected = table.loc[selected_mask].copy().reset_index(drop=True)
+    if not selected.empty:
+        sort_columns = []
+        if sector_column is not None:
+            selected["_sector_sort"] = pd.to_numeric(
+                selected[sector_column], errors="coerce"
+            )
+            sort_columns.append("_sector_sort")
+        sort_columns.extend(["productFilename", "_search_index"])
+        selected = (
+            selected.sort_values(
+                by=sort_columns,
+                kind="mergesort",
+                na_position="last",
+            )
+            .drop(columns=["_sector_sort"], errors="ignore")
+            .reset_index(drop=True)
+        )
     counts = {
         "search_result_count": int(len(table)),
         "selected_public_exposure_sector_count": int(np.sum(selected_mask)),
@@ -259,6 +276,7 @@ def fetch_tess_cohort(
                 unavailable_targets.append({
                     "target_id": target_id,
                     "selection_rationale": rationale,
+                    "target_selection_metadata": target.get("selection_metadata"),
                     "query": query,
                     "selection_counts": selection_counts,
                     "status": "no_matching_public_products",
@@ -357,6 +375,7 @@ def fetch_tess_cohort(
             download_errors.append({
                 "target_id": target_id,
                 "selection_rationale": rationale,
+                "target_selection_metadata": target.get("selection_metadata"),
                 "query": query,
                 "error_type": type(exc).__name__,
                 "error": str(exc),
