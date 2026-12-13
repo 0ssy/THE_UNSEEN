@@ -1,0 +1,209 @@
+name: TESS expanded 11-target real-light-curve injection pilot
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/manifests/tess_expanded_11_target_injection_pilot.example.json"
+      - "src/unseen/fetch_tess_cohort.py"
+      - "src/unseen/preprocess_tess_cohort.py"
+      - "src/unseen/evaluate_tess_injection_cohort.py"
+      - "tests/test_fetch_tess_cohort.py"
+      - "tests/test_tess_expanded_injection_manifest.py"
+      - "pyproject.toml"
+      - ".github/workflows/tess-expanded-11-target-injection-pilot.yml"
+      - "README.md"
+      - "docs/tess_expanded_11_target_injection_pilot.md"
+      - "docs/closeout_status.md"
+      - "docs/nasa_tess_operational_readiness.md"
+  workflow_dispatch:
+
+concurrency:
+  group: tess-expanded-11-target-injection-pilot-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  real-data-injection-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run cohort fetcher and manifest regression tests
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p "test_fetch_tess_cohort.py" -v
+          python -m unittest discover -s tests -p "test_tess_expanded_injection_manifest.py" -v
+
+      - name: Retrieve selected public SPOC products for 11-target cohort
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.fetch_tess_cohort \
+            --target-manifest data/manifests/tess_expanded_11_target_injection_pilot.example.json \
+            --output-dir "$RUNNER_TEMP/tess-expanded-11-target/raw" \
+            --max-products-per-target 2 \
+            --exptime-seconds 120
+
+      - name: Require sufficient independent targets and verified PDCSAP flux
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-expanded-11-target"
+          data = json.loads((root / "raw/raw_cohort_manifest.json").read_text())
+          added_ids = {
+              "TIC 257605131", "TIC 55650590", "TIC 259962054",
+              "TIC 220479565", "TIC 420112589", "TIC 198212955",
+          }
+          retrieved_ids = {item["target_id"] for item in data["observations"]}
+          retrieved_added = retrieved_ids & added_ids
+          unverified_flux = [
+              {
+                  "target_id": item["target_id"],
+                  "product": source["mast_product_metadata"].get("product_filename"),
+                  "flux_field": source["mast_product_metadata"].get("flux_field"),
+                  "flux_field_matches": source["mast_product_metadata"].get("flux_field_matches"),
+                  "fits_flux_columns": source["mast_product_metadata"].get("fits_flux_columns"),
+                  "fits_header_flux_column": source["mast_product_metadata"].get("fits_header_flux_column"),
+                  "lightkurve_meta_flux_column": source["mast_product_metadata"].get("lightkurve_meta_flux_column"),
+              }
+              for item in data["observations"]
+              for source in item["source_files"]
+              if (
+                  source.get("mast_product_metadata", {}).get("flux_semantics_verified") is not True
+                  or source.get("mast_product_metadata", {}).get("flux_field") != "PDCSAP_FLUX"
+              )
+          ]
+          summary = {
+              "requested_targets": 11,
+              "retrieved_targets": len(retrieved_ids),
+              "retrieved_added_targets": sorted(retrieved_added),
+              "unavailable_targets": data["unavailable_targets"],
+              "download_errors": data["download_errors"],
+              "selected_products": sum(len(item["source_files"]) for item in data["observations"]),
+              "unverified_flux_products": unverified_flux,
+          }
+          print(json.dumps(summary, indent=2))
+          if len(retrieved_ids) < 7:
+              raise SystemExit("Fewer than seven independent targets produced usable public SPOC products.")
+          if len(retrieved_added) < 4:
+              raise SystemExit("Fewer than four of the six newly added targets produced usable public SPOC products.")
+          if unverified_flux:
+              raise SystemExit("At least one selected product lacks verified PDCSAP_FLUX; refusing to mix flux products or run injection recovery.")
+          PY
+
+      - name: Upload retrieval diagnostics if the cohort gate fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-expanded-11-target-retrieval-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess-expanded-11-target/raw/raw_cohort_manifest.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Preprocess retrieved cohort
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.preprocess_tess_cohort \
+            --manifest "$RUNNER_TEMP/tess-expanded-11-target/raw/raw_cohort_manifest.json" \
+            --output-dir "$RUNNER_TEMP/tess-expanded-11-target/processed"
+
+      - name: Run blind injection-recovery experiment
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.evaluate_tess_injection_cohort \
+            --manifest "$RUNNER_TEMP/tess-expanded-11-target/processed/processed_cohort_manifest.json" \
+            --output "$RUNNER_TEMP/tess-expanded-11-target/injection_recovery_results.json" \
+            --periods-days 2 4 7 \
+            --depths 0.001 0.003 0.005 \
+            --injection-durations-hours 2 \
+            --epochs-per-configuration 2 \
+            --min-period-days 1 \
+            --max-period-days 10 \
+            --seed 20261221
+
+      - name: Build reproducible expanded-cohort summary
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-expanded-11-target"
+          raw = json.loads((root / "raw/raw_cohort_manifest.json").read_text())
+          processed = json.loads((root / "processed/processed_cohort_manifest.json").read_text())
+          results = json.loads((root / "injection_recovery_results.json").read_text())
+          retrieved_ids = {item["target_id"] for item in raw["observations"]}
+          added_ids = {
+              "TIC 257605131", "TIC 55650590", "TIC 259962054",
+              "TIC 220479565", "TIC 420112589", "TIC 198212955",
+          }
+          summary = {
+              "cohort_id": raw["cohort_id"],
+              "requested_target_count": 11,
+              "retrieved_target_count": len(raw["observations"]),
+              "retrieved_added_target_ids": sorted(retrieved_ids & added_ids),
+              "unavailable_targets": raw["unavailable_targets"],
+              "download_errors": raw["download_errors"],
+              "target_manifest_sha256": raw["target_manifest_sha256"],
+              "raw_retrieval_started_at_utc": raw["retrieval_started_at_utc"],
+              "raw_retrieved_at_utc": raw["retrieved_at_utc"],
+              "processed_manifest_sha256": results["processed_manifest_sha256"],
+              "processed_observation_count": len(processed["observations"]),
+              "processed_source_product_count": sum(len(item["source_products"]) for item in processed["observations"]),
+              "verified_flux_fields": sorted({
+                  product["mast_product_metadata"].get("flux_field")
+                  for item in raw["observations"]
+                  for product in item["source_files"]
+                  if product["mast_product_metadata"].get("flux_semantics_verified") is True
+              }),
+              "all_flux_semantics_verified": all(
+                  product["mast_product_metadata"].get("flux_semantics_verified") is True
+                  for item in raw["observations"]
+                  for product in item["source_files"]
+              ),
+              "injection_result_file": "injection_recovery_results.json",
+              "result_summary": results["summary"],
+              "summary_by_target": results["summary_by_target"],
+              "parameters": results["parameters"],
+              "interpretation_limits": results["interpretation_limits"],
+              "scientific_scope": "purposive 11-target real-light-curve injection-recovery stress pilot; not a representative cohort, natural-population completeness estimate, or signal-free negative-control study",
+          }
+          (root / "expanded_cohort_run_summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n"
+          )
+          PY
+
+      - name: Upload manifests, processed light curves, and aggregate results
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-expanded-11-target-injection-pilot-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tess-expanded-11-target/raw/raw_cohort_manifest.json
+            ${{ runner.temp }}/tess-expanded-11-target/processed/processed_cohort_manifest.json
+            ${{ runner.temp }}/tess-expanded-11-target/processed/**/*.csv
+            ${{ runner.temp }}/tess-expanded-11-target/injection_recovery_results.json
+            ${{ runner.temp }}/tess-expanded-11-target/expanded_cohort_run_summary.json
+          if-no-files-found: error
+          retention-days: 30
