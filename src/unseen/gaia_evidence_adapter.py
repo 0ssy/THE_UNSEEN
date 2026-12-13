@@ -64,6 +64,7 @@ def build_evidence_case(
     scope_definition_id=None,
     comparison_target_id=None,
     comparison_crossmatch_method=None,
+    source_manifest=None,
 ):
     """Build a UERE case from one source and one Gaia DR3 photometric band.
 
@@ -157,7 +158,7 @@ def build_evidence_case(
         "data_release": "Gaia DR3",
         "photometric_band": band,
         "flux_unit_in_source_product": "electron s-1",
-        "time_axis": "Gaia DR3 BJD days from 2010-01-01 reference epoch, as supplied by the archive export.",
+        "time_axis": "Gaia DR3 BJD in TCB minus 2455197.5 days (reference epoch 2010-01-01T00:00:00), as supplied by the archive export.",
         "quality_filter": "rejected_by_photometry == false; finite time, positive finite flux, and positive finite flux_error",
         "total_band_rows": total,
         "usable_rows": len(times),
@@ -179,6 +180,28 @@ def build_evidence_case(
     if comparison_target_id:
         provenance["comparison_target_id"] = comparison_target_id
         provenance["comparison_crossmatch_method"] = comparison_crossmatch_method
+    if source_manifest is not None:
+        manifest_path = Path(source_manifest)
+        try:
+            manifest_payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError(f"Could not read Gaia archive retrieval manifest: {exc}") from exc
+        if str(manifest_payload.get("source_id")) != expected_source:
+            raise ValueError("Gaia retrieval manifest source_id does not match the requested source_id.")
+        provenance["archive_retrieval_manifest"] = {
+            "source_file": _portable_path(manifest_path),
+            "source_file_sha256": _sha256(manifest_path),
+            "fetcher_version": manifest_payload.get("fetcher_version"),
+            "retrieved_at_utc": manifest_payload.get("retrieved_at_utc"),
+            "data_release": manifest_payload.get("data_release"),
+            "archive_service": manifest_payload.get("archive_service"),
+            "retrieval_type": manifest_payload.get("retrieval_type"),
+            "data_structure": manifest_payload.get("data_structure"),
+            "raw_archive_filename": manifest_payload.get("raw_archive_filename"),
+            "raw_archive_sha256": manifest_payload.get("raw_archive_sha256"),
+            "row_count": manifest_payload.get("row_count"),
+            "band_row_counts": manifest_payload.get("band_row_counts"),
+        }
 
     observation = ObservationMetrics(
         observed_fraction=None,
@@ -231,6 +254,7 @@ def _parse_candidate(value):
 def main():
     parser = argparse.ArgumentParser(description="Create standardized UERE evidence from Gaia DR3 epoch-photometry CSV.")
     parser.add_argument("--epoch-photometry", required=True, help="Long-form Gaia DR3 epoch-photometry CSV export.")
+    parser.add_argument("--source-manifest", default=None, help="Optional JSON manifest produced by unseen.fetch_gaia_epoch_photometry.")
     parser.add_argument("--source-id", required=True)
     parser.add_argument("--band", choices=sorted(_ALLOWED_BANDS), default="G")
     parser.add_argument("--candidate", choices=["detected", "not_detected", "unknown"], default="unknown")
@@ -254,6 +278,7 @@ def main():
         scope_definition_id=args.scope_definition_id,
         comparison_target_id=args.comparison_target_id,
         comparison_crossmatch_method=args.comparison_crossmatch_method,
+        source_manifest=args.source_manifest,
     )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
