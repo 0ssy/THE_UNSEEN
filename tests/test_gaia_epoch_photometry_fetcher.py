@@ -75,6 +75,32 @@ class GaiaEpochPhotometryFetcherTests(unittest.TestCase):
             rows = csv_path.read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(rows), 5)
 
+    def test_retries_transient_data_link_http_errors_and_records_attempts(self):
+        from requests.exceptions import HTTPError
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "gaia"
+            captured = {}
+            calls = {"count": 0}
+            success = self._mock_load(_table(), captured)
+
+            def flaky_load(**kwargs):
+                calls["count"] += 1
+                if calls["count"] < 3:
+                    raise HTTPError("temporary Gaia DataLink HTTP 500")
+                return success(**kwargs)
+
+            with patch("astroquery.gaia.Gaia.load_data", side_effect=flaky_load), patch(
+                "unseen.fetch_gaia_epoch_photometry.time.sleep"
+            ) as sleep:
+                result = fetch_gaia_dr3_epoch_photometry(123, output)
+
+            manifest = json.loads(Path(result["metadata_path"]).read_text())
+            self.assertEqual(calls["count"], 3)
+            self.assertEqual(manifest["retrieval_attempts"], 3)
+            self.assertEqual(manifest["retry_delays_seconds"], [15, 30])
+            self.assertEqual(sleep.call_count, 2)
+
     def test_rejects_product_for_a_different_source_id(self):
         with tempfile.TemporaryDirectory() as temporary:
             captured = {}
