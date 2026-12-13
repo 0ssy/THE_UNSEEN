@@ -49,6 +49,21 @@ These fields are preserved as diagnostics. Without explicit availability evidenc
 
 Each distinct ordered column layout receives a local schema identifier based on a canonical hash of the parsed column list. The inventory's raw `columns_sha256` values are retained separately because harmless header whitespace can change a raw-line hash without changing the parsed schema. If one filename occurs with more than one canonical column-layout hash, the output flags a schema change. Neither hash proves a pipeline version. No semantic aliasing is performed until each mapping is checked against a source-controlled schema description and representative archive products.
 
+## Separate DV XML evidence adapter
+
+A separate experimental adapter is available for a local TESS SPOC `_dvr.xml` or `_dvr.xml.gz` product:
+
+```bash
+python -m unseen.tess_dvr_xml_adapter \
+  --xml path/to/tess_target_dvr.xml.gz \
+  --planet-number 1 \
+  --output data/processed/uere/tess_dvr_case.json
+```
+
+It maps documented TPS/DV fields into a UERE candidate-evidence record and inventories diagnostics present in that XML. It is deliberately separate from the CSV inventory: XML field names and definitions are not used as aliases for CSV columns. The adapter leaves observation coverage, sensitivity, noise, cadence, and gaps unknown when they are not supplied by the DV XML. It also treats a TCE as an upstream pipeline report, not a planet confirmation. See [the adapter contract](tess_dvr_xml_adapter.md).
+
+The parser tests currently use a specification-derived XML fixture. They do not prove compatibility with a downloaded MAST archive product. A real archive XML file and its matching XSD/product version must be checked before this adapter is considered archive-verified.
+
 ## Acceptance boundary
 
-This implements metadata/schema inventory and a strict point-in-time evidence policy. It does not yet implement a TCE row adapter, a TCE evidence-completeness card, outcome labels, or a benchmark. Those steps require reviewed field semantics, units, per-product-version mappings, a validated availability ledger, and domain review.
+The CSV utility still implements metadata/schema inventory and a strict point-in-time evidence policy only; it does not parse TCE CSV candidate rows or assign their scientific meaning. The separate DV XML adapter creates a preliminary TCE evidence card from a local XML product, but it does not calculate completeness, validate first public availability, define outcome labels, or create a TCE benchmark. An exact-URI MAST downloader is available for reproducible acquisition of a selected public DVR XML product; its retrieval timestamp is not treated as first-public-availability evidence. The next gates are real-product/XSD compatibility verification, version-specific CSV field mappings, a validated availability ledger, and domain review.
