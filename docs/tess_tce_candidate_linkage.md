@@ -33,6 +33,8 @@ The audit requires all of the following:
 
 The audit keeps the original CSV and XML measurements separate. It does not overwrite one with the other.
 
+The audit also distinguishes similarly named statistics. In the live example, CSV tce_max_sngle_ev (14.10509) agrees with XML maxSingleEventSigma (14.105093), whereas Exo.MAST MAXSES (6.853539) agrees with XML maxSesInMes (6.853539). MAXSES is therefore not compared directly with the CSV single-event field. The numeric tolerances are provisional, pair-specific comparison bounds—not calibrated uncertainties or global TESS thresholds—and must be re-evaluated on additional products and pipeline versions.
+
 ## Important field semantics from the live example
 
 For TIC 24265684 / Sector 1 / TCE 1:
