@@ -25,6 +25,12 @@ python -m unseen.gaia_evidence_adapter \
 
 The fetcher preserves all DataLink rows, including rows rejected by photometric processing. The evidence adapter then applies its explicit filter (`rejected_by_photometry == false`, finite time, positive finite flux, and positive finite flux error) and records rejected-row counts. It does not filter on variability rejection, because doing so would preselect on a downstream variability classification.
 
+## Live integration status
+
+The first live Kepler-10 DataLink attempt (workflow run 49101601499) returned an ESA-side HTTP 500 with an internal database-connection error. A bounded retry run (49101898066) then ended with a remote disconnect. Neither run returned a DataLink table or an epoch-photometry file. These failures are recorded as archive-service availability errors; they are not evidence that the Gaia source lacks epoch photometry and are not non-detection labels.
+
+The fetcher retries transient request exceptions after 15 and 30 seconds. The integration workflow now writes and uploads a status JSON even when retrieval fails, so service errors and source-data availability remain distinguishable. The real-source integration gate stays open until a DataLink product is retrieved, hashed, parsed, and inspected.
+
 ## Evidence semantics and limitations
 
 - Gaia G/BP/RP photometry is sparse and scanning-law driven; it is not a continuous TESS/Kepler-like light curve.
