@@ -1,8 +1,6 @@
 name: TESS reference-diversity multi-target pilot
 
 on:
-  push:
-    branches: ["work/tess-multitarget-blind-injection-cohort"]
   workflow_dispatch:
 
 concurrency:
