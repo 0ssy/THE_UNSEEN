@@ -468,7 +468,9 @@ def audit_reference_cohort(
         cohort_results.append(target_result)
 
     summary["dvr_xml_unique_product_count"] = len(unique_dvr_xml_data_uris)
-    summary["tce_csv_archive_head_unique_url_count"] = len({\n        item["url"] for item in tce_csv_head_cache.values() if isinstance(item.get("url"), str)\n    })
+    summary["tce_csv_archive_head_unique_url_count"] = len({
+        item["url"] for item in tce_csv_head_cache.values() if isinstance(item.get("url"), str)
+    })
     return {
         "audit_version": AUDIT_VERSION,
         "cohort_id": manifest.get("cohort_id"),
