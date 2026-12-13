@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_SPOC_PILOT_TEMPLATE",
+  "observations": [
+    {
+      "observation_id": "TIC25155310-SPOC-S01-S05",
+      "target_id": "TIC 25155310",
+      "mission": "TESS",
+      "instrument": "SPOC",
+      "time_system": "BTJD",
+      "selection_rationale": "Existing five-sector TESS SPOC pilot target. This single-target entry is provided only to smoke-test the cohort pipeline; it is not evidence of multi-target generalisation.",
+      "sector_or_quarter_ids": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "source_files": [
+        {
+          "path": "../raw/TIC_25155310_SPOC_sector_1_1.csv",
+          "sector_id": "1",
+          "time_column": "time",
+          "flux_column": "pdcsap_flux",
+          "quality_column": "quality"
+        },
+        {
+          "path": "../raw/TIC_25155310_SPOC_sector_2_2.csv",
+          "sector_id": "2",
+          "time_column": "time",
+          "flux_column": "pdcsap_flux",
+          "quality_column": "quality"
+        },
+        {
+          "path": "../raw/TIC_25155310_SPOC_sector_3_3.csv",
+          "sector_id": "3",
+          "time_column": "time",
+          "flux_column": "pdcsap_flux",
+          "quality_column": "quality"
+        },
+        {
+          "path": "../raw/TIC_25155310_SPOC_sector_4_4.csv",
+          "sector_id": "4",
+          "time_column": "time",
+          "flux_column": "pdcsap_flux",
+          "quality_column": "quality"
+        },
+        {
+          "path": "../raw/TIC_25155310_SPOC_sector_5_5.csv",
+          "sector_id": "5",
+          "time_column": "time",
+          "flux_column": "pdcsap_flux",
+          "quality_column": "quality"
+        }
+      ]
+    }
+  ]
+}
