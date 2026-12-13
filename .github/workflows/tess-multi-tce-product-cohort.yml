@@ -11,6 +11,10 @@ on:
       - "src/unseen/tess_exomast_cross_reference.py"
       - "src/unseen/tess_mast_dvr_product_resolver.py"
       - "src/unseen/download_tess_dvr_product.py"
+      - "src/unseen/tess_dvr_xml_adapter.py"
+      - "tests/test_tess_dvr_xml_adapter.py"
+      - "src/unseen/tess_cross_product_bundle.py"
+      - "tests/test_tess_cross_product_bundle.py"
       - "src/unseen/tess_exomast_reference_cohort.py"
       - "tests/test_tess_exomast_reference_cohort.py"
       - "pyproject.toml"
@@ -53,6 +57,8 @@ jobs:
       - name: Run offline adapter and linkage regression tests
         run: |
           python -m unittest discover -s tests -p "test_tess_tce_csv_adapter.py" -v
+          python -m unittest discover -s tests -p "test_tess_dvr_xml_adapter.py" -v
+          python -m unittest discover -s tests -p "test_tess_cross_product_bundle.py" -v
           python -m unittest discover -s tests -p "test_tess_tce_candidate_linkage.py" -v
           python -m unittest discover -s tests -p "test_tess_exomast_cross_reference.py" -v
           python -m unittest discover -s tests -p "test_tess_mast_dvr_product_resolver.py" -v
