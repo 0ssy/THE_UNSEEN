@@ -58,7 +58,7 @@ jobs:
 
       - name: Validate archive states are not interpreted as physical absence
         env:
-          RESULT_PATH: ${{ runner.temp }}/tess_exomast_reference_cohort_audit.json
+          RESULT_PATH: ${{ runner.temp }}/tess_exomast_expanded_reference_cohort_audit.json
         run: |
           python - <<'PY'
           import json
@@ -140,6 +140,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tess-exomast-expanded-reference-cohort-audit-${{ github.run_id }}
-          path: ${{ runner.temp }}/tess_exomast_reference_cohort_audit.json
+          path: ${{ runner.temp }}/tess_exomast_expanded_reference_cohort_audit.json
           if-no-files-found: error
           retention-days: 30
