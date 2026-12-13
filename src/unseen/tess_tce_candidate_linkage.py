@@ -230,9 +230,12 @@ def audit_tess_tce_candidate_linkage(
             candidate_metric_comparisons[key] = _measurement_check(key, left, right, tolerance)
 
     exo_comparisons = {}
-    for key, tolerance in tolerances.items():
-        if key == "maximum_ses":
-            continue
+    exo_tolerances = {
+        **fit_tolerances,
+        "maximum_mes": candidate_tolerances["maximum_mes"],
+        "observed_transit_count": candidate_tolerances["observed_transit_count"],
+    }
+    for key, tolerance in exo_tolerances.items():
         left = fit.get(key)
         right = exo_measurements.get(key)
         if left is None or right is None:
