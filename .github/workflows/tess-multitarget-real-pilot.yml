@@ -56,7 +56,17 @@ jobs:
           data = json.loads(path.read_text())
           count = len(data["observations"])
           unverified_flux = [
-              {"target_id": item["target_id"], "product": source["mast_product_metadata"].get("product_filename")}
+              {
+                  "target_id": item["target_id"],
+                  "product": source["mast_product_metadata"].get("product_filename"),
+                  "flux_field": source["mast_product_metadata"].get("flux_field"),
+                  "flux_field_matches": source["mast_product_metadata"].get("flux_field_matches"),
+                  "fits_flux_columns": source["mast_product_metadata"].get("fits_flux_columns"),
+                  "fits_header_flux_column": source["mast_product_metadata"].get("fits_header_flux_column"),
+                  "fits_header_flux_columns": source["mast_product_metadata"].get("fits_header_flux_columns"),
+                  "lightkurve_meta_flux_column": source["mast_product_metadata"].get("lightkurve_meta_flux_column"),
+                  "flux_semantics_note": source["mast_product_metadata"].get("flux_semantics_note"),
+              }
               for item in data["observations"]
               for source in item["source_files"]
               if source.get("mast_product_metadata", {}).get("flux_semantics_verified") is not True
@@ -74,6 +84,15 @@ jobs:
           if unverified_flux:
               raise SystemExit("At least one selected product has unverified Lightkurve flux semantics; refusing to run injection recovery.")
           PY
+
+      - name: Upload metadata-only diagnostics after a failed flux audit
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-reference-diversity-flux-audit-diagnostics-\${{ github.run_id }}
+          path: \${{ runner.temp }}/tess-reference-cohort/raw/raw_cohort_manifest.json
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Preprocess retrieved cohort
         env:
