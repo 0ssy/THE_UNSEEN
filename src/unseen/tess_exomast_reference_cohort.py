@@ -27,7 +27,7 @@ from .tess_mast_dvr_product_resolver import (
 )
 
 
-AUDIT_VERSION = "tess-exomast-reference-cohort-audit-0.2.0"
+AUDIT_VERSION = "tess-exomast-reference-cohort-audit-0.3.0"
 TCE_ENTRY_RE = re.compile(r"^(s[0-9]{4}-s[0-9]{4}):TCE_([0-9]+)$")
 DVT_OBS_ID_RE = re.compile(r"^(tess[0-9]{13})-(s[0-9]{4}-s[0-9]{4})-([0-9]{16})-([0-9]{5})$")
 
@@ -159,7 +159,7 @@ def _head_tce_csv_archive_product(tess_datetime: str, sector_range: str, timeout
 
     filename = f"{tess_datetime}-{sector_range}_dvr-tcestats.csv"
     url = f"https://archive.stsci.edu/missions/tess/catalogs/tce/{filename}"
-    request = Request(url, method="HEAD", headers={"User-Agent": "THE_UNSEEN-TCE-archive-audit/0.2.0"})
+    request = Request(url, method="HEAD", headers={"User-Agent": "THE_UNSEEN-TCE-archive-audit/0.3.0"})
     checked_at = datetime.now(timezone.utc).isoformat()
     try:
         with urlopen(request, timeout=float(timeout)) as response:
