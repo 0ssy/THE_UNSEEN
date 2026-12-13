@@ -31,8 +31,9 @@
     "source_file_sha256": "9c0feb02204ba6a6ee188ae3c1b8ef810db754504a9fb4eca3e3180b80297dcd",
     "ordered_header_sha256": "687f88ba5da170db6f6341673ad45d385f82678413174ed49126e8a7912aa0c5",
     "schema_description_sha256": "ea9cc7d78173b3e7fdd3d88441e23049efa2be0999b6c953d99b103ea23fd301",
-    "schema_id": "tess_spoc_tce_csv_current_123_column",
-    "row_selection": "unique exact TIC identifier plus TCE planet number"
+    "schema_id": "tess-tce-current-2021-sector1",
+    "row_selection": "unique exact TIC identifier plus TCE planet number",
+    "schema_registry_version": "1.0.0"
   },
   "xml_product": {
     "sha256": "d328dba21c5cc60b5e97f2400b11f98da2819af5a9b0e0a57829e0c89cb9706c",
