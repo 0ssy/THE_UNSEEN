@@ -521,7 +521,7 @@ def fetch_tess_cohort(
         "limitations": [
             "Target selection is supplied by the user; this downloader does not create a representative or random astronomical cohort.",
             "No matching archive product or a failed download is an availability state, not evidence of no TCE or no astronomical signal.",
-            "The Lightkurve flux field is preserved as flux; its exact FITS FLUX_COLUMN semantics should be checked against the product header.",
+            "The Lightkurve flux field is marked verified only when its values match a named SAP_FLUX or PDCSAP_FLUX FITS column; ambiguous or unmatched flux semantics must block scientific use.",
             "The downloader preserves quality flags and downloads with quality_bitmask='none'; preprocessing applies the separately declared exact quality filter.",
             "A product listing and retrieval timestamp do not establish first public availability or a historical decision-time archive snapshot.",
         ],
