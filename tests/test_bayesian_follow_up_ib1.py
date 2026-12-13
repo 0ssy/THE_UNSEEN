@@ -5,8 +5,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
+
 from unseen.evaluate_bayesian_follow_up_seed_sensitivity import evaluate_seed_sensitivity
+from unseen.evaluate_bayesian_follow_up_misspecification import (
+    evaluate_model_misspecification,
+)
 from unseen.evaluate_bayesian_follow_up_ib1 import (
+    _followup_measurement,
     apply_action,
     evaluate,
     expected_information_gain,
@@ -88,6 +94,104 @@ class BayesianFollowUpTests(unittest.TestCase):
             self.assertLessEqual(report["mean_simulated_cost_units"], 3.0)
             self.assertGreaterEqual(report["metrics"]["brier_score"], 0.0)
             self.assertLessEqual(report["metrics"]["brier_score"], 1.0)
+
+    def test_followup_measurement_supports_deterministic_outcome_mismatch(self):
+        state = {
+            "depth_particles": np.asarray([0.01]),
+            "event_count_particles": np.asarray([5]),
+            "latent_weights": np.asarray([1.0]),
+        }
+        matched_a = _followup_measurement(True, state, self.metrics, seed=91)
+        matched_b = _followup_measurement(True, state, self.metrics, seed=91)
+        high_noise = _followup_measurement(
+            True, state, self.metrics, seed=91, noise_scale=1.5
+        )
+        weak_signal = _followup_measurement(
+            True, state, self.metrics, seed=91, signal_scale=0.5
+        )
+        heavy_tail = _followup_measurement(
+            True, state, self.metrics, seed=91,
+            noise_distribution="student_t", student_t_df=3.0,
+        )
+        self.assertEqual(matched_a, matched_b)
+        self.assertNotEqual(matched_a, high_noise)
+        self.assertNotEqual(matched_a, weak_signal)
+        self.assertNotEqual(matched_a, heavy_tail)
+
+    def test_evaluation_reports_actual_outcome_model_separately_from_policy_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dataset = Path(directory) / "dataset"
+            generate(dataset, per_family=40, seed=812)
+            matched = evaluate(
+                dataset, split="test", seed=20261214, budget=1.0, draws=16
+            )
+            mismatched = evaluate(
+                dataset,
+                split="test",
+                seed=20261214,
+                budget=1.0,
+                draws=16,
+                outcome_noise_scale=1.5,
+                outcome_signal_scale=0.7,
+                outcome_noise_distribution="student_t",
+                outcome_student_t_df=3.0,
+            )
+        self.assertEqual(
+            matched["initial_posterior_metrics"],
+            mismatched["initial_posterior_metrics"],
+        )
+        self.assertEqual(
+            mismatched["followup_outcome_model"]["noise_distribution"],
+            "student_t",
+        )
+        self.assertEqual(
+            mismatched["followup_outcome_model"]["noise_scale_multiplier"], 1.5
+        )
+        self.assertEqual(
+            mismatched["followup_outcome_model"]["signal_mean_scale_multiplier"], 0.7
+        )
+        self.assertTrue(mismatched["followup_outcome_model"]["policy_likelihood_unchanged"])
+        self.assertFalse(mismatched["decision_boundary"]["ground_truth_passed_to_action_policy"])
+
+    def test_model_misspecification_report_is_reproducible_and_paired_by_dataset_seed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "misspecification.json"
+            first = evaluate_model_misspecification(
+                output,
+                dataset_seeds=(2001, 2002),
+                per_family=30,
+                policy_seed=2027,
+                budget=1.0,
+                draws=8,
+                scenario_names=("matched", "combined_mismatch"),
+            )
+            saved = json.loads(output.read_text(encoding="utf-8"))
+            second = evaluate_model_misspecification(
+                None,
+                dataset_seeds=(2001, 2002),
+                per_family=30,
+                policy_seed=2027,
+                budget=1.0,
+                draws=8,
+                scenario_names=("matched", "combined_mismatch"),
+            )
+        self.assertEqual(first, second)
+        self.assertEqual(saved, first)
+        self.assertEqual(first["dataset_seeds"], [2001, 2002])
+        self.assertEqual(set(first["aggregate"]), {"matched", "combined_mismatch"})
+        self.assertEqual(first["paired_policy_comparisons"]["matched"]["seed_count"], 2)
+        for item in first["seed_results"]:
+            matched = item["scenario_results"]["matched"]
+            mismatch = item["scenario_results"]["combined_mismatch"]
+            self.assertEqual(
+                matched["initial_posterior_metrics"],
+                mismatch["initial_posterior_metrics"],
+            )
+            self.assertFalse(mismatch["decision_boundary"]["ground_truth_passed_to_action_policy"])
+        self.assertIn(
+            "population_sd",
+            first["aggregate"]["combined_mismatch"]["expected_information_gain"]["brier_score"],
+        )
 
     def test_multi_seed_sensitivity_is_reproducible_and_keeps_decision_boundary(self):
         with tempfile.TemporaryDirectory() as directory:
