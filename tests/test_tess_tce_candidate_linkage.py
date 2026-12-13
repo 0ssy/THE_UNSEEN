@@ -213,8 +213,11 @@ class TessTceCandidateLinkageTests(unittest.TestCase):
         csv_fit["duration_hours"] = 3.31009
         csv_fit["depth_ppm"] = 2670.21
         xml_fit["orbitalPeriodDays"]["value"] = "2.7563940624080074"
+        xml_fit["orbitalPeriodDays"]["uncertainty"] = "3.6096428E-6"
         xml_fit["transitDurationHours"]["value"] = "3.31009357191565"
+        xml_fit["transitDurationHours"]["uncertainty"] = "0.11690154"
         xml_fit["transitDepthPpm"]["value"] = "2670.2144473413096"
+        xml_fit["transitDepthPpm"]["uncertainty"] = "111.75024"
         exo_header = exomast["tce_metadata"]["DV Data Header"]
         exo_header["TPERIOD"] = 2.7563940624080074
         exo_header["TDUR"] = 3.31009357191565
@@ -230,6 +233,14 @@ class TessTceCandidateLinkageTests(unittest.TestCase):
             )
             self.assertTrue(comparison["left_precision_diagnostic"]["diagnostic_only"])
             self.assertTrue(comparison["left_precision_diagnostic"]["not_used_for_status"])
+            self.assertTrue(comparison["within_3_reference_uncertainties"])
+            self.assertTrue(comparison["uncertainty_diagnostic_only"])
+        period = result["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"]["period_days"]
+        self.assertAlmostEqual(
+            period["difference_in_reference_uncertainties"],
+            1.1254321362,
+            places=6,
+        )
 
     def test_rejects_fit_measurement_conflict(self):
         args = list(_inputs())
