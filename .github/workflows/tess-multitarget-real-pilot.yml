@@ -124,6 +124,17 @@ jobs:
               "raw_retrieved_at_utc": raw["retrieved_at_utc"],
               "processed_manifest_sha256": results["processed_manifest_sha256"],
               "processed_source_product_count": sum(len(item["source_products"]) for item in processed["observations"]),
+              "verified_flux_fields": sorted({
+                  product["mast_product_metadata"].get("flux_field")
+                  for item in raw["observations"]
+                  for product in item["source_files"]
+                  if product["mast_product_metadata"].get("flux_semantics_verified") is True
+              }),
+              "all_flux_semantics_verified": all(
+                  product["mast_product_metadata"].get("flux_semantics_verified") is True
+                  for item in raw["observations"]
+                  for product in item["source_files"]
+              ),
               "injection_result_file": "injection_recovery_results.json",
               "result_summary": results["summary"],
               "summary_by_target": results["summary_by_target"],
