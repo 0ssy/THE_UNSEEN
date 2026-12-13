@@ -72,6 +72,23 @@ jobs:
           for target in result["targets"]:
               assert target["target_archive_status"] in allowed
               assert "no_tce_listed" not in target["target_archive_status"] or "absence" not in target
+              assert target["unique_dvr_xml_product_count"] <= len(target["tce_records"])
+              for record in target["tce_records"]:
+                  if record["metadata_status"] == "retrieved_target_verified":
+                      assert record["tce_csv_manifest_status"] == "not_applicable_catalogue_level_product"
+                      head = record["tce_csv_archive_head"]
+                      assert head["method"] == "HEAD"
+                      assert head["response_body_downloaded"] is False
+                      assert head["status"] in {
+                          "available",
+                          "not_found_at_query_time",
+                          "http_error_unverified",
+                          "request_unavailable_or_unverified",
+                          "invalid_search_identifier",
+                          "invalid_sector_range",
+                          "tess_datetime_missing",
+                      }
+          assert result["summary"]["dvr_xml_unique_product_count"] <= result["summary"]["dvr_xml_product_resolved_tce_record_count"]
           print(json.dumps({
               "cohort_id": result["cohort_id"],
               "summary": result["summary"],
