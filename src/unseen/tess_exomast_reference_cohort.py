@@ -212,6 +212,7 @@ def audit_reference_cohort(
         "tce_csv_archive_head_available_count": 0,
         "tce_csv_archive_head_not_found_count": 0,
         "tce_csv_archive_head_unverified_count": 0,
+        "tce_csv_archive_head_not_probed_count": 0,
         "resfile_exact_match_tce_record_count": 0,
         "resfile_manifest_mismatch_tce_record_count": 0,
         "truncated_target_count": 0,
@@ -319,11 +320,18 @@ def audit_reference_cohort(
                 "target_identity_verified": False,
                 "dvr_xml_manifest_status": "not_assessed",
                 "tce_csv_manifest_status": "not_assessed",
+                "tce_csv_archive_head": {
+                    "status": "not_probed_metadata_unavailable",
+                    "method": "HEAD",
+                    "response_body_downloaded": False,
+                    "interpretation": "No metadata-verified TCE record was available to construct an exact catalogue URL.",
+                },
             }
             try:
                 info_result = _request_json(info_url, float(timeout))
             except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
                 record["metadata_status"] = "metadata_unavailable_or_invalid"
+                summary["tce_csv_archive_head_not_probed_count"] += 1
                 record["info_query"]["error"] = f"{type(exc).__name__}: {exc}"
                 target_result["tce_records"].append(record)
                 continue
@@ -363,6 +371,7 @@ def audit_reference_cohort(
                 "data_release": primary_header.get("DATA_REL"),
             }
             if not record["target_identity_verified"]:
+                summary["tce_csv_archive_head_not_probed_count"] += 1
                 target_result["tce_records"].append(record)
                 continue
 
@@ -432,7 +441,8 @@ def audit_reference_cohort(
                     "method": "HEAD",
                     "response_body_downloaded": False,
                     "interpretation": "No archive URL was constructed because Exo.MAST did not supply TESSDatetime.",
-                }
+                    }
+                    summary["tce_csv_archive_head_not_probed_count"] += 1
 
             target_result["unique_dvr_xml_product_count"] = len(target_xml_data_uris)
             target_result["tce_records"].append(record)
