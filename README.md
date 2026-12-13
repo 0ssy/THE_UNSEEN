@@ -175,6 +175,20 @@ unseen-resolve-tess-dvr-product \\
 
 The resolver first tries the exact Exo.MAST `RESFILE`, then can use the exact DVT observation ID to locate the corresponding `_dvr.xml` product in the MAST manifest if the `RESFILE` string differs. It still requires one unique manifest row and dataURI; it never constructs a URI or chooses a similar product. The live cross-reference workflow records the filename mismatch and, when the exact observation-linked XML is available, parses it and builds the matching CSV/XML evidence bundle. See [the MAST product resolver contract](docs/tess_mast_dvr_product_resolver.md).
 
+## Multi-target Exo.MAST archive reference audit
+
+The same archive cross-reference is now exercised across the five targets and selected sectors from the existing TESS reference-diversity pilot:
+
+```bash
+unseen-audit-tess-exomast-cohort \\
+  --manifest data/manifests/tess_exomast_reference_cohort.example.json \\
+  --timeout 20 \\
+  --max-tce-entries-per-target 25 \\
+  --output data/processed/uere/tess_exomast_reference_cohort_audit.json
+```
+
+This metadata-only audit checks Exo.MAST TCE listings, target identity, exact DVT observation IDs, MAST DVR XML product availability, and TCE statistics CSV product availability. It does not download candidate rows or infer absence from missing archive records. The manifest excludes the reference-status labels used by the separate injection-recovery pilot. See [the cohort audit contract](docs/tess_exomast_reference_cohort.md).
+
 ## TESS same-search candidate product linkage audit
 
 For a real TESS example, THE UNSEEN now checks the CSV card, DV XML card, Exo.MAST TCE metadata, and exact MAST product/download provenance together:
