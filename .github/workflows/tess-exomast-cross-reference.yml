@@ -146,7 +146,7 @@ jobs:
         run: |
           python -m unseen.download_tess_dvr_product \
             --data-uri "$DVR_DATA_URI" \
-            --xml-output "$RUNNER_TEMP/tess_24265684_sector1_dvr.xml.gz" \
+            --xml-output "$RUNNER_TEMP/tess_24265684_sector1_dvr.xml" \
             --planet-number 1 \
             --card-output "$RUNNER_TEMP/tess_24265684_dvr_card.json" \
             --manifest-output "$RUNNER_TEMP/tess_24265684_dvr_manifest.json"
