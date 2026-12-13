@@ -149,7 +149,7 @@ def _validate_source_url(source_url: str | None) -> str | None:
     return source_url
 
 
-def _select_row(handle, columns, *, tce_id: str | None, row_index: int | None, tce_id_column: str):
+def _select_row(handle, columns, *, tce_id: str | None, row_index: int | None, tic_id: str | None, tce_number: int | None, tce_id_column: str, target_id_column: str, tce_number_column: str):
     reader = csv.DictReader(handle, fieldnames=columns)
     selected = None
     selected_index = None
@@ -163,13 +163,30 @@ def _select_row(handle, columns, *, tce_id: str | None, row_index: int | None, t
             if index == row_index:
                 selected, selected_index = row, index
                 break
-        elif str(row.get(tce_id_column, "")).strip() == tce_id:
-            matches += 1
-            if matches > 1:
-                raise ValueError(f"TCE identifier {tce_id!r} occurs more than once in this CSV.")
-            selected, selected_index = row, index
+        elif tce_id is not None:
+            if str(row.get(tce_id_column, "")).strip() == tce_id:
+                matches += 1
+                if matches > 1:
+                    raise ValueError(f"TCE identifier {tce_id!r} occurs more than once in this CSV.")
+                selected, selected_index = row, index
+        else:
+            row_tic = str(row.get(target_id_column, "")).strip()
+            row_number = str(row.get(tce_number_column, "")).strip()
+            if row_tic.isdigit() and row_number.isdigit():
+                if str(int(row_tic)) == str(int(tic_id)) and int(row_number) == tce_number:
+                    matches += 1
+                    if matches > 1:
+                        raise ValueError(
+                            f"TIC {tic_id} and TCE number {tce_number} identify more than one row in this CSV."
+                        )
+                    selected, selected_index = row, index
     if selected is None:
-        selector = f"row index {row_index}" if row_index is not None else f"TCE identifier {tce_id!r}"
+        if row_index is not None:
+            selector = f"row index {row_index}"
+        elif tce_id is not None:
+            selector = f"TCE identifier {tce_id!r}"
+        else:
+            selector = f"TIC {tic_id} and TCE number {tce_number}"
         raise LookupError(f"No TCE CSV record matched {selector}.")
     return selected, selected_index
 
@@ -179,18 +196,30 @@ def build_tce_csv_evidence(
     *,
     tce_id: str | None = None,
     row_index: int | None = None,
+    tic_id: str | None = None,
+    tce_number: int | str | None = None,
     source_url: str | None = None,
     registry_path: str | Path = DEFAULT_REGISTRY,
 ):
     """Build a UERE evidence case from one selected row in a reviewed TCE CSV schema."""
-    if (tce_id is None) == (row_index is None):
-        raise ValueError("Provide exactly one of tce_id or row_index.")
+    has_tic_selector = tic_id is not None or tce_number is not None
+    if has_tic_selector and (tic_id is None or tce_number is None):
+        raise ValueError("Provide both tic_id and tce_number for TIC/TCE selection.")
+    selector_count = int(tce_id is not None) + int(row_index is not None) + int(has_tic_selector)
+    if selector_count != 1:
+        raise ValueError("Provide exactly one selector: tce_id, row_index, or tic_id plus tce_number.")
     if row_index is not None and (
         isinstance(row_index, bool) or not isinstance(row_index, int) or row_index < 0
     ):
         raise ValueError("row_index must be a non-negative integer.")
     if tce_id is not None and (not isinstance(tce_id, str) or not tce_id.strip()):
         raise ValueError("tce_id must be a non-empty string.")
+    if has_tic_selector:
+        if not isinstance(tic_id, str) or not tic_id.strip() or not tic_id.isdigit():
+            raise ValueError("tic_id must be a non-empty numeric string.")
+        if isinstance(tce_number, bool) or not str(tce_number).isdigit() or int(tce_number) < 1:
+            raise ValueError("tce_number must be a positive integer.")
+        tce_number = int(tce_number)
     source_url = _validate_source_url(source_url)
 
     csv_path = Path(csv_path)
@@ -205,9 +234,22 @@ def build_tce_csv_evidence(
             raise UnsupportedTceCsvSchemaError(
                 "Supported TCE CSV schema has no valid registered TCE identifier column."
             )
+        target_id_column = mapping.get("target_id", {}).get("column")
+        tce_number_column = mapping.get("tce_number", {}).get("column")
+        if not isinstance(target_id_column, str) or target_id_column not in columns:
+            raise UnsupportedTceCsvSchemaError("Supported TCE CSV schema has no valid target ID column.")
+        if not isinstance(tce_number_column, str) or tce_number_column not in columns:
+            raise UnsupportedTceCsvSchemaError("Supported TCE CSV schema has no valid TCE number column.")
         row, selected_index = _select_row(
-            handle, columns, tce_id=tce_id, row_index=row_index,
+            handle,
+            columns,
+            tce_id=tce_id,
+            row_index=row_index,
+            tic_id=tic_id,
+            tce_number=tce_number,
             tce_id_column=tce_id_column,
+            target_id_column=target_id_column,
+            tce_number_column=tce_number_column,
         )
     source_tce_id = _raw_value(row, mapping, "tce_id")
     ticid = _raw_value(row, mapping, "target_id")
@@ -308,7 +350,7 @@ def build_tce_csv_evidence(
         "schema_description_url": registry["source_description"]["url"],
         "schema_description_sha256": registry["source_description"]["sha256"],
         "selected_row_index_zero_based": selected_index,
-        "selector": {"tce_id": tce_id, "row_index": row_index},
+        "selector": {"tce_id": tce_id, "row_index": row_index, "tic_id": tic_id, "tce_number": tce_number},
         "source_fields": raw_source_fields,
         "source_semantics": schema["field_mapping"],
         "full_raw_csv_row_saved": False,
@@ -372,9 +414,11 @@ def build_tce_csv_evidence(
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv", required=True, type=Path, help="Local MAST TCE statistics CSV.")
-    selector = parser.add_mutually_exclusive_group(required=True)
+    selector = parser.add_mutually_exclusive_group(required=False)
     selector.add_argument("--tce-id", help="Exact tceid value to select.")
     selector.add_argument("--row-index", type=int, help="Zero-based data-row index; intended for reproducible small-sample workflows.")
+    parser.add_argument("--tic-id", help="Numeric TIC identifier; requires --tce-number.")
+    parser.add_argument("--tce-number", type=int, help="TCE planet number within this exact CSV search; requires --tic-id.")
     parser.add_argument("--source-url", help="Exact MAST archive URL for this CSV, if known.")
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
     parser.add_argument("--output", required=True, type=Path)
@@ -385,6 +429,8 @@ def main():
         args.csv,
         tce_id=args.tce_id,
         row_index=args.row_index,
+        tic_id=args.tic_id,
+        tce_number=args.tce_number,
         source_url=args.source_url,
         registry_path=args.registry,
     )
