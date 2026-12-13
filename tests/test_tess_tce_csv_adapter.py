@@ -169,6 +169,72 @@ class TessTceCsvAdapterTests(unittest.TestCase):
         self.assertEqual(result["evidence_case"]["investigation_id"], "TESS-TCECSV-123456789-2")
         self.assertEqual(result["adapter"]["selected_row_index_zero_based"], 1)
 
+    def test_selects_exact_row_by_tic_and_tce_number(self):
+        other_target = dict(
+            self.row,
+            tceid="987654321-1",
+            ticid="987654321",
+            tce_plnt_num="1",
+            tce_period="4.5",
+        )
+        other_tce = dict(
+            self.row,
+            tceid="123456789-2",
+            tce_plnt_num="2",
+            tce_period="3.5",
+        )
+        self._write_rows([other_target, other_tce, self.row])
+        result = build_tce_csv_evidence(
+            self.csv_path,
+            tic_id="123456789",
+            tce_number=1,
+            registry_path=self.registry_path,
+        )
+        case = result["evidence_case"]
+        self.assertEqual(case["target_id"], "TIC 123456789")
+        self.assertEqual(case["investigation_id"], "TESS-TCECSV-123456789-1")
+        self.assertEqual(case["signal"]["period_days"], 2.5)
+        self.assertEqual(case["provenance"]["selected_row_index_zero_based"], 2)
+        self.assertEqual(
+            case["provenance"]["selector"],
+            {"tce_id": None, "row_index": None, "tic_id": "123456789", "tce_number": 1},
+        )
+
+    def test_rejects_ambiguous_tic_and_tce_number_selector(self):
+        duplicate = dict(self.row, tceid="123456789-1-duplicate", tce_period="3.0")
+        self._write_rows([self.row, duplicate])
+        with self.assertRaisesRegex(ValueError, "identify more than one row"):
+            build_tce_csv_evidence(
+                self.csv_path,
+                tic_id="123456789",
+                tce_number=1,
+                registry_path=self.registry_path,
+            )
+
+    def test_tic_and_tce_number_selector_requires_both_values(self):
+        with self.assertRaisesRegex(ValueError, "Provide both tic_id and tce_number"):
+            build_tce_csv_evidence(
+                self.csv_path,
+                tic_id="123456789",
+                registry_path=self.registry_path,
+            )
+
+    def test_tic_and_tce_number_selector_rejects_non_numeric_or_non_positive_values(self):
+        with self.assertRaisesRegex(ValueError, "tic_id must be"):
+            build_tce_csv_evidence(
+                self.csv_path,
+                tic_id="12345X789",
+                tce_number=1,
+                registry_path=self.registry_path,
+            )
+        with self.assertRaisesRegex(ValueError, "tce_number must be"):
+            build_tce_csv_evidence(
+                self.csv_path,
+                tic_id="123456789",
+                tce_number=0,
+                registry_path=self.registry_path,
+            )
+
     def test_duplicate_tce_identifier_is_rejected(self):
         second = dict(self.row, tce_period="3.0")
         self._write_rows([self.row, second])

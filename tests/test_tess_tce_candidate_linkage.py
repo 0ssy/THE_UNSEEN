@@ -145,6 +145,38 @@ class TessTceCandidateLinkageTests(unittest.TestCase):
             result["stage_specific_ephemerides"]["xml_all_transits_fit_period_days"],
         )
 
+    def test_supports_exact_multi_sector_product_context(self):
+        args = list(_inputs())
+        csv_card, xml_card, exomast, resolution, manifest = args
+        sector = "s0014-s0086"
+        search = "tess2019199201929"
+        tic = "24265684"
+        obs_id = f"{search}-{sector}-0000000024265684-00366"
+        product_filename = f"{obs_id}_dvr.xml"
+        data_uri = f"mast:TESS/product/{product_filename}"
+
+        csv_card["evidence_case"]["provenance"]["archive_product_preamble"]["search"] = search
+        csv_card["evidence_case"]["provenance"]["archive_product_preamble"]["sectors"] = sector
+        xml_card["evidence_case"]["provenance"]["source_url"] = (
+            f"https://mast.stsci.edu/api/v0.1/Download/file?uri={data_uri}"
+        )
+        xml_card["evidence_case"]["provenance"]["root_metadata"]["sectors_observed"] = "14-86"
+        exomast["request"]["sector_range"] = sector
+        exomast["request"]["expected_listing_entry"] = f"{sector}:TCE_1"
+        exomast["listing_query"]["matching_entry"] = f"{sector}:TCE_1"
+        exomast["tce_metadata"]["DV Data Header"]["SECTORS"] = sector
+        exomast["tce_metadata"]["DV Data Header"]["TESSDatetime"] = search
+        exomast["tce_metadata"]["DV Primary Header"]["dvFileName"] = f"/archive/{obs_id}_dvt.fits"
+        resolution["obs_id"] = obs_id
+        resolution["product"]["productFilename"] = product_filename
+        resolution["product"]["dataURI"] = data_uri
+        manifest["mast_data_uri"] = data_uri
+
+        result = audit_tess_tce_candidate_linkage(*args)
+        self.assertEqual(result["status"], "supported_same_search_candidate_link")
+        self.assertTrue(result["identity_checks"]["same_sector_range"])
+        self.assertEqual(result["product_identity"]["xml_root_sectors_observed"], "14-86")
+
     def test_rejects_target_mismatch(self):
         args = list(_inputs())
         args[1]["evidence_case"]["target_id"] = "TIC 999999999"
@@ -171,6 +203,44 @@ class TessTceCandidateLinkageTests(unittest.TestCase):
         result = audit_tess_tce_candidate_linkage(*args)
         self.assertEqual(result["status"], "unresolved")
         self.assertFalse(result["identity_checks"]["downloaded_xml_hash_matches_card"])
+
+    def test_reports_decimal_precision_consistency_without_overriding_strict_conflict(self):
+        args = list(_inputs())
+        csv_card, xml_card, exomast, _, _ = args
+        csv_fit = csv_card["evidence_case"]["provenance"]["selected_fit_values"]
+        xml_fit = xml_card["evidence_case"]["provenance"]["diagnostics"]["all_transits_fit"]["model_parameters"]
+        csv_fit["period_days"] = 2.75639
+        csv_fit["duration_hours"] = 3.31009
+        csv_fit["depth_ppm"] = 2670.21
+        xml_fit["orbitalPeriodDays"]["value"] = "2.7563940624080074"
+        xml_fit["orbitalPeriodDays"]["uncertainty"] = "3.6096428E-6"
+        xml_fit["transitDurationHours"]["value"] = "3.31009357191565"
+        xml_fit["transitDurationHours"]["uncertainty"] = "0.11690154"
+        xml_fit["transitDepthPpm"]["value"] = "2670.2144473413096"
+        xml_fit["transitDepthPpm"]["uncertainty"] = "111.75024"
+        exo_header = exomast["tce_metadata"]["DV Data Header"]
+        exo_header["TPERIOD"] = 2.7563940624080074
+        exo_header["TDUR"] = 3.31009357191565
+        exo_header["TDEPTH"] = 2670.2144473413096
+
+        result = audit_tess_tce_candidate_linkage(*args)
+        self.assertEqual(result["status"], "same_search_context_with_measurement_conflict")
+        for field in ("period_days", "duration_hours", "depth_ppm"):
+            comparison = result["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"][field]
+            self.assertFalse(comparison["matches"])
+            self.assertTrue(
+                comparison["left_precision_diagnostic"]["rounds_to_same_decimal_value"]
+            )
+            self.assertTrue(comparison["left_precision_diagnostic"]["diagnostic_only"])
+            self.assertTrue(comparison["left_precision_diagnostic"]["not_used_for_status"])
+            self.assertTrue(comparison["within_3_reference_uncertainties"])
+            self.assertTrue(comparison["uncertainty_diagnostic_only"])
+        period = result["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"]["period_days"]
+        self.assertAlmostEqual(
+            period["difference_in_reference_uncertainties"],
+            1.1254321362,
+            places=6,
+        )
 
     def test_rejects_fit_measurement_conflict(self):
         args = list(_inputs())

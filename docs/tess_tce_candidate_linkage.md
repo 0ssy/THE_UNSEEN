@@ -30,7 +30,7 @@ The GitHub Actions workflow `.github/workflows/tess-exomast-cross-reference.yml`
 
 The workflow validates that the CSV URL is HTTPS on `archive.stsci.edu` and points into the TESS TCE catalog path. It then queries Exo.MAST, resolves the linked DVR XML through the DVT observation identifier and exact MAST product manifest, downloads the exact XML dataURI, and runs the CSV adapter, target-level bundle, and candidate-linkage audit. It uploads the evidence cards and audit as a run artifact; raw archive products are not committed.
 
-The workflow does not infer the CSV URL or `tceid` from a TIC alone. The caller must provide the exact CSV product and row identifier. The current CSV adapter supports only the registered 123-column schema; a different header is rejected rather than silently mapped. A successful run on a second target would broaden the real-product integration evidence, but would still not establish archive-wide compatibility.
+The workflow does not infer the CSV URL from a TIC alone. The caller must provide the exact CSV product; the adapter can select one row either by exact `tceid` or by the paired exact TIC identifier and TCE planet number, rejecting missing or ambiguous matches. TCE planet numbers are scoped to the exact search product and are not assumed stable across pipeline reruns. The current CSV adapter supports only the registered 123-column schema; a different header is rejected rather than silently mapped. The pull-request integration workflow `.github/workflows/tess-multisector-candidate-linkage.yml` exercises a second public tuple (TIC 346418409, TCE 1, sectors 14–86) and compares the exact CSV row with the matching Exo.MAST/MAST DVR product. It requires exact file context and all identity checks; a measurement conflict is reported separately rather than relabeled as a supported candidate link.
 
 ## Linkage evidence required
 
@@ -38,7 +38,7 @@ The audit requires all of the following:
 
 1. Exact TIC identity agreement across the CSV card, XML card, and Exo.MAST metadata.
 2. Exact TCE number agreement between the CSV's TCE planet number, Exo.MAST's sector/TCE listing, and the XML's DV planet number.
-3. Exact sector-range agreement, with the XML product filename and observed-sector metadata consistent with the selected sector.
+3. Exact sector-range agreement across the CSV product preamble, Exo.MAST request, DVT observation ID, and MAST DVR XML filename. Single-sector and multi-sector ranges are both supported; the filename's exact range is compared rather than assuming the XML root's observed-sector list has identical formatting.
 4. Exact search identifier agreement between the CSV product preamble, Exo.MAST TESSDatetime, the DVT filename, and the MAST-manifest DVR XML filename.
 5. The MAST-manifest dataURI must be the same URI recorded by the XML download manifest and XML evidence card.
 6. The downloaded XML SHA-256 must agree between the download manifest and XML evidence card.
@@ -80,6 +80,29 @@ The Exo.MAST RESFILE filename did not exactly match the MAST product manifest fi
 
 The derived summary is checked in at [tess_tce_candidate_linkage_tic24265684_sector1_summary.json](../results/real_data/tess_tce_candidate_linkage_tic24265684_sector1_summary.json). The live workflow artifact contains the complete cards, manifests, and detailed comparison audit. Raw XML and CSV archive products are not committed.
 
+## Second multi-sector integration result
+
+The first run of the second live integration exercised TIC 346418409 / TCE 1 / sectors s0014-s0086:
+
+- The Exo.MAST request, CSV preamble, DVT filename, and MAST DVR product filename agreed on the exact TIC/search/sector context.
+- The CSV adapter selected the unique row by TIC plus TCE number (zero-based row index 11028) from the registered 123-column schema.
+- All eight identity checks passed; all three TPS candidate-statistic comparisons passed.
+- Only two of five CSV-versus-XML all-transits-fit comparisons and four of seven CSV-versus-Exo.MAST measurements passed the current strict, pair-specific tolerances.
+- Period, duration, and depth differences were small but exceeded the first example's provisional tolerances. The audit therefore returned `same_search_context_with_measurement_conflict`, not a supported candidate link.
+
+The first-run artifact is GitHub Actions run 49096843485, artifact 16669226594. The corrected audit with diagnostic-only precision reporting completed in run 49098049730, artifact 16668778796. It preserves the CSV/XML cards, source hashes, MAST resolution, and comparison audit. The CSV row reports period 2.75639 days, duration 3.31009 hours, and depth 2670.21 ppm; the XML all-transits fit reports 2.756394062 days, 3.310093572 hours, and 2670.214447 ppm. Exo.MAST agrees with the XML values.
+
+The corrected audit retains `same_search_context_with_measurement_conflict`: all eight identity checks and all three candidate-statistic checks pass, but only two of five all-transits-fit comparisons and four of seven Exo.MAST measurement comparisons meet the current strict tolerances. The period, duration, and depth differences exceed their provisional bounds (4.0624e-6 days vs 3e-6; 3.5719e-6 hours vs 1e-6; 0.004447 ppm vs 0.001). The left-value decimal-rounding diagnostic reports that these three pairs round to the same value at the CSV value's shortest decimal representation. The XML all-transits-fit file also reports uncertainties: the period difference is about 1.13 reported XML fit uncertainties, the duration difference about 0.000031, and the depth difference about 0.000040. All three are within three times the corresponding XML fit uncertainty. The audit now reports both diagnostics separately, marks them diagnostic-only, and does not use them to relax strict absolute tolerances or change the status. No tolerance was widened. The status name records failure of the configured strict comparisons, not a claim of astrophysical inconsistency.
+
+This second case demonstrates why product-link identity and measurement consistency must be reported separately. The file context is exact, but the current measurement contract does not yet support an unqualified same-candidate link.
+
 ## Scope limits
 
-The first live integration covers one TIC, one sector, one TCE, and one pair of archive products. It does not establish that the mapping generalizes to every TESS pipeline version, every product release, or every mission. Broader product-version coverage, negative controls, expert review, and independent reproduction remain necessary.
+The first live integration covers one TIC, one sector, one TCE, and one pair of archive products. The second multi-sector integration exercises a separate target and search context; neither example establishes that the mapping generalizes to every TESS pipeline version, every product release, or every mission. Broader product-version coverage, negative controls, expert review, and independent reproduction remain necessary.
+
+
+## XML uncertainty reference
+
+The TESS Science Data Products Description Document Rev F defines the `allTransitsFit` model and its `modelParameters`; each model parameter carries a value, uncertainty, and fitted/derived flag. THE UNSEEN reports the XML-provided uncertainty alongside the absolute CSV/XML difference as a diagnostic only. It does not treat that uncertainty as a CSV uncertainty, does not combine independent errors without a justified model, and does not override the configured comparison tolerance.
+
+Reference: [TESS Science Data Products Description Document, EXP-TESS-ARC-ICD-0014 Rev F, Tables 38–39](https://archive.stsci.edu/files/live/sites/mast/files/home/missions-and-data/active-missions/tess/_documents/EXP-TESS-ARC-ICD-TM-0014-Rev-F.pdf).

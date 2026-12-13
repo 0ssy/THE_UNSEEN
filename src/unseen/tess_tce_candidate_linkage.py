@@ -5,12 +5,13 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 
-AUDIT_VERSION = "tess-tce-candidate-linkage-audit-0.1.0"
+AUDIT_VERSION = "tess-tce-candidate-linkage-audit-0.2.0"
 
 
 def _read_json(path: str | Path) -> dict[str, Any]:
@@ -33,17 +34,64 @@ def _number(value: Any, label: str) -> float:
     return number
 
 
-def _measurement_check(name: str, left: Any, right: Any, tolerance: float) -> dict:
+def _left_precision_diagnostic(left: float, right: float) -> dict:
+    """Report whether right rounds to left's shortest decimal representation.
+
+    This is descriptive only. It is not a measurement uncertainty, tolerance,
+    or basis for changing the strict comparison result.
+    """
+    try:
+        left_decimal = Decimal(str(left))
+        right_decimal = Decimal(str(right))
+        decimal_places = max(0, -left_decimal.as_tuple().exponent)
+        quantum = Decimal(1).scaleb(-decimal_places)
+        left_rounded = left_decimal.quantize(quantum, rounding=ROUND_HALF_EVEN)
+        right_rounded = right_decimal.quantize(quantum, rounding=ROUND_HALF_EVEN)
+    except (InvalidOperation, ValueError):
+        return {
+            "available": False,
+            "reason": "Could not derive a finite decimal representation.",
+            "diagnostic_only": True,
+            "not_used_for_status": True,
+        }
+    return {
+        "available": True,
+        "left_value_decimal_places": decimal_places,
+        "left_value_at_its_decimal_precision": str(left_rounded),
+        "right_value_rounded_to_left_decimal_precision": str(right_rounded),
+        "rounds_to_same_decimal_value": left_rounded == right_rounded,
+        "diagnostic_only": True,
+        "not_used_for_status": True,
+        "interpretation": (
+            "The values round to the same decimal value at the left-hand value's shortest "
+            "decimal representation. This does not establish equality, measurement accuracy, "
+            "or a calibrated uncertainty."
+        ),
+    }
+
+
+def _measurement_check(name: str, left: Any, right: Any, tolerance: float, reference_uncertainty: Any = None) -> dict:
     a = _number(left, f"{name}.left")
     b = _number(right, f"{name}.right")
     difference = abs(a - b)
-    return {
+    result = {
         "left": a,
         "right": b,
         "absolute_difference": difference,
         "tolerance": tolerance,
         "matches": difference <= tolerance,
+        "left_precision_diagnostic": _left_precision_diagnostic(a, b),
     }
+    if reference_uncertainty is not None:
+        uncertainty = _number(reference_uncertainty, f"{name}.reference_uncertainty")
+        if uncertainty > 0:
+            normalized_difference = difference / uncertainty
+            result["reported_reference_uncertainty"] = uncertainty
+            result["difference_in_reference_uncertainties"] = normalized_difference
+            result["within_3_reference_uncertainties"] = normalized_difference <= 3.0
+            result["uncertainty_diagnostic_only"] = True
+            result["not_used_for_status"] = True
+    return result
 
 
 def audit_tess_tce_candidate_linkage(
@@ -117,16 +165,6 @@ def audit_tess_tce_candidate_linkage(
     if isinstance(source_url, str):
         xml_source_uri = parse_qs(urlparse(source_url).query).get("uri", [""])[0]
 
-    sector_digits = []
-    if isinstance(sector_range, str) and len(sector_range) == 11 and sector_range.startswith("s") and sector_range[5:7] == "-s":
-        try:
-            first = int(sector_range[1:5])
-            last = int(sector_range[7:11])
-            if first == last:
-                sector_digits = [f"{first:02d}"]
-        except ValueError:
-            sector_digits = []
-
     identity_checks = {
         "same_tic_in_both_cards": csv_case.get("target_id") == xml_case.get("target_id") == f"TIC {tic_digits}",
         "exomast_target_identity_verified": (
@@ -144,8 +182,10 @@ def audit_tess_tce_candidate_linkage(
         "same_sector_range": (
             isinstance(sector_range, str)
             and sector_range == exo_request.get("sector_range")
-            and sector_range in str(manifest_filename)
-            and sector_digits == [str(xml_root.get("sectors_observed", "")).zfill(2)]
+            and isinstance(manifest_filename, str)
+            and f"-{sector_range}-" in f"-{Path(manifest_filename).name}-"
+            and isinstance(dvt_obs_id, str)
+            and f"-{sector_range}-" in f"-{dvt_obs_id}-"
         ),
         "same_search_identifier": (
             isinstance(search_id, str)
@@ -186,6 +226,12 @@ def audit_tess_tce_candidate_linkage(
         "depth_ppm": model.get("transitDepthPpm", {}).get("value"),
         "fit_snr": all_fit_attributes.get("modelFitSnr"),
     }
+    xml_fit_uncertainties = {
+        "period_days": model.get("orbitalPeriodDays", {}).get("uncertainty"),
+        "epoch_btjd": model.get("transitEpochBtjd", {}).get("uncertainty"),
+        "duration_hours": model.get("transitDurationHours", {}).get("uncertainty"),
+        "depth_ppm": model.get("transitDepthPpm", {}).get("uncertainty"),
+    }
     xml_candidate_metrics = {
         "maximum_mes": xml_selected.get("candidate_metrics", {}).get("max_multiple_event_sigma"),
         "maximum_ses": xml_selected.get("candidate_metrics", {}).get("max_single_event_sigma"),
@@ -214,7 +260,7 @@ def audit_tess_tce_candidate_linkage(
                 "tolerance": tolerance,
             }
         else:
-            fit_comparisons[key] = _measurement_check(key, left, right, tolerance)
+            fit_comparisons[key] = _measurement_check(key, left, right, tolerance, xml_fit_uncertainties.get(key))
 
     candidate_metric_comparisons = {}
     for key, tolerance in candidate_tolerances.items():
@@ -306,8 +352,10 @@ def audit_tess_tce_candidate_linkage(
             "scope": "provisional_pair_specific",
             "description": (
                 "The field-specific tolerances in this audit are provisional comparison bounds "
-                "for this one archive product pair. They are not calibrated measurement "
-                "uncertainties, global TESS thresholds, or defaults for other pipeline versions."
+                "for each tested archive product pair. They are not calibrated measurement "
+                "uncertainties, global TESS thresholds, or defaults for other pipeline versions. "
+                "The left-value decimal-rounding diagnostic is descriptive only and never relaxes "
+                "these strict comparisons or changes the audit status."
             ),
         },
         "stage_specific_ephemerides": {
@@ -336,6 +384,10 @@ def audit_tess_tce_candidate_linkage(
             ),
             "mast_product_pin": pin,
             "xml_pipeline_task_id": xml_root.get("pipeline_task_id"),
+            "xml_root_sectors_observed": xml_root.get("sectors_observed"),
+            "sector_range_verification_source": (
+                "exact sector-range tokens in the CSV preamble, Exo.MAST request, DVT observation ID, and MAST DVR XML filename"
+            ),
             "pipeline_identifiers_are_not_assumed_equivalent": True,
             "csv_source_sha256": csv_prov.get("source_file_sha256"),
             "xml_source_sha256": xml_hash,

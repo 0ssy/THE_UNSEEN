@@ -36,6 +36,19 @@ python -m unseen.tess_tce_csv_adapter \
   --output data/processed/uere/tess_tce_evidence_card.json
 ```
 
+You can also select a row by its exact TIC identifier and TCE planet number within that exact search/sector CSV:
+
+```bash
+python -m unseen.tess_tce_csv_adapter \
+  --csv data/raw/tess_tce_stats.csv \
+  --tic-id 346418409 \
+  --tce-number 1 \
+  --source-url "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0086_dvr-tcestats.csv" \
+  --output data/processed/uere/tess_tce_evidence_card.json
+```
+
+Both selectors are required together. The adapter rejects missing or ambiguous matches rather than choosing the first row. TCE planet numbers are interpreted only within the supplied CSV search product; they are not assumed stable across different DV pipeline runs.
+
 For a controlled first-row smoke test, use the zero-based data-row selector:
 
 ```bash
@@ -45,7 +58,7 @@ python -m unseen.tess_tce_csv_adapter \
   --output data/processed/uere/tess_tce_evidence_card.json
 ```
 
-The adapter hashes the complete local CSV, checks the exact ordered header fingerprint, selects one row, and preserves only a curated set of mapped source fields in the evidence provenance. It does not write the complete raw row to the output. The source URL is recorded only when supplied by the caller; it is never guessed from a filename.
+The adapter hashes the complete local CSV, checks the exact ordered header fingerprint, selects exactly one row by tceid, zero-based row index, or the paired TIC/TCE-number selector, and preserves only a curated set of mapped source fields in the evidence provenance. It does not write the complete raw row to the output. The source URL is recorded only when supplied by the caller; it is never guessed from a filename.
 
 ## Evidence semantics and missing information
 
