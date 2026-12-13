@@ -299,6 +299,30 @@ def _summarize_trials(rows):
     incremental_exact = sum(
         row["incremental_exact_period_recovery"] is True for row in incremental_known
     )
+    coverage_fractions = [
+        float(row["observed_transit_fraction"])
+        for row in rows
+        if row.get("observed_transit_fraction") is not None
+        and np.isfinite(float(row["observed_transit_fraction"]))
+    ]
+    observed_counts = [
+        float(row["observed_transit_count"])
+        for row in rows
+        if row.get("observed_transit_count") is not None
+    ]
+    expected_counts = [
+        float(row["expected_transit_count"])
+        for row in rows
+        if row.get("expected_transit_count") is not None
+    ]
+    harmonic_alias_type_counts = {}
+    for row in eligible:
+        if row["recovery_status"] != "harmonic_alias":
+            continue
+        alias_type = row.get("harmonic_alias_type") or "unspecified"
+        harmonic_alias_type_counts[alias_type] = (
+            harmonic_alias_type_counts.get(alias_type, 0) + 1
+        )
     return {
         "trial_count": total,
         "eligible_trial_count": len(eligible),
@@ -329,6 +353,25 @@ def _summarize_trials(rows):
         "not_recovered_rate": (
             float(not_recovered / len(eligible)) if eligible else None
         ),
+        "observed_transit_fraction_mean": (
+            float(np.mean(coverage_fractions)) if coverage_fractions else None
+        ),
+        "observed_transit_fraction_median": (
+            float(np.median(coverage_fractions)) if coverage_fractions else None
+        ),
+        "observed_transit_fraction_min": (
+            float(np.min(coverage_fractions)) if coverage_fractions else None
+        ),
+        "observed_transit_fraction_max": (
+            float(np.max(coverage_fractions)) if coverage_fractions else None
+        ),
+        "mean_observed_transit_count": (
+            float(np.mean(observed_counts)) if observed_counts else None
+        ),
+        "mean_expected_transit_count": (
+            float(np.mean(expected_counts)) if expected_counts else None
+        ),
+        "harmonic_alias_type_counts": dict(sorted(harmonic_alias_type_counts.items())),
     }
 
 
