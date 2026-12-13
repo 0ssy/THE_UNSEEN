@@ -15,6 +15,32 @@ on:
       - "pyproject.toml"
       - ".github/workflows/tess-exomast-cross-reference.yml"
   workflow_dispatch:
+    inputs:
+      tic_id:
+        description: "Numeric TIC identifier"
+        required: true
+        default: "24265684"
+        type: string
+      tce_number:
+        description: "TCE planet number in the selected DV search"
+        required: true
+        default: "1"
+        type: string
+      sector_range:
+        description: "Exact Exo.MAST sector range, e.g. s0001-s0001"
+        required: true
+        default: "s0001-s0001"
+        type: string
+      csv_url:
+        description: "Exact MAST TCE statistics CSV URL for this search"
+        required: true
+        default: "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv"
+        type: string
+      csv_tce_id:
+        description: "Exact tceid value from the selected CSV row"
+        required: true
+        default: "00024265684-01"
+        type: string
 
 permissions:
   contents: read
@@ -22,7 +48,13 @@ permissions:
 jobs:
   cross-reference:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      TIC_ID: ${{ inputs.tic_id || '24265684' }}
+      TCE_NUMBER: ${{ inputs.tce_number || '1' }}
+      SECTOR_RANGE: ${{ inputs.sector_range || 's0001-s0001' }}
+      CSV_URL: ${{ inputs.csv_url || 'https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv' }}
+      CSV_TCE_ID: ${{ inputs.csv_tce_id || '00024265684-01' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -38,6 +70,33 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install -e .
 
+      - name: Validate requested archive tuple and CSV URL
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          from urllib.parse import urlparse
+
+          tic = os.environ["TIC_ID"]
+          tce = os.environ["TCE_NUMBER"]
+          sector = os.environ["SECTOR_RANGE"]
+          csv_url = os.environ["CSV_URL"]
+          csv_tce_id = os.environ["CSV_TCE_ID"]
+          if not tic.isdigit() or not tce.isdigit() or int(tce) < 1:
+              raise SystemExit("TIC_ID and positive TCE_NUMBER must be numeric.")
+          if not re.fullmatch(r"s[0-9]{4}-s[0-9]{4}", sector):
+              raise SystemExit("SECTOR_RANGE must have the form sNNNN-sNNNN.")
+          parsed = urlparse(csv_url)
+          if parsed.scheme != "https" or parsed.netloc != "archive.stsci.edu":
+              raise SystemExit("CSV_URL must be an HTTPS URL on archive.stsci.edu.")
+          if not parsed.path.startswith("/missions/tess/catalogs/tce/") or not parsed.path.endswith("_dvr-tcestats.csv"):
+              raise SystemExit("CSV_URL must identify a TESS SPOC TCE statistics CSV.")
+          if not csv_tce_id.strip():
+              raise SystemExit("CSV_TCE_ID must be a non-empty exact tceid value.")
+          print(f"Validated TIC={tic}, sector={sector}, TCE={tce}")
+          print(f"CSV product={parsed.path.rsplit('/', 1)[-1]}")
+          PY
+
       - name: Run offline Exo.MAST cross-reference tests
         env:
           PYTHONPATH: src
@@ -48,9 +107,9 @@ jobs:
           PYTHONPATH: src
         run: |
           python -m unseen.tess_exomast_cross_reference \
-            --tic-id 24265684 \
-            --tce-number 1 \
-            --sector s0001-s0001 \
+            --tic-id "$TIC_ID" \
+            --tce-number "$TCE_NUMBER" \
+            --sector "$SECTOR_RANGE" \
             --output "$RUNNER_TEMP/tess_exomast_cross_reference.json"
 
       - name: Verify audit is explicit about archive and identity status
@@ -62,14 +121,17 @@ jobs:
           import json
           import os
           from pathlib import Path
+
           result = json.loads(Path(os.environ["RESULT_PATH"]).read_text())
-          assert result["request"] == {
-              "tic_id": "24265684",
-              "tce_number": 1,
-              "sector_range": "s0001-s0001",
-              "expected_listing_entry": "s0001-s0001:TCE_1",
+          expected = {
+              "tic_id": os.environ["TIC_ID"],
+              "tce_number": int(os.environ["TCE_NUMBER"]),
+              "sector_range": os.environ["SECTOR_RANGE"],
+              "expected_listing_entry": f'{os.environ["SECTOR_RANGE"]}:TCE_{os.environ["TCE_NUMBER"]}',
           }
-          assert result["archive_query_status"] in {
+          if result["request"] != expected:
+              raise SystemExit(f"Exo.MAST request does not match requested tuple: {result['request']!r}")
+          allowed = {
               "listing_unavailable_or_invalid",
               "listing_response_unrecognized",
               "exact_tce_not_listed",
@@ -78,8 +140,11 @@ jobs:
               "listed_metadata_identity_mismatch",
               "listed_metadata_retrieved",
           }
+          if result["archive_query_status"] not in allowed:
+              raise SystemExit("Unexpected Exo.MAST archive-query status.")
           if result["archive_query_status"] == "listed_metadata_retrieved":
-              assert result["archive_target_identity_verified"] is True
+              if result["archive_target_identity_verified"] is not True:
+                  raise SystemExit("Exo.MAST target identity was not verified.")
               primary = result["tce_metadata"]["DV Primary Header"]
               resfile = primary["RESFILE"]
               dv_filename = primary["dvFileName"]
@@ -102,8 +167,7 @@ jobs:
               "metadata_response_sha256": result["metadata_query"].get("response_sha256"),
           }, indent=2))
           PY
-          if [ -f "$GITHUB_OUTPUT" ]; then
-            python - <<'PY' >> "$GITHUB_OUTPUT"
+          python - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
           from pathlib import Path
           result = json.loads(Path(os.environ["RESULT_PATH"]).read_text())
@@ -116,7 +180,6 @@ jobs:
           print(f"resfile={resfile}")
           print(f"obs_id={obs_id}")
           PY
-          fi
 
       - name: Resolve exact DVR XML product from the MAST product manifest
         id: resolve
@@ -126,7 +189,7 @@ jobs:
           OBS_ID: ${{ steps.audit.outputs.obs_id }}
         run: |
           python -m unseen.tess_mast_dvr_product_resolver \
-            --tic-id 24265684 \
+            --tic-id "$TIC_ID" \
             --expected-filename "$RESFILE" \
             --obs-id "$OBS_ID" \
             --output "$RUNNER_TEMP/tess_mast_dvr_product_resolution.json"
@@ -150,49 +213,49 @@ jobs:
         run: |
           python -m unseen.download_tess_dvr_product \
             --data-uri "$DVR_DATA_URI" \
-            --xml-output "$RUNNER_TEMP/tess_24265684_sector1_dvr.xml" \
-            --planet-number 1 \
-            --card-output "$RUNNER_TEMP/tess_24265684_dvr_card.json" \
-            --manifest-output "$RUNNER_TEMP/tess_24265684_dvr_manifest.json"
+            --xml-output "$RUNNER_TEMP/tess_${TIC_ID}_dvr.xml" \
+            --planet-number "$TCE_NUMBER" \
+            --card-output "$RUNNER_TEMP/tess_${TIC_ID}_dvr_card.json" \
+            --manifest-output "$RUNNER_TEMP/tess_${TIC_ID}_dvr_manifest.json"
 
-      - name: Build matching TCE CSV card and target-level bundle
+      - name: Build matching TCE CSV card and candidate-linkage audit
         if: steps.resolve.outputs.resolved == 'true'
         env:
           PYTHONPATH: src
         run: |
           curl --fail --location --retry 3 --retry-delay 2 \
-            "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
-            --output "$RUNNER_TEMP/tess24265684_tce.csv"
+            "$CSV_URL" \
+            --output "$RUNNER_TEMP/tess_${TIC_ID}_tce.csv"
           python -m unseen.tess_tce_csv_adapter \
-            --csv "$RUNNER_TEMP/tess24265684_tce.csv" \
-            --tce-id "00024265684-01" \
-            --source-url "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
-            --output "$RUNNER_TEMP/tess_24265684_csv_card.json"
+            --csv "$RUNNER_TEMP/tess_${TIC_ID}_tce.csv" \
+            --tce-id "$CSV_TCE_ID" \
+            --source-url "$CSV_URL" \
+            --output "$RUNNER_TEMP/tess_${TIC_ID}_csv_card.json"
           python -m unseen.tess_cross_product_bundle \
-            --csv-card "$RUNNER_TEMP/tess_24265684_csv_card.json" \
-            --xml-card "$RUNNER_TEMP/tess_24265684_dvr_card.json" \
-            --output "$RUNNER_TEMP/tess_24265684_cross_product_bundle.json"
+            --csv-card "$RUNNER_TEMP/tess_${TIC_ID}_csv_card.json" \
+            --xml-card "$RUNNER_TEMP/tess_${TIC_ID}_dvr_card.json" \
+            --output "$RUNNER_TEMP/tess_${TIC_ID}_cross_product_bundle.json"
           python -m unseen.tess_tce_candidate_linkage \
-            --csv-card "$RUNNER_TEMP/tess_24265684_csv_card.json" \
-            --xml-card "$RUNNER_TEMP/tess_24265684_dvr_card.json" \
+            --csv-card "$RUNNER_TEMP/tess_${TIC_ID}_csv_card.json" \
+            --xml-card "$RUNNER_TEMP/tess_${TIC_ID}_dvr_card.json" \
             --exomast-audit "$RUNNER_TEMP/tess_exomast_cross_reference.json" \
             --mast-resolution "$RUNNER_TEMP/tess_mast_dvr_product_resolution.json" \
-            --mast-download-manifest "$RUNNER_TEMP/tess_24265684_dvr_manifest.json" \
-            --output "$RUNNER_TEMP/tess_24265684_candidate_linkage_audit.json"
+            --mast-download-manifest "$RUNNER_TEMP/tess_${TIC_ID}_dvr_manifest.json" \
+            --output "$RUNNER_TEMP/tess_${TIC_ID}_candidate_linkage_audit.json"
 
       - name: Upload cross-reference, product resolution, and evidence cards
         if: steps.resolve.outputs.resolved == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: tess-exomast-cross-product-evidence-${{ github.run_id }}
+          name: tess-exomast-cross-product-evidence-${{ inputs.tic_id || '24265684' }}-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/tess_exomast_cross_reference.json
             ${{ runner.temp }}/tess_mast_dvr_product_resolution.json
-            ${{ runner.temp }}/tess_24265684_dvr_card.json
-            ${{ runner.temp }}/tess_24265684_dvr_manifest.json
-            ${{ runner.temp }}/tess_24265684_csv_card.json
-            ${{ runner.temp }}/tess_24265684_cross_product_bundle.json
-            ${{ runner.temp }}/tess_24265684_candidate_linkage_audit.json
+            ${{ runner.temp }}/tess_${{ inputs.tic_id || '24265684' }}_dvr_card.json
+            ${{ runner.temp }}/tess_${{ inputs.tic_id || '24265684' }}_dvr_manifest.json
+            ${{ runner.temp }}/tess_${{ inputs.tic_id || '24265684' }}_csv_card.json
+            ${{ runner.temp }}/tess_${{ inputs.tic_id || '24265684' }}_cross_product_bundle.json
+            ${{ runner.temp }}/tess_${{ inputs.tic_id || '24265684' }}_candidate_linkage_audit.json
           if-no-files-found: error
           retention-days: 30
 
@@ -200,7 +263,7 @@ jobs:
         if: steps.resolve.outputs.resolved != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: tess-exomast-cross-reference-${{ github.run_id }}
+          name: tess-exomast-cross-reference-${{ inputs.tic_id || '24265684' }}-${{ github.run_id }}
           path: ${{ runner.temp }}/tess_exomast_cross_reference.json
           if-no-files-found: error
           retention-days: 30
