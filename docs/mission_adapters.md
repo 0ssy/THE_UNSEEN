@@ -4,7 +4,7 @@
 
 ## Scope and status
 
-THE UNSEEN now has mission-specific evidence adapters for the existing TESS pilot, Kepler FITS light-curve products, and Gaia DR3 epoch-photometry exports. All three emit the common `EvidenceCase` structure. The TESS adapter is exercised on the existing pilot and a retrieved Sector 14 SPOC product. The Kepler adapter is exercised on a retrieved Q1 product and generated FITS fixtures. The Gaia adapter is tested with generated CSV fixtures; no real Gaia epoch-photometry file was obtained. A same-target Kepler/TESS descriptive archive pair has been assembled. It does not include a common detector search, and the broader Phase 3 acceptance gate remains incomplete.
+THE UNSEEN now has mission-specific evidence adapters for the existing TESS pilot, Kepler FITS light-curve products, and Gaia DR3 epoch-photometry exports. All three emit the common `EvidenceCase` structure. The TESS adapter is exercised on the existing pilot and a retrieved Sector 14 SPOC product. The Kepler adapter is exercised on a retrieved Q1 product and generated FITS fixtures. The Gaia adapter is tested with generated CSV fixtures. A new Astroquery-based Gaia DR3 DataLink fetcher and live Kepler-10 source integration workflow are now under validation; until that workflow passes, no real Gaia epoch-photometry product is claimed. A same-target Kepler/TESS descriptive archive pair has been assembled. It does not include a common detector search, and the broader Phase 3 acceptance gate remains incomplete.
 
 The older `build_cross_mission_experiment.py` remains a controlled simulation. Its mission-labelled measurements are not measured Kepler, TESS, or Gaia data and must not be cited as mission performance. Nothing in this document confirms a new astronomical object, establishes a confirmed planet, or implies agency endorsement.
 
@@ -55,19 +55,26 @@ No detector result is encoded by default. If a separate, documented search has b
 
 ### Gaia DR3 epoch photometry
 
-The Gaia adapter accepts a long-form CSV export with `source_id`, `band`, `time`, `flux`, `flux_error`, and `rejected_by_photometry` fields. Optional `solution_id` values are retained. It filters to one source and one of the G, BP, or RP bands. It excludes rows marked `rejected_by_photometry`, non-finite values, non-positive flux, and non-positive errors. It does not exclude rows based on `rejected_by_variability`; that flag is retained as provenance so the adapter does not silently preselect on a variability outcome.
+The Gaia adapter accepts a long-form CSV export with `source_id`, `band`, `time`, `flux`, `flux_error`, and `rejected_by_photometry` fields. Optional `solution_id` values are retained. It filters to one source and one of the G, BP, or RP bands. It excludes rows marked `rejected_by_photometry`, non-finite values, non-positive flux, and non-positive errors. It does not exclude rows based on `rejected_by_variability`; that flag is retained as provenance so the adapter does not silently preselect on a variability outcome. The new `unseen.fetch_gaia_epoch_photometry` command retrieves this flat representation through the ESA Gaia Archive DataLink/Massive Data service using Astroquery `Gaia.load_data` (`EPOCH_PHOTOMETRY`, `DATAMODEL_STANDARD`, CSV, `valid_data=False`). This is necessary because the Gaia DR3 epoch-photometry table is not exposed through the main TAP table interface. The fetcher retains the raw DataLink ZIP, writes the flattened CSV, and records source ID, solution IDs, row/band counts, retrieval time, product name, and SHA-256 hashes. The evidence adapter can accept the generated manifest through `--source-manifest` so the DataLink retrieval provenance is bound to the resulting UERE case.
 
-Gaia DR3 epoch-photometry serialization defines the time, magnitude, flux, flux error, band, and photometry-rejection fields; the archived Gaia epoch times are in days relative to the BJD 2010-01-01 reference epoch [6]. Gaia DR3 includes variability analyses and epoch photometry for selected source groups, not uniform high-cadence light curves for every source [5]. Gaia’s scanning law produces sparse, nonuniform sampling, and commanded scans do not guarantee that an observation was actually transmitted or processed [7].
+Gaia DR3 epoch-photometry serialization defines the time, magnitude, flux, flux error, band, and photometry-rejection fields; the epoch times are BJD in TCB minus 2455197.5 days (reference epoch 2010-01-01T00:00:00) [6]. The epoch-photometry product is delivered through the ESA DataLink/Massive Data service rather than the main TAP table interface [11]. Gaia DR3 includes variability analyses and epoch photometry for selected source groups, not uniform high-cadence light curves for every source [5]. Gaia’s scanning law produces sparse, nonuniform sampling, and commanded scans do not guarantee that an observation was actually transmitted or processed [7].
 
-Example, after exporting the relevant Gaia DR3 epoch-photometry rows:
+Retrieve one source directly from the Gaia DR3 DataLink service and build its evidence record:
 
 ```bash
+PYTHONPATH=src python -m unseen.fetch_gaia_epoch_photometry \
+  --source-id 2132155017099178624 \
+  --output-dir data/raw/gaia_dr3_epoch_photometry
+
 PYTHONPATH=src python -m unseen.gaia_evidence_adapter \
-  --epoch-photometry data/raw/gaia/source_epoch_photometry.csv \
-  --source-id 1234567890123456789 \
+  --epoch-photometry data/raw/gaia_dr3_epoch_photometry/gaia_dr3_epoch_photometry_2132155017099178624.csv \
+  --source-manifest data/raw/gaia_dr3_epoch_photometry/gaia_dr3_epoch_photometry_2132155017099178624_manifest.json \
+  --source-id 2132155017099178624 \
   --band G \
-  --output data/processed/uere/gaia_evidence_record.json
+  --output data/processed/uere/gaia_kepler10_evidence_record.json
 ```
+
+The source ID is the existing Gaia DR3 cross-match for Kepler-10 recorded in `data/provenance/kepler10_mast_search_20261208.json`. The new live workflow validates this exact source through DataLink; the result is not treated as successful until the workflow artifact is inspected.
 
 The adapter calculates the median interval, maximum gap, and robust scatter of median-normalized per-transit flux. It leaves `observed_fraction`, `event_coverage`, and `relative_sensitivity` unknown. A continuous-window fraction is not inferred without target-specific expected scanning opportunities. The flux-scatter metric is a photometric-variability descriptor, not a calibrated transit-search noise threshold. No signal or non-detection result is included unless a separate search method and scope are supplied.
 
@@ -98,7 +105,7 @@ The paired evidence records are `data/processed/uere/kepler10_descriptive_archiv
 
 The comparator passed its shared-scope and target-identity gates for the explicitly descriptive archive-product scope. It displayed product-specific usable-exposure estimates of 0.8742 for Kepler Q1 and 0.9167 for TESS Sector 14. It also displayed nominal cadence and largest-gap measurements. Relative sensitivity and event coverage stayed unknown. Cadence counts were not differenced because their metric semantics were not declared as comparable. The normalized-flux MAD scatter is a diagnostic that includes stellar variability and any unmasked transits, as well as pipeline and instrumental effects. None of these product-level differences measures comparative detector performance or establishes a detection/non-detection disagreement.
 
-The raw FITS files remain under the ignored `data/raw/` directory. Reproduce the adapters by retrieving the recorded MAST product URIs, then pass the FITS files and the saved search record to `unseen-kepler-adapter` and `unseen-tess-archive-adapter`. The Gaia service response was a maintenance page, so Gaia availability for this source remains unresolved; it is not a non-detection.
+The raw FITS files remain under the ignored `data/raw/` directory. Reproduce the adapters by retrieving the recorded MAST product URIs, then pass the FITS files and the saved search record to `unseen-kepler-adapter` and `unseen-tess-archive-adapter`. The earlier Gaia service response was a maintenance page, so it did not establish epoch-photometry availability for this source. The new DataLink fetcher targets the correct product service; its live integration workflow must pass before this source is counted as a real Gaia product. A missing or failed DataLink product remains an archive-availability state, not a non-detection.
 
 ## Reproducibility and tests
 
@@ -124,3 +131,4 @@ The current suite verifies software behavior. It does not replace archive retrie
 [8]: https://archive.stsci.edu/kepler/s_r.html "MAST Kepler Search and Retrieval"
 [9]: https://lightkurve.github.io/lightkurve/reference/api/lightkurve.search_lightcurve.html "Lightkurve MAST Search API"
 [10]: https://exofop.ipac.caltech.edu/tess/target.php?id=377780790&json "ExoFOP-TESS Kepler-10 Target Record"
+[11]: https://gea.esac.esa.int/archive/documentation/GDR3/Gaia_archive/chap_datamodel/sec_dm_photometry/ssec_dm_epoch_photometry.html "Gaia DR3 epoch_photometry data model and DataLink access"
