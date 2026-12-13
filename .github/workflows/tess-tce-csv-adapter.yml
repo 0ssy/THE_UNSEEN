@@ -43,14 +43,14 @@ jobs:
         run: |
           curl --fail --location --retry 3 --retry-delay 2 \
             "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
-            --output "$RUNNER_TEMP/tess_tce_sample.csv"
+            --output "$RUNNER_TEMP/tess2018206190142-s0001-s0001_dvr-tcestats.csv"
 
       - name: Build one real TCE evidence card
         env:
           PYTHONPATH: src
         run: |
           python -m unseen.tess_tce_csv_adapter \
-            --csv "$RUNNER_TEMP/tess_tce_sample.csv" \
+            --csv "$RUNNER_TEMP/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
             --row-index 0 \
             --source-url "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
             --output "$RUNNER_TEMP/tess_tce_evidence_card.json"
