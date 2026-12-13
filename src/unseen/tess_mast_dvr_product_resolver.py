@@ -214,6 +214,8 @@ def main() -> None:
         "obs_id": args.obs_id,
         "status": result["status"],
         "data_uri": result["product"]["dataURI"] if result.get("product") else None,
+        "queries": result["queries"],
+        "product_table_summaries": result["product_table_summaries"],
     }, indent=2, sort_keys=True))
 
 
