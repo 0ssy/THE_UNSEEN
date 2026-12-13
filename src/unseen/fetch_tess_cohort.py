@@ -160,153 +160,142 @@ def _product_metadata(row):
     }
 
 
-def _inspect_flux_semantics(light_curve, fits_path):
-    """Verify which FITS flux column Lightkurve exposed as LightCurve.flux."""
+def _lightcurve_to_frame(light_curve, fits_path, *, time_system="BTJD"):
+    """Read time, quality, and the explicitly named SAP/PDCSAP flux column from FITS."""
     from astropy.io import fits
 
-    fits_path = Path(fits_path) if fits_path is not None else None
-    if fits_path is None or not fits_path.is_file():
-        return {
-            "flux_field": None,
-            "flux_semantics_verified": False,
-            "flux_field_matches": [],
-            "fits_flux_columns": [],
-            "fits_header_flux_column": None,
-            "flux_column_unit": None,
-            "flux_semantics_note": "FITS source file unavailable; Lightkurve flux semantics are unverified.",
-        }
-
-    light_curve_flux = np.asarray(light_curve.flux.value, dtype=float)
-    light_curve_metadata = getattr(light_curve, "meta", None) or {}
-    metadata_flux_column = light_curve_metadata.get("FLUX_COLUMN")
-    header_flux_columns = []
-    available_columns = []
-    matches = []
-    units = {}
-    differences = {}
+    fits_path = Path(fits_path)
+    if not fits_path.is_file():
+        raise FileNotFoundError(f"TESS SPOC FITS product is missing: {fits_path}")
+    if time_system not in {"BTJD", "BJD"}:
+        raise ValueError("time_system must be BTJD or BJD.")
 
     with fits.open(fits_path, memmap=True) as hdul:
+        primary_header = hdul[0].header
+        table_hdu = None
+        column_names = None
         for hdu in hdul:
-            header_value = hdu.header.get("FLUX_COLUMN")
-            if header_value:
-                header_flux_columns.append(str(header_value).strip().upper())
             data = getattr(hdu, "data", None)
             names = getattr(getattr(data, "dtype", None), "names", None)
-            if not names:
-                continue
-            normalized_names = {str(name).upper(): name for name in names}
-            for candidate in ("PDCSAP_FLUX", "SAP_FLUX"):
-                if candidate not in normalized_names:
-                    continue
-                original_name = normalized_names[candidate]
-                available_columns.append(candidate)
-                try:
-                    fits_flux = np.asarray(data[original_name], dtype=float)
-                except (TypeError, ValueError):
-                    continue
-                if fits_flux.shape != light_curve_flux.shape:
-                    continue
-                finite = np.isfinite(fits_flux) & np.isfinite(light_curve_flux)
-                same_nan_mask = np.array_equal(np.isnan(fits_flux), np.isnan(light_curve_flux))
-                if not np.any(finite) or not same_nan_mask:
-                    continue
-                absolute_difference = np.abs(fits_flux[finite] - light_curve_flux[finite])
-                max_difference = float(np.max(absolute_difference))
-                if np.allclose(
-                    fits_flux[finite],
-                    light_curve_flux[finite],
-                    rtol=1e-10,
-                    atol=1e-10,
-                ):
-                    matches.append(candidate)
-                    differences[candidate] = max_difference
-                    try:
-                        units[candidate] = hdu.columns[original_name].unit
-                    except (AttributeError, KeyError, TypeError):
-                        units[candidate] = None
+            if names and "TIME" in {str(name).upper() for name in names}:
+                table_hdu = hdu
+                column_names = {str(name).upper(): name for name in names}
+                break
+        if table_hdu is None or column_names is None:
+            raise ValueError("TESS SPOC FITS product has no binary table with a TIME column.")
 
-    unique_header_flux_columns = sorted(set(header_flux_columns))
-    header_conflict = len(unique_header_flux_columns) > 1
-    header_flux_column = (
-        unique_header_flux_columns[0]
-        if len(unique_header_flux_columns) == 1
-        else None
-    )
-    metadata_flux_column = (
-        str(metadata_flux_column).strip().upper()
-        if metadata_flux_column is not None
-        else None
-    )
-    selected_flux_column = None
-    selection_source = None
-    if header_flux_column in matches and (
-        metadata_flux_column is None or metadata_flux_column == header_flux_column
-    ):
-        selected_flux_column = header_flux_column
-        selection_source = "FITS FLUX_COLUMN header and numerical array match"
-    elif metadata_flux_column in matches and header_flux_column is None:
-        selected_flux_column = metadata_flux_column
-        selection_source = "Lightkurve FLUX_COLUMN metadata and numerical array match"
-    elif (
-        header_flux_column is None
-        and not header_conflict
-        and metadata_flux_column is None
-        and len(matches) == 1
-    ):
-        selected_flux_column = matches[0]
-        selection_source = "unique numerical array match to FITS flux column"
+        if "PDCSAP_FLUX" in column_names:
+            flux_field = "PDCSAP_FLUX"
+        elif "SAP_FLUX" in column_names:
+            flux_field = "SAP_FLUX"
+        else:
+            raise ValueError("TESS SPOC FITS product has neither PDCSAP_FLUX nor SAP_FLUX.")
 
-    verified = selected_flux_column is not None
-    if verified:
-        note = (
-            f"Lightkurve LightCurve.flux numerically matches FITS {selected_flux_column}; "
-            f"selection source: {selection_source}."
+        time_name = column_names["TIME"]
+        flux_name = column_names[flux_field]
+        quality_name = column_names.get("QUALITY")
+        if quality_name is None:
+            raise ValueError("TESS SPOC FITS product has no QUALITY column.")
+
+        def float_column(name):
+            return np.asarray(np.ma.asarray(table_hdu.data[name]).filled(np.nan), dtype=float)
+
+        raw_time = float_column(time_name)
+        flux = float_column(flux_name)
+        quality = np.asarray(
+            np.ma.asarray(table_hdu.data[quality_name]).filled(0),
+            dtype=np.int64,
         )
-    else:
-        note = (
-            "Could not uniquely verify Lightkurve LightCurve.flux against SAP_FLUX or "
-            "PDCSAP_FLUX in the downloaded FITS product; do not interpret this product "
-            "as a calibrated SAP/PDCSAP light curve."
+        error_field = flux_field + "_ERR"
+        flux_error = (
+            float_column(column_names[error_field])
+            if error_field in column_names
+            else None
         )
-    return {
-        "flux_field": selected_flux_column,
-        "flux_semantics_verified": verified,
-        "flux_field_matches": sorted(set(matches)),
-        "fits_flux_columns": sorted(set(available_columns)),
-        "fits_header_flux_column": header_flux_column,
-        "fits_header_flux_columns": unique_header_flux_columns,
-        "fits_header_flux_column_conflict": header_conflict,
-        "lightkurve_meta_flux_column": metadata_flux_column,
-        "flux_column_unit": units.get(selected_flux_column),
-        "flux_field_max_abs_difference": differences.get(selected_flux_column),
-        "flux_semantics_note": note,
-    }
 
+        if raw_time.shape != flux.shape or raw_time.shape != quality.shape:
+            raise ValueError("FITS TIME, flux, and QUALITY columns have different lengths.")
+        if flux_error is not None and flux_error.shape != raw_time.shape:
+            raise ValueError("FITS flux uncertainty column has an unexpected shape.")
 
-def _lightcurve_to_frame(light_curve):
-    time = np.asarray(light_curve.time.value, dtype=float)
-    flux = np.asarray(light_curve.flux.value, dtype=float)
-    quality = getattr(light_curve, "quality", None)
-    if quality is None:
-        raise ValueError("Downloaded SPOC light curve has no quality flags.")
-    quality = np.asarray(quality)
-    if time.shape != flux.shape or time.shape != quality.shape:
-        raise ValueError("Downloaded time, flux and quality arrays have different lengths.")
+        bjdrefi = primary_header.get("BJDREFI", table_hdu.header.get("BJDREFI"))
+        bjdreff = primary_header.get("BJDREFF", table_hdu.header.get("BJDREFF", 0.0))
+        if bjdrefi is None:
+            raise ValueError("TESS SPOC FITS product has no BJDREFI time reference.")
+        time_reference_bjd = float(bjdrefi) + float(bjdreff)
+        time_unit = str(
+            table_hdu.header.get("TIMEUNIT", primary_header.get("TIMEUNIT", "d"))
+        ).strip().casefold()
+        if time_unit in {"d", "day", "days"}:
+            time_days = raw_time
+        elif time_unit in {"s", "sec", "second", "seconds"}:
+            time_days = raw_time / 86400.0
+        else:
+            raise ValueError(f"Unsupported TESS FITS TIMEUNIT: {time_unit!r}.")
+        time_values = (
+            time_days + time_reference_bjd - 2457000.0
+            if time_system == "BTJD"
+            else time_days + time_reference_bjd
+        )
+        time_scale = str(
+            table_hdu.header.get("TIMESYS", primary_header.get("TIMESYS", ""))
+        ).strip().upper()
+        try:
+            flux_column_unit = table_hdu.columns[flux_name].unit
+        except (AttributeError, KeyError, TypeError):
+            flux_column_unit = None
 
-    flux_error = getattr(light_curve, "flux_err", None)
-    if flux_error is not None:
-        flux_error = np.asarray(flux_error.value, dtype=float)
-        if flux_error.shape != time.shape:
-            raise ValueError("Downloaded flux_err array has an unexpected shape.")
+        available_flux_columns = sorted(
+            name for name in ("PDCSAP_FLUX", "SAP_FLUX") if name in column_names
+        )
+        lightkurve_metadata = getattr(light_curve, "meta", None) or {}
+        lightkurve_meta_flux_column = lightkurve_metadata.get("FLUX_COLUMN")
 
     frame = pd.DataFrame({
-        "time": time,
+        "time": time_values,
         "flux": flux,
         "quality": quality,
     })
     if flux_error is not None:
         frame["flux_err"] = flux_error
-    return frame
+
+    if flux_field == "PDCSAP_FLUX":
+        flux_note = (
+            "Flux values are read directly from the FITS PDCSAP_FLUX column "
+            "(Pre-search Data Conditioning SAP flux); the generic Lightkurve "
+            "LightCurve.flux property is not used."
+        )
+    else:
+        flux_note = (
+            "Flux values are read directly from the FITS SAP_FLUX column; "
+            "PDCSAP_FLUX is not present in this product."
+        )
+    metadata = {
+        "flux_field": flux_field,
+        "flux_semantics_verified": True,
+        "flux_selection_method": "direct_FITS_column_read_PDCSAP_preferred",
+        "flux_semantics_note": flux_note,
+        "flux_column_unit": flux_column_unit,
+        "flux_error_column": error_field if flux_error is not None else None,
+        "fits_flux_columns": available_flux_columns,
+        "lightkurve_meta_flux_column": (
+            str(lightkurve_meta_flux_column)
+            if lightkurve_meta_flux_column is not None
+            else None
+        ),
+        "lightkurve_flux_array_used": False,
+        "time_column": "TIME",
+        "time_unit_in_fits": time_unit,
+        "time_scale_in_fits": time_scale,
+        "time_reference_bjd": time_reference_bjd,
+        "time_conversion": (
+            "TIME + BJDREFI + BJDREFF - 2457000"
+            if time_system == "BTJD"
+            else "TIME + BJDREFI + BJDREFF"
+        ),
+        "quality_column": "QUALITY",
+    }
+    return frame, metadata
 
 
 def fetch_tess_cohort(
@@ -447,16 +436,21 @@ def fetch_tess_cohort(
                     )
                 used_product_filenames.add(csv_name)
                 csv_path = target_product_dir / csv_name
-                frame = _lightcurve_to_frame(light_curve)
-                frame.to_csv(csv_path, index=False)
-                csv_hash = _sha256(csv_path)
-
                 fits_candidates = list(fits_dir.rglob(Path(product_filename).name))
                 fits_path = fits_candidates[0] if fits_candidates else None
-                fits_hash = _sha256(fits_path) if fits_path is not None else None
+                if fits_path is None:
+                    raise FileNotFoundError(f"Downloaded FITS product not found: {product_filename}")
+                frame, flux_metadata = _lightcurve_to_frame(
+                    light_curve,
+                    fits_path,
+                    time_system=time_system,
+                )
+                frame.to_csv(csv_path, index=False)
+                csv_hash = _sha256(csv_path)
+                fits_hash = _sha256(fits_path)
                 metadata["fits_sha256"] = fits_hash
                 metadata["raw_csv_sha256"] = csv_hash
-                metadata.update(_inspect_flux_semantics(light_curve, fits_path))
+                metadata.update(flux_metadata)
                 sector = metadata.get("sequence_number") or metadata.get("sector")
                 if sector is not None:
                     sector_values.append(str(sector))
