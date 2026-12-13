@@ -356,6 +356,34 @@ class GaiaAdapterTests(unittest.TestCase):
         self.assertEqual(case.provenance["source_file_sha256"], manifest["csv_sha256"])
         self.assertEqual(EvidenceReasoningEngine().assess(case).signal_status, "inconclusive")
 
+    def test_gaia_noisy_data_flag_is_summarized_but_not_excluded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "gaia_noisy_flags.csv"
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(
+                    handle,
+                    fieldnames=[
+                        "source_id", "band", "time", "flux", "flux_error",
+                        "rejected_by_photometry", "photometry_flag_noisy_data",
+                    ],
+                )
+                writer.writeheader()
+                for index, noisy in enumerate([False, True, False], start=1):
+                    writer.writerow({
+                        "source_id": "123",
+                        "band": "G",
+                        "time": index,
+                        "flux": 1000 + index,
+                        "flux_error": 2,
+                        "rejected_by_photometry": False,
+                        "photometry_flag_noisy_data": noisy,
+                    })
+            case = build_gaia_case(path, "123")
+        self.assertEqual(case.provenance["usable_rows"], 3)
+        self.assertEqual(case.provenance["rows_rejected_by_photometry"], 0)
+        self.assertEqual(case.provenance["photometry_flag_noisy_data_count"], 1)
+        self.assertAlmostEqual(case.provenance["photometry_flag_noisy_data_fraction"], 1 / 3)
+
     def test_gaia_candidate_requires_documented_search(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "gaia_epoch.csv"
