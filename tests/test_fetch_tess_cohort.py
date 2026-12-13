@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from unseen.fetch_tess_cohort import (
-    _inspect_flux_semantics,
+    _lightcurve_to_frame,
     fetch_tess_cohort,
     select_public_spoc_products,
 )
@@ -144,9 +144,15 @@ class FakeSearch:
                 fits.Column(name="PDCSAP_FLUX", format="D", unit="electron/s", array=np.asarray(curve.flux.value)),
                 fits.Column(name="QUALITY", format="J", array=np.asarray(curve.quality)),
             ]
+            primary = fits.PrimaryHDU()
+            primary.header["BJDREFI"] = 2457000
+            primary.header["BJDREFF"] = 0.0
+            primary.header["TIMESYS"] = "TDB"
+            primary.header["TIMEUNIT"] = "d"
             table = fits.BinTableHDU.from_columns(columns)
-            table.header["FLUX_COLUMN"] = "PDCSAP_FLUX"
-            fits.HDUList([fits.PrimaryHDU(), table]).writeto(directory / product)
+            table.header["TIMEUNIT"] = "d"
+            table.header["TIMESYS"] = "TDB"
+            fits.HDUList([primary, table]).writeto(directory / product)
             curves.append(curve)
         return curves
 
@@ -180,76 +186,81 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertEqual(counts["excluded_sector_count"], 1)
         self.assertEqual(counts["excluded_missing_provenance_count"], 0)
 
-    def test_flux_semantics_are_verified_against_exact_fits_column(self):
+    def test_frame_reads_pdcsap_flux_directly_from_fits(self):
         from astropy.io import fits
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sample.fits"
-            selected_flux = np.asarray([100.0, 101.0, 99.0])
+            time = np.asarray([1.0, 2.0, 3.0])
+            sap = np.asarray([90.0, 91.0, 89.0])
+            pdcsap = np.asarray([100.0, 101.0, 99.0])
             columns = [
-                fits.Column(name="TIME", format="D", array=np.asarray([1.0, 2.0, 3.0])),
-                fits.Column(name="SAP_FLUX", format="D", unit="electron/s", array=np.asarray([90.0, 91.0, 89.0])),
-                fits.Column(name="PDCSAP_FLUX", format="D", unit="electron/s", array=selected_flux),
+                fits.Column(name="TIME", format="D", unit="d", array=time),
+                fits.Column(name="SAP_FLUX", format="D", unit="electron/s", array=sap),
+                fits.Column(name="SAP_FLUX_ERR", format="D", unit="electron/s", array=np.ones(3)),
+                fits.Column(name="PDCSAP_FLUX", format="D", unit="electron/s", array=pdcsap),
+                fits.Column(name="PDCSAP_FLUX_ERR", format="D", unit="electron/s", array=np.full(3, 0.5)),
+                fits.Column(name="QUALITY", format="J", array=np.zeros(3, dtype=int)),
             ]
-            table = fits.BinTableHDU.from_columns(columns)
-            table.header["FLUX_COLUMN"] = "PDCSAP_FLUX"
-            fits.HDUList([fits.PrimaryHDU(), table]).writeto(path)
-            light_curve = SimpleNamespace(
-                flux=SimpleNamespace(value=selected_flux),
-                meta={},
-            )
-            report = _inspect_flux_semantics(light_curve, path)
-        self.assertTrue(report["flux_semantics_verified"])
-        self.assertEqual(report["flux_field"], "PDCSAP_FLUX")
-        self.assertEqual(report["flux_field_matches"], ["PDCSAP_FLUX"])
-        self.assertEqual(report["fits_header_flux_column"], "PDCSAP_FLUX")
-        self.assertEqual(report["flux_field_max_abs_difference"], 0.0)
-
-    def test_ambiguous_flux_semantics_are_not_guessed(self):
-        from astropy.io import fits
-
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "ambiguous.fits"
-            same_flux = np.asarray([100.0, 101.0, 99.0])
-            columns = [
-                fits.Column(name="TIME", format="D", array=np.asarray([1.0, 2.0, 3.0])),
-                fits.Column(name="SAP_FLUX", format="D", array=same_flux),
-                fits.Column(name="PDCSAP_FLUX", format="D", array=same_flux),
-            ]
-            fits.HDUList([fits.PrimaryHDU(), fits.BinTableHDU.from_columns(columns)]).writeto(path)
-            light_curve = SimpleNamespace(
-                flux=SimpleNamespace(value=same_flux),
-                meta={},
-            )
-            report = _inspect_flux_semantics(light_curve, path)
-        self.assertFalse(report["flux_semantics_verified"])
-        self.assertIsNone(report["flux_field"])
-        self.assertEqual(report["flux_field_matches"], ["PDCSAP_FLUX", "SAP_FLUX"])
-
-    def test_conflicting_fits_flux_column_headers_are_rejected(self):
-        from astropy.io import fits
-
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "conflicting.fits"
-            selected_flux = np.asarray([100.0, 101.0, 99.0])
             primary = fits.PrimaryHDU()
-            primary.header["FLUX_COLUMN"] = "SAP_FLUX"
-            columns = [
-                fits.Column(name="TIME", format="D", array=np.asarray([1.0, 2.0, 3.0])),
-                fits.Column(name="SAP_FLUX", format="D", array=np.asarray([90.0, 91.0, 89.0])),
-                fits.Column(name="PDCSAP_FLUX", format="D", array=selected_flux),
-            ]
+            primary.header["BJDREFI"] = 2457000
+            primary.header["BJDREFF"] = 0.0
+            primary.header["TIMESYS"] = "TDB"
+            primary.header["TIMEUNIT"] = "d"
             table = fits.BinTableHDU.from_columns(columns)
-            table.header["FLUX_COLUMN"] = "PDCSAP_FLUX"
+            table.header["TIMEUNIT"] = "d"
+            table.header["TIMESYS"] = "TDB"
             fits.HDUList([primary, table]).writeto(path)
             light_curve = SimpleNamespace(
-                flux=SimpleNamespace(value=selected_flux),
-                meta={},
+                time=SimpleNamespace(value=time),
+                meta={"FLUX_COLUMN": None},
             )
-            report = _inspect_flux_semantics(light_curve, path)
-        self.assertFalse(report["flux_semantics_verified"])
-        self.assertTrue(report["fits_header_flux_column_conflict"])
-        self.assertIsNone(report["flux_field"])
+            frame, metadata = _lightcurve_to_frame(light_curve, path, time_system="BTJD")
+        np.testing.assert_array_equal(frame["flux"].to_numpy(), pdcsap)
+        np.testing.assert_array_equal(frame["time"].to_numpy(), time)
+        self.assertEqual(metadata["flux_field"], "PDCSAP_FLUX")
+        self.assertTrue(metadata["flux_semantics_verified"])
+        self.assertFalse(metadata["lightkurve_flux_array_used"])
+        self.assertEqual(metadata["time_reference_bjd"], 2457000.0)
+        self.assertEqual(metadata["time_scale_in_fits"], "TDB")
+        self.assertEqual(metadata["flux_column_unit"], "electron/s")
+
+    def test_sap_fallback_is_explicit_when_pdcsap_is_absent(self):
+        from astropy.io import fits
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sap_only.fits"
+            columns = [
+                fits.Column(name="TIME", format="D", array=np.asarray([1.0, 2.0])),
+                fits.Column(name="SAP_FLUX", format="D", array=np.asarray([90.0, 91.0])),
+                fits.Column(name="QUALITY", format="J", array=np.zeros(2, dtype=int)),
+            ]
+            primary = fits.PrimaryHDU()
+            primary.header["BJDREFI"] = 2457000
+            table = fits.BinTableHDU.from_columns(columns)
+            fits.HDUList([primary, table]).writeto(path)
+            frame, metadata = _lightcurve_to_frame(
+                SimpleNamespace(meta={}), path, time_system="BTJD"
+            )
+        self.assertEqual(metadata["flux_field"], "SAP_FLUX")
+        self.assertTrue(metadata["flux_semantics_verified"])
+        self.assertIn("SAP_FLUX column", metadata["flux_semantics_note"])
+        self.assertEqual(frame["flux"].tolist(), [90.0, 91.0])
+
+    def test_missing_fits_flux_column_is_rejected(self):
+        from astropy.io import fits
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "no_flux.fits"
+            primary = fits.PrimaryHDU()
+            primary.header["BJDREFI"] = 2457000
+            table = fits.BinTableHDU.from_columns([
+                fits.Column(name="TIME", format="D", array=np.asarray([1.0, 2.0])),
+                fits.Column(name="QUALITY", format="J", array=np.zeros(2, dtype=int)),
+            ])
+            fits.HDUList([primary, table]).writeto(path)
+            with self.assertRaisesRegex(ValueError, "neither PDCSAP_FLUX nor SAP_FLUX"):
+                _lightcurve_to_frame(SimpleNamespace(meta={}), path)
 
     def test_product_selection_is_deterministic_when_mast_rows_arrive_unsorted(self):
         shuffled = make_search_table().iloc[[4, 3, 2, 1, 0]].reset_index(drop=True)
