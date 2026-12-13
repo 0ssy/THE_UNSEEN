@@ -296,7 +296,7 @@ def audit_reference_cohort(
         "dvr_xml_product_resolved_tce_record_count": 0,
         "dvr_xml_unique_product_count": 0,
         "dvt_observation_context_exact_match_count": 0,
-        "dvt_observation_context_different_search_count": 0,
+        "dvt_observation_context_different_context_count": 0,
         "dvt_observation_context_unverified_count": 0,
         "dvt_observation_context_search_mismatch_count": 0,
         "dvt_observation_context_sector_mismatch_count": 0,
@@ -479,7 +479,7 @@ def audit_reference_cohort(
             if context["status"] == "same_search_context_file_match":
                 summary["dvt_observation_context_exact_match_count"] += 1
             elif context["status"] == "different_search_context":
-                summary["dvt_observation_context_different_search_count"] += 1
+                summary["dvt_observation_context_different_context_count"] += 1
                 summary["dvt_observation_context_search_mismatch_count"] += (
                     not context["matches_search_identifier"]
                 )
