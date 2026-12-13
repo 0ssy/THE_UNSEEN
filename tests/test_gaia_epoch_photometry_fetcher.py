@@ -94,7 +94,7 @@ class GaiaEpochPhotometryFetcherTests(unittest.TestCase):
                 rows = list(csv.DictReader(handle))
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
-        self.assertEqual(service.kwargs, {"language": "ADQL", "maxrec": 1})
+        self.assertEqual(service.kwargs, {"language": "ADQL", "maxrec": 1, "timeout": 180})
         self.assertIn("JOIN gaiadr3.vari_rrlyrae", service.query)
         self.assertEqual(len(rows), 3)
         self.assertEqual({row["band"] for row in rows}, {"G"})
@@ -109,6 +109,33 @@ class GaiaEpochPhotometryFetcherTests(unittest.TestCase):
         self.assertIn("TCB", manifest["time_axis"])
         self.assertEqual(manifest["csv_sha256"], manifest["source_metadata"]["raw_csv_sha256"])
         self.assertTrue(csv_path.is_file())
+
+    def test_transient_tap_errors_are_retried(self):
+        class FlakyTapService(FakeTapService):
+            def __init__(self, row):
+                super().__init__(row)
+                self.attempts = 0
+
+            def run_sync(self, query, **kwargs):
+                self.attempts += 1
+                if self.attempts == 1:
+                    raise TimeoutError("temporary archive timeout")
+                return super().run_sync(query, **kwargs)
+
+        service = FlakyTapService(make_fake_row())
+        with tempfile.TemporaryDirectory() as temporary:
+            from unittest.mock import patch
+            with patch("unseen.fetch_gaia_epoch_photometry.time.sleep"):
+                result = fetch_gaia_epoch_photometry(
+                    temporary,
+                    min_transits=3,
+                    tap_service=service,
+                    max_retries=2,
+                    tap_timeout_seconds=45,
+                )
+        self.assertEqual(service.attempts, 2)
+        self.assertEqual(service.kwargs["timeout"], 45)
+        self.assertEqual(result["source_id"], "1234567890123")
 
     def test_mismatched_transit_arrays_are_rejected(self):
         row = make_fake_row()
