@@ -99,3 +99,10 @@ This second case demonstrates why product-link identity and measurement consiste
 ## Scope limits
 
 The first live integration covers one TIC, one sector, one TCE, and one pair of archive products. The second multi-sector integration exercises a separate target and search context; neither example establishes that the mapping generalizes to every TESS pipeline version, every product release, or every mission. Broader product-version coverage, negative controls, expert review, and independent reproduction remain necessary.
+
+
+## XML uncertainty reference
+
+The TESS Science Data Products Description Document Rev F defines the `allTransitsFit` model and its `modelParameters`; each model parameter carries a value, uncertainty, and fitted/derived flag. THE UNSEEN reports the XML-provided uncertainty alongside the absolute CSV/XML difference as a diagnostic only. It does not treat that uncertainty as a CSV uncertainty, does not combine independent errors without a justified model, and does not override the configured comparison tolerance.
+
+Reference: [TESS Science Data Products Description Document, EXP-TESS-ARC-ICD-0014 Rev F, Tables 38–39](https://archive.stsci.edu/files/live/sites/mast/files/home/missions-and-data/active-missions/tess/_documents/EXP-TESS-ARC-ICD-TM-0014-Rev-F.pdf).
