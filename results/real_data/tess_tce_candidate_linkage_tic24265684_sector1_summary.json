@@ -1,0 +1,106 @@
+{
+  "evidence_origin": {
+    "workflow": ".github/workflows/tess-exomast-cross-reference.yml",
+    "github_actions_run_id": 49087776198,
+    "github_actions_artifact_id": 16664763926,
+    "retrieved_at_utc": "2026-12-13T08:28:11.745733+00:00"
+  },
+  "audit_version": "tess-tce-candidate-linkage-audit-0.1.0",
+  "status": "supported_same_search_candidate_link",
+  "scope": "One TESS SPOC TIC/sector/TCE product-record link; not astrophysical confirmation.",
+  "target": {
+    "tic_id": "24265684",
+    "sector_range": "s0001-s0001",
+    "tce_number": 1,
+    "search_identifier": "tess2018206190142"
+  },
+  "verification": {
+    "identity_checks_passed": 8,
+    "identity_checks_total": 8,
+    "fit_measurement_checks_passed": 5,
+    "fit_measurement_checks_total": 5,
+    "tps_candidate_metric_checks_passed": 3,
+    "tps_candidate_metric_checks_total": 3,
+    "exomast_header_checks_passed": 7,
+    "exomast_header_checks_total": 7
+  },
+  "product_identity": {
+    "csv_tce_id": "00024265684-01",
+    "csv_source_sha256": "0c8749091c304be6621ca863e2106e355a57ece507e4665dc94c8a8f7040e3f0",
+    "dvt_observation_id": "tess2018206190142-s0001-s0001-0000000024265684-00366",
+    "mast_dvr_product_filename": "tess2018206190142-s0001-s0001-0000000024265684-00366_dvr.xml",
+    "mast_data_uri": "mast:TESS/product/tess2018206190142-s0001-s0001-0000000024265684-00366_dvr.xml",
+    "xml_source_sha256": "831587330d170fe17c35680f920c7a36effc00db09a5c5b2268dbaaf8c57f3c8",
+    "exomast_resfile": "tess2018206045859-s0001-s0001-0000000024265684-00366_dvr.xml.gz",
+    "exomast_resfile_matches_manifest": false,
+    "xml_pipeline_task_id": "26313",
+    "filename_pin": "00366",
+    "pin_and_pipeline_task_id_semantics_assumed_equivalent": false
+  },
+  "fit_measurements": {
+    "period_days": {
+      "csv": 9.02618,
+      "xml_all_transits_fit": 9.026181933947178,
+      "absolute_difference": 0.0000019339471784,
+      "tolerance": 0.000003
+    },
+    "epoch_btjd": {
+      "csv": 1325.96,
+      "xml_all_transits_fit": 1325.9621892467528,
+      "absolute_difference": 0.00218924675278,
+      "tolerance": 0.0051
+    },
+    "duration_hours": {
+      "csv": 0.967348,
+      "xml_all_transits_fit": 0.9673482428091725,
+      "absolute_difference": 2.428091725e-7,
+      "tolerance": 0.000001
+    },
+    "depth_ppm": {
+      "csv": 504.129,
+      "xml_all_transits_fit": 504.12855540404865,
+      "absolute_difference": 0.0004445959514,
+      "tolerance": 0.001
+    },
+    "model_fit_snr": {
+      "csv": 9.952743,
+      "xml_all_transits_fit": 9.952743,
+      "absolute_difference": 0,
+      "tolerance": 0.00001
+    }
+  },
+  "candidate_statistics": {
+    "maximum_mes": {
+      "csv": 8.64574,
+      "xml": 8.645739,
+      "absolute_difference": 0.000001,
+      "tolerance": 0.000005
+    },
+    "maximum_single_event_sigma": {
+      "csv": 14.10509,
+      "xml": 14.105093,
+      "absolute_difference": 0.000003,
+      "tolerance": 0.00001
+    },
+    "observed_transit_count": {
+      "csv": 4,
+      "xml": 4,
+      "absolute_difference": 0,
+      "tolerance": 0
+    }
+  },
+  "stage_specific_ephemerides": {
+    "tps_candidate_period_days": 9.022219,
+    "dv_all_transits_fit_period_days": 9.026181933947178,
+    "absolute_difference_days": 0.003962933947178726,
+    "interpretation": "Different pipeline-stage measurements; the CSV and Exo.MAST DVT metadata agree with the all-transits-fit value. The TPS ephemeris is retained separately."
+  },
+  "limitations": [
+    "A same-search TCE product-record link is supported for this one example; it is not an independent astrophysical validation.",
+    "The Exo.MAST RESFILE string differs from the exact MAST product manifest filename; the XML was resolved through the exact DVT observation identifier and DVR XML suffix.",
+    "The filename pin and XML pipelineTaskId are retained as distinct identifiers.",
+    "No planet confirmation, false-positive classification, or non-detection conclusion is made.",
+    "No first-public-availability, observation completeness, calibrated sensitivity, noise, cadence, gap, or event-window coverage claim is made.",
+    "One TIC/sector/TCE integration does not establish archive-wide or mission-wide compatibility."
+  ]
+}

@@ -162,6 +162,35 @@ unseen-audit-tess-exomast-reference \\
 
 The audit first checks the exact entry in the current Exo.MAST TCE listing, then retrieves TCE metadata only when listed. It records response hashes and target identity; service unavailability is not interpreted as absence. Even a successful listing is an archive-context cross-reference, not proof of same-candidate identity across pipeline runs. See [the Exo.MAST audit contract](docs/tess_exomast_cross_reference.md).
 
+## Exact MAST TESS DV XML product resolution
+
+Exo.MAST returns a `RESFILE` filename for a listed target/sector/TCE. Resolve that exact filename through the MAST product manifest before downloading:
+
+```bash
+unseen-resolve-tess-dvr-product \\
+  --tic-id 24265684 \\
+  --expected-filename "EXACT_RESFILE_FROM_EXOMAST" \\
+  --output data/processed/uere/tess_mast_dvr_product_resolution.json
+```
+
+The resolver first tries the exact Exo.MAST `RESFILE`, then can use the exact DVT observation ID to locate the corresponding `_dvr.xml` product in the MAST manifest if the `RESFILE` string differs. It still requires one unique manifest row and dataURI; it never constructs a URI or chooses a similar product. The live cross-reference workflow records the filename mismatch and, when the exact observation-linked XML is available, parses it and builds the matching CSV/XML evidence bundle. See [the MAST product resolver contract](docs/tess_mast_dvr_product_resolver.md).
+
+## TESS same-search candidate product linkage audit
+
+For a real TESS example, THE UNSEEN now checks the CSV card, DV XML card, Exo.MAST TCE metadata, and exact MAST product/download provenance together:
+
+```bash
+unseen-audit-tess-tce-candidate-linkage \
+  --csv-card data/processed/uere/tess_24265684_csv_card.json \
+  --xml-card data/processed/uere/tess_24265684_dvr_card.json \
+  --exomast-audit data/processed/uere/tess_exomast_cross_reference.json \
+  --mast-resolution data/processed/uere/tess_mast_dvr_product_resolution.json \
+  --mast-download-manifest data/processed/uere/tess_24265684_dvr_manifest.json \
+  --output data/processed/uere/tess_candidate_linkage_audit.json
+```
+
+The audit requires agreement on TIC, sector, TCE number, search identifier, exact MAST product URI, downloaded XML hash, converged all-transits fit, and mapped fit measurements. It keeps the TPS candidate ephemeris distinct from the later DV all-transits-fit ephemeris. A passing result supports a same-search TCE product link for this one archive example; it is not a planet confirmation or independent validation. The first live TIC 24265684 / Sector 1 / TCE 1 result passed all 8 identity checks, 5 fit comparisons, 3 candidate-statistic comparisons, and 7 Exo.MAST header comparisons; see the [checked-in summary](results/real_data/tess_tce_candidate_linkage_tic24265684_sector1_summary.json) and [linkage audit contract](docs/tess_tce_candidate_linkage.md).
+
 ## TESS SPOC TCE CSV evidence card
 
 The schema-locked CSV adapter reads one selected row from a local MAST TCE statistics CSV:
