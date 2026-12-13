@@ -175,6 +175,22 @@ unseen-resolve-tess-dvr-product \\
 
 The resolver first tries the exact Exo.MAST `RESFILE`, then can use the exact DVT observation ID to locate the corresponding `_dvr.xml` product in the MAST manifest if the `RESFILE` string differs. It still requires one unique manifest row and dataURI; it never constructs a URI or chooses a similar product. The live cross-reference workflow records the filename mismatch and, when the exact observation-linked XML is available, parses it and builds the matching CSV/XML evidence bundle. See [the MAST product resolver contract](docs/tess_mast_dvr_product_resolver.md).
 
+## TESS same-search candidate product linkage audit
+
+For a real TESS example, THE UNSEEN now checks the CSV card, DV XML card, Exo.MAST TCE metadata, and exact MAST product/download provenance together:
+
+```bash
+unseen-audit-tess-tce-candidate-linkage \
+  --csv-card data/processed/uere/tess_24265684_csv_card.json \
+  --xml-card data/processed/uere/tess_24265684_dvr_card.json \
+  --exomast-audit data/processed/uere/tess_exomast_cross_reference.json \
+  --mast-resolution data/processed/uere/tess_mast_dvr_product_resolution.json \
+  --mast-download-manifest data/processed/uere/tess_24265684_dvr_manifest.json \
+  --output data/processed/uere/tess_candidate_linkage_audit.json
+```
+
+The audit requires agreement on TIC, sector, TCE number, search identifier, exact MAST product URI, downloaded XML hash, converged all-transits fit, and mapped fit measurements. It keeps the TPS candidate ephemeris distinct from the later DV all-transits-fit ephemeris. A passing result supports a same-search TCE product link for this one archive example; it is not a planet confirmation or independent validation. See [the linkage audit contract](docs/tess_tce_candidate_linkage.md).
+
 ## TESS SPOC TCE CSV evidence card
 
 The schema-locked CSV adapter reads one selected row from a local MAST TCE statistics CSV:
