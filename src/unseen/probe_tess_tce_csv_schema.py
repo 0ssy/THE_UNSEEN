@@ -194,7 +194,7 @@ def build_schema_probe(
             "total_file_size_bytes": (
                 int(match.group(1))
                 if (match := re.fullmatch(
-                    r"bytes\\s+\\d+-\\d+/(\\d+)",
+                    r"bytes\s+\d+-\d+/(\d+)",
                     product_headers.get("content-range", ""),
                     re.I,
                 ))
