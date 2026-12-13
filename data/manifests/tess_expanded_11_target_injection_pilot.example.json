@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_EXPANDED_11_TARGET_REAL_LIGHTCURVE_INJECTION_PILOT_2026_12",
+  "selection_protocol": {
+    "protocol_version": "2.0",
+    "selected_at_utc": "2026-12-13",
+    "purpose": "Expand the real-light-curve injection-recovery smoke test from five to eleven independently selected TIC targets, adding six literature-documented TOI hosts and sampling specified 120-second public SPOC sectors.",
+    "selection_method": "Purposive reference-context sample, not random or representative. The six additions were selected from literature-reported sector coverage; selection metadata is provenance only and is not supplied to the detector or injection policy.",
+    "maximum_products_per_target": 2,
+    "exposure_seconds": 120,
+    "archive_author": "SPOC",
+    "cautions": [
+      "This is a convenience pilot, not a population sample or a completeness estimate.",
+      "A confirmed planet host is not a positive label for every signal in its TESS light curve.",
+      "A false-positive TOI caused by a nearby eclipsing binary is a source-confusion example, not a signal-free or physically absent target.",
+      "A TCE-only record is an upstream pipeline detection, not an independently confirmed planet.",
+      "Targets with no matching public products or failed downloads remain availability states, not non-detection labels.",
+      "Known natural astrophysical signals are not masked before injection; they can compete with or alias injected signals in the blind BLS search.",
+      "The original-light-curve BLS result is a baseline, not a signal-free negative control.",
+      "The six added targets are known TOI/planet hosts selected for independent background light curves; this does not create signal-free negative controls.",
+      "A positive natural signal may be present in any selected light curve and can compete with or alias injected signals.",
+      "The expanded cohort tests recovery conditional on these selected real backgrounds only; it is not a natural-population completeness estimate."
+    ]
+  },
+  "targets": [
+    {
+      "target_id": "TIC 25155310",
+      "selection_rationale": "Existing five-sector THE_UNSEEN TESS SPOC pilot target. Retained for continuity with the initial BLS and injection-recovery work; no external disposition is assigned by this manifest.",
+      "sector_ids": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "selection_metadata": {
+        "reference_status": "existing_project_pilot_unvalidated",
+        "reference_scope": "Existing project analysis only; no independent planet confirmation is asserted.",
+        "selection_origin": "existing_project_pilot",
+        "reference_sources": [],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 307210830",
+      "selection_rationale": "L 98-59 (TOI-175), a well-studied bright M-dwarf system with confirmed transiting planets. Sectors 2, 5, and 8 are specified from the published discovery observations; the target is included as a known-reference context, not as a label for every signal in the light curve.",
+      "sector_ids": [
+        2,
+        5,
+        8
+      ],
+      "selection_metadata": {
+        "reference_status": "confirmed_transiting_planet_host",
+        "confirmed_transiting_planets": [
+          "L 98-59 b",
+          "L 98-59 c",
+          "L 98-59 d"
+        ],
+        "reference_scope": "Published TESS discovery paper reports three transiting planets in this system. Additional planets in the system are not assumed to transit.",
+        "selection_origin": "published_TESS_planet_system",
+        "reference_sources": [
+          "https://ntrs.nasa.gov/citations/20205000887",
+          "https://exofop.ipac.caltech.edu/tess/target.php?id=307210830"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 150428135",
+      "selection_rationale": "TOI-700, a TESS system with four confirmed planets in the NASA Exoplanet Archive. Available public 120-second SPOC sectors are selected by the downloader, with a maximum of two products.",
+      "selection_metadata": {
+        "reference_status": "confirmed_planet_host",
+        "confirmed_planets": [
+          "TOI-700 b",
+          "TOI-700 c",
+          "TOI-700 d",
+          "TOI-700 e"
+        ],
+        "reference_scope": "NASA Exoplanet Archive lists four confirmed planets for TOI-700. This host-level context does not label every candidate or signal in its light curve.",
+        "selection_origin": "NASA_Exoplanet_Archive_confirmed_system",
+        "reference_sources": [
+          "https://exoplanetarchive.ipac.caltech.edu/overview/TOI-700",
+          "https://ntrs.nasa.gov/api/citations/20210012798/downloads/Schlieder_The%20First%20Habitable-zone%20Earth-sized%20Planet%20from%20TESS.%20I..pdf"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 24265684",
+      "selection_rationale": "A real current-schema TESS SPOC TCE CSV row was retrieved for this target in Sector 1. Included as a TCE-only archive reference, without upgrading the pipeline record to a confirmed planet.",
+      "sector_ids": [
+        1
+      ],
+      "selection_metadata": {
+        "reference_status": "upstream_TCE_record_only",
+        "reference_scope": "One TCE statistics CSV record is present for this target. No independent planet confirmation is asserted by the project.",
+        "selection_origin": "TESS_SPOC_TCE_CSV_archive_record",
+        "reference_sources": [
+          "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv",
+          "results/real_data/tess_tce_csv_adapter_tic24265684_sector1_summary.json"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 346418409",
+      "selection_rationale": "TOI 1423.01, a literature-confirmed false-positive TESS candidate whose apparent transit signal was traced to a nearby eclipsing binary (TIC 346418402). Included as a source-confusion reference case; the target light curve is not assumed to be signal-free.",
+      "selection_metadata": {
+        "reference_status": "confirmed_false_positive_due_to_nearby_eclipsing_binary",
+        "reference_scope": "The published DEATHSTAR analysis identifies the nearby eclipsing binary as the source of the TESS event, rather than the nominated target. This is not a physical-absence label and not an independent label for every cadence or signal.",
+        "contaminating_source_target_id": "TIC 346418402",
+        "selection_origin": "published_false_positive_followup",
+        "reference_sources": [
+          "https://academic.oup.com/mnras/article/528/3/5160/7478018"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 257605131",
+      "selection_rationale": "TOI-451 host selected using literature-reported TESS sectors 4 and 5. Included as an independent real-light-curve background for blind injection recovery; known planet status is selection provenance only and is not a label for every signal.",
+      "sector_ids": [
+        4,
+        5
+      ],
+      "selection_metadata": {
+        "reference_status": "published_transiting_planet_host",
+        "reference_scope": "Literature-reported TOI-451 planetary system; host status is not a label for injected or natural signals in this light curve.",
+        "selection_origin": "published_TESS_planet_system",
+        "reference_sources": [
+          "https://academic.oup.com/mnras/article/546/2/stag087/8425381"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 55650590",
+      "selection_rationale": "TOI-206 host selected using literature-reported TESS sectors 1 and 27, separated in the mission timeline. Included as an independent real-light-curve background; known planet status is selection provenance only.",
+      "sector_ids": [
+        1,
+        27
+      ],
+      "selection_metadata": {
+        "reference_status": "published_transiting_planet_host",
+        "reference_scope": "Literature-reported TOI-206 planetary system; host status is not a label for injected or natural signals in this light curve.",
+        "selection_origin": "published_TESS_planet_system",
+        "reference_sources": [
+          "https://doi.org/10.3847/1538-3881/ac4334"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 259962054",
+      "selection_rationale": "TOI-203 host selected using literature-reported TESS sectors 1 and 2. Included as an independent real-light-curve background; known planet status is selection provenance only.",
+      "sector_ids": [
+        1,
+        2
+      ],
+      "selection_metadata": {
+        "reference_status": "published_transiting_planet_host",
+        "reference_scope": "Literature-reported TOI-203 planetary system; host status is not a label for injected or natural signals in this light curve.",
+        "selection_origin": "published_TESS_planet_system",
+        "reference_sources": [
+          "https://doi.org/10.3847/1538-3881/ab27be"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 220479565",
+      "selection_rationale": "TOI-269 host selected using literature-reported TESS sectors 3 and 4. Included as an independent real-light-curve background; known planet status is selection provenance only.",
+      "sector_ids": [
+        3,
+        4
+      ],
+      "selection_metadata": {
+        "reference_status": "published_transiting_planet_host",
+        "reference_scope": "Literature-reported TOI-269 planetary system; host status is not a label for injected or natural signals in this light curve.",
+        "selection_origin": "published_TESS_planet_system",
+        "reference_sources": [
+          "https://doi.org/10.3847/1538-3881/ab27be"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 420112589",
+      "selection_rationale": "TOI-1452 host selected using literature-reported TESS sectors 14 and 40, spanning distinct observing epochs. Included as an independent real-light-curve background; known planet status is selection provenance only.",
+      "sector_ids": [
+        14,
+        40
+      ],
+      "selection_metadata": {
+        "reference_status": "published_transiting_planet_host",
+        "reference_scope": "Literature-reported TOI-1452 b system; host status is not a label for injected or natural signals in this light curve.",
+        "selection_origin": "published_TESS_planet_system",
+        "reference_sources": [
+          "https://doi.org/10.3847/1538-3881/ac7cea"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 198212955",
+      "selection_rationale": "TOI-1242 host selected using literature-reported TESS sectors 14 and 40. Included as an independent real-light-curve background; known planet status is selection provenance only.",
+      "sector_ids": [
+        14,
+        40
+      ],
+      "selection_metadata": {
+        "reference_status": "published_transiting_planet_host",
+        "reference_scope": "Literature-reported TOI-1242 planetary system; host status is not a label for injected or natural signals in this light curve.",
+        "selection_origin": "published_TESS_planet_system",
+        "reference_sources": [
+          "https://doi.org/10.3847/1538-3881/ac4334"
+        ],
+        "use_in_detector": "not_provided"
+      }
+    }
+  ]
+}
