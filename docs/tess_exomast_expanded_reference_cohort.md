@@ -50,6 +50,31 @@ None of these archive states is a physical-absence or non-detection label. A res
 
 The original five-target result remains a separate baseline in the existing report. The expanded result will be recorded independently so changes in cohort membership and archive coverage remain reproducible.
 
+## First live 11-target archive result
+
+The expanded live workflow completed on 2026-12-13 in GitHub Actions run 49099766508 (artifact 16669769968). The durable aggregate and per-target summary is checked in at [tess_exomast_expanded_reference_cohort_2026-12-13_summary.json](../results/real_data/tess_exomast_expanded_reference_cohort_2026-12-13_summary.json). The run queried all 11 targets and returned 137 selected TCE listing entries. Target identity was verified for all 137, and Exo.MAST metadata was retrieved for all 137.
+
+The archive audit resolved 137 TCE records to 11 unique DVR XML dataURIs. However, only 13 of 137 DVT filenames matched the requested TIC/search/sector context; 124 records referred to a different search and/or sector context (82 search-identifier mismatches and 124 sector-range mismatches, with no target-ID mismatches). The 13 exact file-context matches were distributed across TIC 24265684 (1), TIC 346418409 (4), TIC 257605131 (1), TIC 55650590 (1), TIC 259962054 (1), TIC 420112589 (4), and TIC 198212955 (1). The other four targets had no exact context matches in this run.
+
+A catalogue-level HTTP HEAD request found 135 of 137 CSV endpoints available across 34 unique URLs. Two requests remained unverified due to HTTP errors; none returned a confirmed not-found result. This establishes current endpoint availability only, not historical first-public availability. All 137 Exo.MAST RESFILE strings differed from the filenames returned by the current MAST product manifest; the audit retained this mismatch and resolved products through DVT observation IDs instead of silently treating RESFILE as authoritative.
+
+| TIC | TCE records returned | Exact DVT file-context matches | Different context | CSV HEAD available / unverified | Listing capped at 25? |
+|---|---:|---:|---:|---:|---|
+| 25155310 | 13 | 0 | 13 | 13 / 0 | No |
+| 307210830 | 25 | 0 | 25 | 25 / 0 | Yes |
+| 150428135 | 25 | 0 | 25 | 25 / 0 | Yes |
+| 24265684 | 1 | 1 | 0 | 1 / 0 | No |
+| 346418409 | 9 | 4 | 5 | 9 / 0 | No |
+| 257605131 | 6 | 1 | 5 | 6 / 0 | No |
+| 55650590 | 12 | 1 | 11 | 12 / 0 | No |
+| 259962054 | 2 | 1 | 1 | 2 / 0 | No |
+| 220479565 | 9 | 0 | 9 | 9 / 0 | No |
+| 420112589 | 20 | 4 | 16 | 19 / 1 | No |
+| 198212955 | 15 | 1 | 14 | 14 / 1 | No |
+| **Total** | **137** | **13** | **124** | **135 / 2** | **2 targets capped** |
+
+The two capped targets (TIC 307210830 and TIC 150428135) have truncated TCE listing counts; their returned counts are not complete archive totals. The 11 unique DVR XML products are metadata resolutions only: this workflow did not download or parse XML bodies, candidate CSV rows, or light curves. An exact DVT filename-context match still does not establish the selected planet number inside the XML or a same-candidate link. These results are an archive cross-reference diagnostic, not an astronomical detection or completeness evaluation.
+
 ## Limitations
 
 - Purposive selection; not representative and not suitable for population-level completeness estimates.
