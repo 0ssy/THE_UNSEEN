@@ -7,7 +7,6 @@
   "tce_number": 1,
   "selected_row_index_zero_based": 0,
   "source": {
-    "archive_product_uri": "mast:TESS/product/tess2018206190142-s0001-s0001_dvr-tcestats.csv",
     "https_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv",
     "source_file_sha256": "0c8749091c304be6621ca863e2106e355a57ece507e4665dc94c8a8f7040e3f0",
     "product_created_date": "2021-05-12",
