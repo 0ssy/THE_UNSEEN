@@ -217,11 +217,11 @@ class TessTceCsvAdapterTests(unittest.TestCase):
         row = dict(self.row)
         row["archive_tce_key"] = row.pop("tceid")
         with self.csv_path.open("w", encoding="utf-8", newline="") as handle:
-            handle.write("# Mission = TESS\\n")
-            handle.write("# Search = tess2018206190142\\n")
-            handle.write("# Sectors = s0001-s0001\\n")
-            handle.write("# Created Date = 2021-05-12\\n")
-            handle.write(header + "\\n")
+            handle.write("# Mission = TESS\n")
+            handle.write("# Search = tess2018206190142\n")
+            handle.write("# Sectors = s0001-s0001\n")
+            handle.write("# Created Date = 2021-05-12\n")
+            handle.write(header + "\n")
             csv.DictWriter(handle, fieldnames=columns).writerow(row)
         result = build_tce_csv_evidence(
             self.csv_path, tce_id="123456789-1", registry_path=self.registry_path
