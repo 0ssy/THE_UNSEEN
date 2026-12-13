@@ -48,6 +48,7 @@ unseen-build-tess-cross-product-bundle = "unseen.tess_cross_product_bundle:main"
 unseen-audit-tess-exomast-reference = "unseen.tess_exomast_cross_reference:main"
 unseen-resolve-tess-dvr-product = "unseen.tess_mast_dvr_product_resolver:main"
 unseen-audit-tess-tce-candidate-linkage = "unseen.tess_tce_candidate_linkage:main"
+unseen-audit-tess-exomast-cohort = "unseen.tess_exomast_reference_cohort:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
