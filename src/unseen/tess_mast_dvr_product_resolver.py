@@ -101,21 +101,50 @@ def resolve_tess_dvr_product(
 
     queries = []
     product_tables = []
+    query_specs = []
     if obs_id:
-        observations_by_id = Observations.query_criteria(obs_id=obs_id)
-        queries.append({"method": "exact_obs_id", "obs_id": obs_id, "observation_count": int(len(observations_by_id))})
-        product_tables.append(Observations.get_product_list(observations_by_id))
-    observations_by_target = Observations.query_criteria(
-        obs_collection="TESS",
-        target_name=[tic],
-    )
-    queries.append({
-        "method": "exact_tic_target",
-        "obs_collection": "TESS",
-        "target_name": [tic],
-        "observation_count": int(len(observations_by_target)),
-    })
-    product_tables.append(Observations.get_product_list(observations_by_target))
+        query_specs.append(("exact_obs_id", {"obs_id": obs_id}))
+    query_specs.extend([
+        ("exact_tic_in_tess_collection", {
+            "obs_collection": "TESS",
+            "target_name": [tic],
+        }),
+        ("exact_tic_name", {"target_name": [f"TIC {tic}"]}),
+    ])
+    product_table_summaries = []
+    for method, criteria in query_specs:
+        query_record = {"method": method, "criteria": criteria}
+        try:
+            observations = Observations.query_criteria(**criteria)
+            observation_count = int(len(observations))
+            query_record["observation_count"] = observation_count
+            if observation_count:
+                products = Observations.get_product_list(observations)
+                product_count = int(len(products))
+                query_record["product_count"] = product_count
+                product_names = []
+                columns = set(getattr(products, "colnames", []) or [])
+                if "productFilename" in columns:
+                    for row in products:
+                        filename = _value(row["productFilename"])
+                        if isinstance(filename, str) and (
+                            filename.endswith(("_dvr.xml", "_dvr.xml.gz"))
+                            or tic in filename
+                        ):
+                            product_names.append(filename)
+                product_table_summaries.append({
+                    "method": method,
+                    "product_count": product_count,
+                    "candidate_product_filenames": sorted(set(product_names))[:100],
+                })
+                product_tables.append(products)
+            else:
+                query_record["product_count"] = 0
+        except Exception as exc:
+            query_record["error"] = f"{type(exc).__name__}: {exc}"
+            query_record["observation_count"] = 0
+            query_record["product_count"] = 0
+        queries.append(query_record)
 
     selections = [
         select_exact_dvr_product(table, expected_filename)
@@ -154,6 +183,7 @@ def resolve_tess_dvr_product(
         "queries": queries,
         "exact_product_filename": expected_filename,
         "observation_count": sum(item["observation_count"] for item in queries),
+        "product_table_summaries": product_table_summaries,
         **selection,
         "interpretation_limits": [
             "The exact filename was selected from live MAST product manifests; no filename or dataURI was guessed.",
