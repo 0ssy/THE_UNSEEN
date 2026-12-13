@@ -86,6 +86,8 @@ def build_evidence_case(
     normalized_fluxes = []
     solution_ids = set()
     rejected_by_photometry = 0
+    noisy_data_flag_rows = 0
+    noisy_data_flag_count = 0
 
     with open(epoch_photometry_csv, "r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -102,6 +104,13 @@ def build_evidence_case(
             total += 1
             if row.get("solution_id"):
                 solution_ids.add(str(row["solution_id"]).strip())
+            if "photometry_flag_noisy_data" in row:
+                noisy_data_flag_rows += 1
+                if _bool_value(
+                    row["photometry_flag_noisy_data"],
+                    field_name="photometry_flag_noisy_data",
+                ):
+                    noisy_data_flag_count += 1
             if _bool_value(row["rejected_by_photometry"], field_name="rejected_by_photometry"):
                 rejected_by_photometry += 1
                 continue
@@ -160,13 +169,21 @@ def build_evidence_case(
         "flux_unit_in_source_product": "electron s-1",
         "time_axis": "Gaia DR3 BJD (TCB) days from 2010-01-01T00:00:00 reference epoch, as supplied by the archive export.",
         "quality_filter": (
-            "rejected_by_photometry == false (for the Gaia@AIP fetcher this maps to "
-            "photometry_flag_noisy_data == false); finite time, positive finite flux, "
-            "and positive finite flux_error"
+            "rejected_by_photometry == false; Gaia DR3 epoch_photometry has no whole-transit "
+            "photometry-rejection field, so the Gaia@AIP fetcher sets this false and retains "
+            "photometry_flag_noisy_data as a separate quality indicator; finite time, "
+            "positive finite flux, and positive finite flux_error"
         ),
         "total_band_rows": total,
         "usable_rows": len(times),
         "rows_rejected_by_photometry": rejected_by_photometry,
+        "photometry_flag_noisy_data_count": (
+            noisy_data_flag_count if noisy_data_flag_rows else None
+        ),
+        "photometry_flag_noisy_data_fraction": (
+            float(noisy_data_flag_count / noisy_data_flag_rows)
+            if noisy_data_flag_rows else None
+        ),
         "variability_processing_flags": "retained as provenance only; not used as an exclusion because this adapter does not preselect on variability outcome.",
         "metric_semantics": {
             "observed_fraction": "not_defined_without_target_specific_expected_scanning_opportunities",
