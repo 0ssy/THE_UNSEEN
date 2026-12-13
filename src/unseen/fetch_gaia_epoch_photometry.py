@@ -1,0 +1,300 @@
+"""Retrieve one Gaia DR3 RR Lyrae G-band epoch-photometry series from Gaia@AIP."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+
+TAP_URL = "https://gaia.aip.de/tap"
+EPOCH_TABLE = "gaiadr3.epoch_photometry"
+REFERENCE_TABLE = "gaiadr3.vari_rrlyrae"
+TABLE_DOI = "10.17876/gaia/dr.3/55"
+TABLE_LICENSE = "CC BY-NC 3.0 IGO"
+DATA_ACKNOWLEDGEMENT = (
+    "This work has made use of data from the European Space Agency (ESA) mission Gaia, "
+    "processed by the Gaia Data Processing and Analysis Consortium (DPAC)."
+)
+
+_G_TRANSIT_ARRAYS = (
+    "transit_id",
+    "g_transit_time",
+    "g_transit_flux",
+    "g_transit_flux_error",
+    "g_transit_flux_over_error",
+    "g_transit_mag",
+    "g_transit_n_obs",
+    "photometry_flag_noisy_data",
+    "photometry_flag_sm_unavailable",
+    "photometry_flag_af1_unavailable",
+    "photometry_flag_af2_unavailable",
+    "photometry_flag_af3_unavailable",
+    "photometry_flag_af4_unavailable",
+    "photometry_flag_af5_unavailable",
+    "photometry_flag_af6_unavailable",
+    "photometry_flag_af7_unavailable",
+    "photometry_flag_af8_unavailable",
+    "photometry_flag_af9_unavailable",
+    "photometry_flag_sm_reject",
+    "photometry_flag_af1_reject",
+    "photometry_flag_af2_reject",
+    "photometry_flag_af3_reject",
+    "photometry_flag_af4_reject",
+    "photometry_flag_af5_reject",
+    "photometry_flag_af6_reject",
+    "photometry_flag_af7_reject",
+    "photometry_flag_af8_reject",
+    "photometry_flag_af9_reject",
+    "variability_flag_g_reject",
+)
+
+_BOOL_FIELDS = {
+    name for name in _G_TRANSIT_ARRAYS
+    if name.startswith("photometry_flag_") or name == "variability_flag_g_reject"
+}
+_INT_FIELDS = {"transit_id", "g_transit_n_obs"}
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _row_value(row, name, default=None):
+    try:
+        return row[name]
+    except (KeyError, IndexError, TypeError):
+        return default
+
+
+def _array_value(value, *, field_name: str):
+    if value is None or np.ma.is_masked(value):
+        raise ValueError(f"Gaia TAP result is missing required array {field_name!r}.")
+    if field_name in _BOOL_FIELDS:
+        dtype = bool
+        fill_value = True if field_name in {"photometry_flag_noisy_data", "variability_flag_g_reject"} else False
+    elif field_name in _INT_FIELDS:
+        dtype, fill_value = np.int64, -1
+    else:
+        dtype, fill_value = float, np.nan
+    try:
+        array = np.ma.asarray(value).filled(fill_value)
+        return np.asarray(array, dtype=dtype).reshape(-1)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Could not decode Gaia array field {field_name!r}.") from exc
+
+
+def build_source_query(min_transits: int = 50) -> str:
+    """Return a deterministic one-source query for a well-sampled DR3 RR Lyrae."""
+    if min_transits < 2:
+        raise ValueError("min_transits must be at least 2.")
+    selected = [
+        "e.source_id",
+        "e.solution_id",
+        "e.n_transits",
+        *[f"e.{name}" for name in _G_TRANSIT_ARRAYS],
+        "v.pf",
+        "v.pf_error",
+        "v.best_classification",
+        "v.peak_to_peak_g",
+        "v.num_clean_epochs_g",
+    ]
+    return (
+        "SELECT TOP 1 " + ", ".join(selected) + "\n"
+        f"FROM {EPOCH_TABLE} AS e\n"
+        f"JOIN {REFERENCE_TABLE} AS v ON e.source_id = v.source_id\n"
+        f"WHERE e.n_transits >= {int(min_transits)} "
+        f"AND v.num_clean_epochs_g >= {int(min_transits)}\n"
+        "ORDER BY e.n_transits DESC, e.source_id ASC"
+    )
+
+
+def _write_long_form_csv(row, output_csv: Path) -> dict:
+    source_id = str(int(_row_value(row, "source_id")))
+    solution_id = str(int(_row_value(row, "solution_id")))
+    n_transits = int(_row_value(row, "n_transits"))
+
+    arrays = {
+        name: _array_value(_row_value(row, name), field_name=name)
+        for name in _G_TRANSIT_ARRAYS
+    }
+    lengths = {name: len(values) for name, values in arrays.items()}
+    if len(set(lengths.values())) != 1:
+        raise ValueError(f"Gaia per-transit arrays have inconsistent lengths: {lengths}")
+    if lengths["g_transit_time"] != n_transits:
+        raise ValueError(
+            "Gaia n_transits does not match the G-band transit-time array length: "
+            f"{n_transits} versus {lengths['g_transit_time']}."
+        )
+
+    fieldnames = [
+        "source_id",
+        "solution_id",
+        "band",
+        "transit_id",
+        "time",
+        "flux",
+        "flux_error",
+        "flux_over_error",
+        "magnitude",
+        "n_obs",
+        "rejected_by_photometry",
+        "rejected_by_variability",
+        *[name for name in _G_TRANSIT_ARRAYS if name not in {
+            "transit_id", "g_transit_time", "g_transit_flux",
+            "g_transit_flux_error", "g_transit_flux_over_error",
+            "g_transit_mag", "g_transit_n_obs", "variability_flag_g_reject",
+        }],
+    ]
+    output_csv.parent.mkdir(parents=True, exist_ok=True)
+    with output_csv.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        for index in range(n_transits):
+            record = {
+                "source_id": source_id,
+                "solution_id": solution_id,
+                "band": "G",
+                "transit_id": int(arrays["transit_id"][index]),
+                "time": float(arrays["g_transit_time"][index]),
+                "flux": float(arrays["g_transit_flux"][index]),
+                "flux_error": float(arrays["g_transit_flux_error"][index]),
+                "flux_over_error": float(arrays["g_transit_flux_over_error"][index]),
+                "magnitude": float(arrays["g_transit_mag"][index]),
+                "n_obs": int(arrays["g_transit_n_obs"][index]),
+                "rejected_by_photometry": bool(arrays["photometry_flag_noisy_data"][index]),
+                "rejected_by_variability": bool(arrays["variability_flag_g_reject"][index]),
+            }
+            for name in _G_TRANSIT_ARRAYS:
+                if name in record or name in {
+                    "transit_id", "g_transit_time", "g_transit_flux",
+                    "g_transit_flux_error", "g_transit_flux_over_error",
+                    "g_transit_mag", "g_transit_n_obs", "variability_flag_g_reject",
+                }:
+                    continue
+                record[name] = bool(arrays[name][index])
+            writer.writerow(record)
+
+    period = _row_value(row, "pf")
+    period_error = _row_value(row, "pf_error")
+    peak_to_peak = _row_value(row, "peak_to_peak_g")
+    return {
+        "source_id": source_id,
+        "solution_id": solution_id,
+        "n_transits": n_transits,
+        "num_clean_epochs_g": int(_row_value(row, "num_clean_epochs_g")),
+        "reference_period_days": float(period) if period is not None else None,
+        "reference_period_error_days": float(period_error) if period_error is not None else None,
+        "reference_classification": str(_row_value(row, "best_classification", "")),
+        "reference_peak_to_peak_g_mag": float(peak_to_peak) if peak_to_peak is not None else None,
+        "rows_flagged_noisy_by_photometry": int(np.count_nonzero(arrays["photometry_flag_noisy_data"])),
+        "rows_flagged_by_variability_processing": int(np.count_nonzero(arrays["variability_flag_g_reject"])),
+        "raw_csv_sha256": _sha256(output_csv),
+        "raw_csv_filename": output_csv.name,
+    }
+
+
+def fetch_gaia_epoch_photometry(
+    output_dir: str | Path,
+    *,
+    min_transits: int = 50,
+    tap_url: str = TAP_URL,
+    tap_service=None,
+) -> dict:
+    """Query Gaia@AIP TAP and write one RR Lyrae G-band epoch-photometry CSV."""
+    if tap_service is None:
+        try:
+            import pyvo
+        except ImportError as exc:
+            raise RuntimeError(
+                "pyvo is required for Gaia@AIP TAP retrieval; install pyvo with pip."
+            ) from exc
+        tap_service = pyvo.dal.TAPService(tap_url)
+
+    query = build_source_query(min_transits)
+    result = tap_service.run_sync(query, language="ADQL", maxrec=1)
+    table = result.to_table()
+    if len(table) != 1:
+        raise RuntimeError(
+            f"Gaia@AIP query expected exactly one RR Lyrae epoch-photometry row; received {len(table)}."
+        )
+    row = table[0]
+
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = output_dir / "gaia_dr3_rrlyrae_epoch_photometry_G.csv"
+    source_metadata = _write_long_form_csv(row, csv_path)
+
+    manifest = {
+        "dataset_type": "real_gaia_dr3_epoch_photometry",
+        "data_release": "Gaia DR3",
+        "data_provider": "Gaia@AIP",
+        "tap_url": tap_url,
+        "source_table": EPOCH_TABLE,
+        "reference_table": REFERENCE_TABLE,
+        "source_table_doi": TABLE_DOI,
+        "source_table_license": TABLE_LICENSE,
+        "data_acknowledgement": DATA_ACKNOWLEDGEMENT,
+        "source_selection_protocol": (
+            "Join Gaia DR3 RR Lyrae catalogue to epoch_photometry; select the source with "
+            "the largest n_transits among rows with n_transits and num_clean_epochs_g "
+            f"both >= {min_transits}; ties resolved by ascending source_id."
+        ),
+        "source_query_adql": query,
+        "source_query_sha256": hashlib.sha256(query.encode("utf-8")).hexdigest(),
+        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+        "photometric_band": "G",
+        "flux_unit_in_source_product": "electron s-1",
+        "time_axis": "Gaia DR3 BJD (TCB) days from 2010-01-01T00:00:00.",
+        "quality_flag_mapping": {
+            "rejected_by_photometry": "photometry_flag_noisy_data == true",
+            "variability_flag_g_reject": "retained in CSV provenance; not used as a photometry exclusion",
+            "individual_CCD_flags": "all G-band photometry unavailable/reject flags retained as per-transit columns; not collapsed into a whole-transit rejection",
+        },
+        "source_metadata": source_metadata,
+        "csv_path": csv_path.name,
+        "csv_sha256": source_metadata["raw_csv_sha256"],
+    }
+    manifest_path = output_dir / "gaia_dr3_epoch_photometry_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return {
+        "source_id": source_metadata["source_id"],
+        "csv_path": str(csv_path),
+        "manifest_path": str(manifest_path),
+        "manifest": manifest,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Retrieve one Gaia DR3 RR Lyrae G-band epoch-photometry series from Gaia@AIP."
+    )
+    parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--min-transits", type=int, default=50)
+    parser.add_argument("--tap-url", default=TAP_URL)
+    args = parser.parse_args()
+    result = fetch_gaia_epoch_photometry(
+        args.output_dir,
+        min_transits=args.min_transits,
+        tap_url=args.tap_url,
+    )
+    print(json.dumps({
+        "source_id": result["source_id"],
+        "csv_path": result["csv_path"],
+        "manifest_path": result["manifest_path"],
+        "n_transits": result["manifest"]["source_metadata"]["n_transits"],
+        "raw_csv_sha256": result["manifest"]["csv_sha256"],
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
