@@ -102,6 +102,40 @@ The configuration pattern is consistent with weaker and longer-period injections
 
 A ten-epoch random-phase replication on the same frozen target manifest and product-selection protocol is being run separately (PR #28). It will reduce phase-sampling noise but will not provide independent target validation.
 
+## Ten-epoch random-phase replication
+
+A second live run completed in workflow run 49100838273 (artifact 16670514610). It reused the same 11 TIC targets and the same 21 120-second SPOC products, but changed the random seed and increased the injection epochs from two to ten per configuration. All 11 targets were retrieved again, all 21 products passed PDCSAP_FLUX verification, and there were no unavailable targets or download errors.
+
+The 21 FITS SHA-256 hashes and all 21 processed CSV hashes were identical between the first and second runs. The data backgrounds and preprocessing therefore remained fixed; the changed results arise from the new random injection epochs/seed. The durable replicate summary is [tess_expanded_11_target_injection_phase_replication_2026-12-13_summary.json](../results/real_data/tess_expanded_11_target_injection_phase_replication_2026-12-13_summary.json).
+
+| Outcome | Two-epoch pilot (198 trials) | Ten-epoch replication (990 trials) |
+|---|---:|---:|
+| Exact-period recovery | 75 (37.9%) | 400 (40.4%) |
+| Harmonic alias | 32 (16.2%) | 160 (16.2%) |
+| Not recovered | 91 (46.0%) | 430 (43.4%) |
+
+The 160 replicate aliases comprise 119 half-period, 27 double-period, 7 three-halves-period, and 7 triple-period results. The baseline search again had zero exact matches to injected periods. This does not prove that the original light curves were signal-free.
+
+### Ten-epoch recovery by target
+
+| TIC | Exact recoveries / 90 | Harmonic aliases | Not recovered | Mean observed-transit fraction |
+|---|---:|---:|---:|---:|
+| 150428135 | 60 (66.7%) | 20 | 10 | 0.532 |
+| 198212955 | 33 (36.7%) | 38 | 19 | 0.072 |
+| 220479565 | 56 (62.2%) | 0 | 34 | 0.717 |
+| 24265684 | 87 (96.7%) | 0 | 3 | 0.963 |
+| 25155310 | 0 (0%) | 0 | 90 | 0.938 |
+| 257605131 | 14 (15.6%) | 1 | 75 | 0.848 |
+| 259962054 | 65 (72.2%) | 12 | 13 | 0.907 |
+| 307210830 | 41 (45.6%) | 19 | 30 | 0.446 |
+| 346418409 | 14 (15.6%) | 29 | 47 | 0.039 |
+| 420112589 | 8 (8.9%) | 22 | 60 | 0.067 |
+| 55650590 | 22 (24.4%) | 19 | 49 | 0.060 |
+
+The aggregate exact recovery rate changed by only 2.5 percentage points between runs (37.9% to 40.4%), and the aggregate harmonic-alias rate remained 16.2%. Target heterogeneity persisted: TIC 25155310 had 0/90 exact recoveries, while TIC 24265684 had 87/90. This is evidence of target-dependent recovery under this specific injected signal grid and BLS configuration, not a universal detector sensitivity or population estimate.
+
+The same four widely separated two-sector target bundles continue to have low observed-transit fractions. This is an observation-window effect across long gaps; it must not be recast as low detector sensitivity. The random-phase replication improves phase-sampling precision on these backgrounds, but does not add independent astrophysical targets or negative controls.
+
 ## Interpretation limits
 
 - This is a purposive engineering stress pilot, not a random or representative sample.
