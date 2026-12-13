@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,6 +17,7 @@ TAP_URL = "https://gaia.aip.de/tap"
 EPOCH_TABLE = "gaiadr3.epoch_photometry"
 REFERENCE_TABLE = "gaiadr3.vari_rrlyrae"
 TABLE_DOI = "10.17876/gaia/dr.3/55"
+REFERENCE_TABLE_DOI = "10.17876/gaia/dr.3/90"
 TABLE_LICENSE = "CC BY-NC 3.0 IGO"
 DATA_ACKNOWLEDGEMENT = (
     "This work has made use of data from the European Space Agency (ESA) mission Gaia, "
@@ -209,6 +211,8 @@ def fetch_gaia_epoch_photometry(
     min_transits: int = 50,
     tap_url: str = TAP_URL,
     tap_service=None,
+    tap_timeout_seconds: int = 180,
+    max_retries: int = 3,
 ) -> dict:
     """Query Gaia@AIP TAP and write one RR Lyrae G-band epoch-photometry CSV."""
     if tap_service is None:
@@ -221,7 +225,27 @@ def fetch_gaia_epoch_photometry(
         tap_service = pyvo.dal.TAPService(tap_url)
 
     query = build_source_query(min_transits)
-    result = tap_service.run_sync(query, language="ADQL", maxrec=1)
+    if tap_timeout_seconds < 1 or max_retries < 1:
+        raise ValueError("TAP timeout and max_retries must be positive.")
+    last_error = None
+    for attempt in range(max_retries):
+        try:
+            result = tap_service.run_sync(
+                query,
+                language="ADQL",
+                maxrec=1,
+                timeout=tap_timeout_seconds,
+            )
+            last_error = None
+            break
+        except Exception as exc:
+            last_error = exc
+            if attempt + 1 < max_retries:
+                time.sleep(2 ** attempt)
+    if last_error is not None:
+        raise RuntimeError(
+            f"Gaia@AIP TAP query failed after {max_retries} attempts."
+        ) from last_error
     table = result.to_table()
     if len(table) != 1:
         raise RuntimeError(
@@ -242,7 +266,9 @@ def fetch_gaia_epoch_photometry(
         "source_table": EPOCH_TABLE,
         "reference_table": REFERENCE_TABLE,
         "source_table_doi": TABLE_DOI,
+        "reference_table_doi": REFERENCE_TABLE_DOI,
         "source_table_license": TABLE_LICENSE,
+        "reference_table_license": TABLE_LICENSE,
         "data_acknowledgement": DATA_ACKNOWLEDGEMENT,
         "source_selection_protocol": (
             "Join Gaia DR3 RR Lyrae catalogue to epoch_photometry; select the source with "
@@ -281,11 +307,15 @@ def main():
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--min-transits", type=int, default=50)
     parser.add_argument("--tap-url", default=TAP_URL)
+    parser.add_argument("--tap-timeout-seconds", type=int, default=180)
+    parser.add_argument("--max-retries", type=int, default=3)
     args = parser.parse_args()
     result = fetch_gaia_epoch_photometry(
         args.output_dir,
         min_transits=args.min_transits,
         tap_url=args.tap_url,
+        tap_timeout_seconds=args.tap_timeout_seconds,
+        max_retries=args.max_retries,
     )
     print(json.dumps({
         "source_id": result["source_id"],
