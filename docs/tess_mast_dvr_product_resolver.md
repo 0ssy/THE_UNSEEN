@@ -16,16 +16,17 @@ unseen-resolve-tess-dvr-product \
 ```
 
 The resolver:
-1. Queries MAST observations for the exact TESS TIC target.
-2. Retrieves the product manifest for those observations.
-3. Selects only a row whose `productFilename` exactly equals the Exo.MAST `RESFILE`.
-4. Requires one unique `mast:TESS/product/...` dataURI whose final filename is identical.
-5. Rejects missing, malformed, or ambiguous matches rather than selecting a similar filename.
+1. Uses the exact DVT filename returned in Exo.MAST `DV Primary Header.dvFileName` to derive its observation identifier, and queries MAST for that identifier plus the exact TIC target.
+2. Retrieves product manifests for those observations.
+3. First tries an exact `productFilename` match to Exo.MAST `RESFILE`.
+4. If `RESFILE` is not itself present, it checks for the exact `_dvr.xml` or `_dvr.xml.gz` product suffix on the DVT observation identifier. It never searches by approximate substring or chooses a similar target/sector product.
+5. Requires one unique `mast:TESS/product/...` dataURI whose final filename exactly matches the selected manifest row.
+6. Rejects missing, malformed, or ambiguous matches rather than choosing between versions.
 
 The returned metadata includes the exact query target, expected filename, observation count, product manifest fields, and a UTC retrieval timestamp. Current MAST availability is not first-public-availability evidence.
 
 ## Live integration
 
-The Exo.MAST cross-reference workflow now follows the `RESFILE` returned for TIC 24265684 / Sector 1 / TCE 1, resolves it through the MAST product manifest, and—when the exact product is uniquely present—downloads and parses that XML using the existing exact-dataURI downloader. It then builds the matching current-schema CSV card and a target-level evidence bundle. The raw XML and CSV files are not uploaded as artifacts; only derived evidence cards and manifests are retained.
+The live Exo.MAST cross-reference workflow follows the TCE 1 metadata for TIC 24265684 / Sector 1. In the first live probe, Exo.MAST `RESFILE` named a compressed XML file with a different timestamp from the DVT observation filename. The MAST product manifest instead exposed an uncompressed `_dvr.xml` product sharing the exact DVT observation identifier and pipeline pin. The resolver records this mismatch and uses only the exact manifest product linked by that observation identifier; it does not claim that the `RESFILE` string itself matched. The workflow then downloads and parses the manifest-selected XML using its exact dataURI, builds the matching current-schema CSV card, and creates a target-level evidence bundle. Raw XML and CSV files are not uploaded as artifacts; only derived evidence cards and manifests are retained.
 
 The bundle still does not assert same-candidate identity. That requires explicit agreement across the Exo.MAST search identifier, TCE number, sector range, DV pipeline task, and product identity. This workflow is an archive integration experiment to establish those fields from the real product.
