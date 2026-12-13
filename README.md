@@ -116,7 +116,7 @@ A separate five-target reference-diversity pilot manifest is now available at [t
 
 ## NASA/TESS operational-readiness work
 
-MAST retains prior and replacement versions of some TESS TCE statistics files. THE UNSEEN now includes an experimental TESS SPOC DV XML adapter that builds a candidate-level evidence card for one selected TCE. It inventories available diagnostics and leaves observation coverage, sensitivity, noise, cadence, and gaps unknown when the XML does not provide them. A TCE is an upstream pipeline detection, not a planet confirmation. The adapter passed a manual MAST integration for one public DVR XML product (TIC 307210830, Sector 12, TCE 1); matching XSD validation and broader archive-version compatibility remain pending. The separate CSV inventory remains metadata-only: there is no semantically validated CSV candidate-row adapter or TCE outcome benchmark. The proposed first use remains an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
+MAST retains prior and replacement versions of some TESS TCE statistics files. THE UNSEEN now includes an experimental TESS SPOC DV XML adapter that builds a candidate-level evidence card for one selected TCE. It inventories available diagnostics and leaves observation coverage, sensitivity, noise, cadence, and gaps unknown when the XML does not provide them. A TCE is an upstream pipeline detection, not a planet confirmation. The adapter passed a manual MAST integration for one public DVR XML product (TIC 307210830, Sector 12, TCE 1); matching XSD validation and broader archive-version compatibility remain pending. The separate CSV inventory remains metadata-only, but an exact-header, version-locked CSV row adapter now handles one current 123-column schema; the sampled 29-column legacy schema remains unsupported pending a version-matched field crosswalk. The adapter creates candidate evidence only; no TCE outcome benchmark exists. The proposed first use remains an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
 
 Inventory the MAST TCE archive without saving candidate rows:
 
@@ -134,6 +134,20 @@ python -m unseen.tess_tce_provenance_audit --inventory data/raw/tess_tce_archive
 ```
 
 The audit groups exact header layouts and flags same-filename schema changes. It treats first public availability as unknown unless an explicit evidence ledger supports the timestamp; `Created Date` and HTTP `Last-Modified` remain diagnostic only. See [TCE schema and provenance audit](docs/tess_tce_provenance_audit.md).
+
+## TESS SPOC TCE CSV evidence card
+
+The schema-locked CSV adapter reads one selected row from a local MAST TCE statistics CSV:
+
+```bash
+python -m unseen.tess_tce_csv_adapter \\
+  --csv data/raw/tess_tce_stats.csv \\
+  --tce-id "EXACT_TCE_ID_FROM_THE_FILE" \\
+  --source-url "https://archive.stsci.edu/missions/tess/catalogs/tce/EXACT_FILE.csv" \\
+  --output data/processed/uere/tess_tce_evidence_card.json
+```
+
+Only the exact current 123-column header fingerprint is supported. The sampled 29-column legacy header is recognized but rejected until its field mapping is separately reviewed. The adapter maps documented DV all-transits-fit fields only when the fit is converged, keeps MES distinct from model-fit SNR, and leaves observation completeness, sensitivity, noise, cadence, gaps, and event coverage unknown. A TCE is an upstream detection, not a planet confirmation or a non-detection record. See [the adapter contract](docs/tess_tce_csv_adapter.md) and [the real-row smoke-test summary](results/real_data/tess_tce_csv_adapter_tic24265684_sector1_summary.json).
 
 ## TESS SPOC DV XML evidence card
 
