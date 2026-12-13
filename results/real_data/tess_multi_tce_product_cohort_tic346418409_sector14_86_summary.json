@@ -1,0 +1,186 @@
+{
+  "result_version": "tess-multi-tce-product-cohort-0.1.0",
+  "generated_from": {
+    "tce1_workflow_run": 49098049730,
+    "tce1_artifact_id": 16668778796,
+    "tce2_to_4_workflow_run": 49098662484,
+    "artifacts": {
+      "tce2": 16669722290,
+      "tce3": 16669672338,
+      "tce4": 16669782051
+    },
+    "candidate_linkage_audit_version": "tess-tce-candidate-linkage-audit-0.2.0"
+  },
+  "target": {
+    "mission": "TESS",
+    "instrument": "SPOC",
+    "tic_id": "346418409"
+  },
+  "search_context": {
+    "search_identifier": "tess2019199201929",
+    "sector_range": "s0014-s0086",
+    "dvt_observation_id": "tess2019199201929-s0014-s0086-0000000346418409-00971",
+    "mast_data_uri": "mast:TESS/product/tess2019199201929-s0014-s0086-0000000346418409-00971_dvr.xml",
+    "mast_product_filename": "tess2019199201929-s0014-s0086-0000000346418409-00971_dvr.xml",
+    "exomast_resfile": "tess2019198215352-s0014-s0086-0000000346418409-00971_dvr.xml.gz",
+    "exomast_resfile_matches_current_mast_filename": false,
+    "mast_resolution_method": "DVT observation ID plus exact DVR XML product suffix"
+  },
+  "csv_product": {
+    "url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0086_dvr-tcestats.csv",
+    "source_file_sha256": "9c0feb02204ba6a6ee188ae3c1b8ef810db754504a9fb4eca3e3180b80297dcd",
+    "ordered_header_sha256": "687f88ba5da170db6f6341673ad45d385f82678413174ed49126e8a7912aa0c5",
+    "schema_description_sha256": "ea9cc7d78173b3e7fdd3d88441e23049efa2be0999b6c953d99b103ea23fd301",
+    "schema_id": "tess_spoc_tce_csv_current_123_column",
+    "row_selection": "unique exact TIC identifier plus TCE planet number"
+  },
+  "xml_product": {
+    "sha256": "d328dba21c5cc60b5e97f2400b11f98da2819af5a9b0e0a57829e0c89cb9706c",
+    "product_file_sha256": "d328dba21c5cc60b5e97f2400b11f98da2819af5a9b0e0a57829e0c89cb9706c",
+    "selected_tce_planet_numbers": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "per_tce": [
+    {
+      "tce_number": 1,
+      "tceid": "00346418409-01",
+      "csv_row_index_zero_based": 11028,
+      "status": "same_search_context_with_measurement_conflict",
+      "identity_checks": {
+        "passed": 8,
+        "total": 8
+      },
+      "fit_measurements": {
+        "passed": 2,
+        "total": 5
+      },
+      "exomast_measurements": {
+        "passed": 4,
+        "total": 7
+      },
+      "candidate_statistics": {
+        "passed": 3,
+        "total": 3
+      },
+      "strict_fit_mismatches": [
+        {
+          "field": "period_days",
+          "csv_value": 2.75639,
+          "xml_all_transits_fit_value": 2.7563940624080074,
+          "absolute_difference": 0.000004062408007321494,
+          "strict_tolerance": 0.000003,
+          "reported_xml_fit_uncertainty": 0.0000036096428,
+          "difference_in_reported_uncertainties": 1.125432136199597,
+          "rounds_to_same_csv_decimal": true
+        },
+        {
+          "field": "duration_hours",
+          "csv_value": 3.31009,
+          "xml_all_transits_fit_value": 3.31009357191565,
+          "absolute_difference": 0.0000035719156499247617,
+          "strict_tolerance": 0.000001,
+          "reported_xml_fit_uncertainty": 0.11690154,
+          "difference_in_reported_uncertainties": 0.00003055490671829269,
+          "rounds_to_same_csv_decimal": true
+        },
+        {
+          "field": "depth_ppm",
+          "csv_value": 2670.21,
+          "xml_all_transits_fit_value": 2670.2144473413096,
+          "absolute_difference": 0.004447341309514741,
+          "strict_tolerance": 0.001,
+          "reported_xml_fit_uncertainty": 111.75024,
+          "difference_in_reported_uncertainties": 0.00003979715219864172,
+          "rounds_to_same_csv_decimal": true
+        }
+      ]
+    },
+    {
+      "tce_number": 2,
+      "tceid": "00346418409-02",
+      "csv_row_index_zero_based": 16857,
+      "status": "supported_same_search_candidate_link",
+      "identity_checks": {
+        "passed": 8,
+        "total": 8
+      },
+      "fit_measurements": {
+        "passed": 5,
+        "total": 5
+      },
+      "exomast_measurements": {
+        "passed": 7,
+        "total": 7
+      },
+      "candidate_statistics": {
+        "passed": 3,
+        "total": 3
+      }
+    },
+    {
+      "tce_number": 3,
+      "tceid": "00346418409-03",
+      "csv_row_index_zero_based": 17479,
+      "status": "supported_same_search_candidate_link",
+      "identity_checks": {
+        "passed": 8,
+        "total": 8
+      },
+      "fit_measurements": {
+        "passed": 5,
+        "total": 5
+      },
+      "exomast_measurements": {
+        "passed": 7,
+        "total": 7
+      },
+      "candidate_statistics": {
+        "passed": 3,
+        "total": 3
+      }
+    },
+    {
+      "tce_number": 4,
+      "tceid": "00346418409-04",
+      "csv_row_index_zero_based": 19192,
+      "status": "supported_same_search_candidate_link",
+      "identity_checks": {
+        "passed": 8,
+        "total": 8
+      },
+      "fit_measurements": {
+        "passed": 5,
+        "total": 5
+      },
+      "exomast_measurements": {
+        "passed": 7,
+        "total": 7
+      },
+      "candidate_statistics": {
+        "passed": 3,
+        "total": 3
+      }
+    }
+  ],
+  "aggregate": {
+    "tce_records_audited": 4,
+    "exact_identity_context_checks_passed": 4,
+    "supported_same_search_candidate_links": 3,
+    "strict_measurement_conflict_records": 1,
+    "total_identity_checks_passed": 32,
+    "total_identity_checks": 32,
+    "no_tolerance_changes": true
+  },
+  "interpretation_limits": [
+    "This is one TIC, one search identifier, one multi-sector product context, and four TCEs; it is not an independent multi-target validation cohort.",
+    "A supported same-search candidate link is a product-record correspondence, not planet confirmation or independent astrophysical validation.",
+    "TCE numbers are scoped to the exact DV search/product context and are not assumed stable across pipeline reruns.",
+    "The TCE 1 status remains a strict comparison conflict. Decimal-rounding and XML fit-uncertainty diagnostics do not relax tolerances or upgrade the status.",
+    "The comparison tolerances remain provisional and pair-specific; mission-wide calibration and independent expert review remain outstanding.",
+    "Raw CSV and XML files are not committed; the source URLs, hashes, exact row selectors, MAST dataURI, and workflow artifacts support reproduction."
+  ]
+}
