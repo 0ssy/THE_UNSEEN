@@ -14,7 +14,9 @@
       "A confirmed planet host is not a positive label for every signal in its TESS light curve.",
       "A false-positive TOI caused by a nearby eclipsing binary is a source-confusion example, not a signal-free or physically absent target.",
       "A TCE-only record is an upstream pipeline detection, not an independently confirmed planet.",
-      "Targets with no matching public products or failed downloads remain availability states, not non-detection labels."
+      "Targets with no matching public products or failed downloads remain availability states, not non-detection labels.",
+      "Known natural astrophysical signals are not masked before injection; they can compete with or alias injected signals in the blind BLS search.",
+      "The original-light-curve BLS result is a baseline, not a signal-free negative control."
     ]
   },
   "targets": [
