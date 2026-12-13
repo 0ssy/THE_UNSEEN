@@ -9,6 +9,7 @@ from unseen.tess_exomast_reference_cohort import (
     sector_range_overlaps,
     _tic_digits,
     _head_tce_csv_archive_product,
+    assess_dvt_observation_context,
 )
 
 
@@ -102,6 +103,59 @@ class TessExomastReferenceCohortTests(unittest.TestCase):
         self.assertEqual(
             _head_tce_csv_archive_product("tess2018206190142", "sector-1", 5.0)["status"],
             "invalid_sector_range",
+        )
+
+    def test_dvt_filename_context_matches_exact_requested_search_and_sector(self):
+        result = assess_dvt_observation_context(
+            "/archive/tess2018206190142-s0001-s0001-0000000024265684-00366_dvt.fits",
+            "24265684",
+            "s0001-s0001",
+            "tess2018206190142",
+        )
+        self.assertEqual(result["status"], "same_search_context_file_match")
+        self.assertTrue(result["matches_target"])
+        self.assertTrue(result["matches_search_identifier"])
+        self.assertTrue(result["matches_sector_range"])
+        self.assertFalse(result["tce_number_verified_from_filename"])
+
+    def test_dvt_filename_context_flags_search_identifier_mismatch(self):
+        result = assess_dvt_observation_context(
+            "tess2023018070040-s0001-s0001-0000000024265684-00366_dvt.fits",
+            "24265684",
+            "s0001-s0001",
+            "tess2018206190142",
+        )
+        self.assertEqual(result["status"], "different_search_context")
+        self.assertEqual(result["mismatches"], ["search_identifier_mismatch"])
+
+    def test_dvt_filename_context_flags_sector_range_mismatch(self):
+        result = assess_dvt_observation_context(
+            "tess2018206190142-s0061-s0061-0000000024265684-00366_dvt.fits",
+            "24265684",
+            "s0001-s0001",
+            "tess2018206190142",
+        )
+        self.assertEqual(result["status"], "different_search_context")
+        self.assertEqual(result["mismatches"], ["sector_range_mismatch"])
+
+    def test_dvt_filename_context_flags_target_mismatch(self):
+        result = assess_dvt_observation_context(
+            "tess2018206190142-s0001-s0001-0000000024265684-00366_dvt.fits",
+            "307210830",
+            "s0001-s0001",
+            "tess2018206190142",
+        )
+        self.assertEqual(result["status"], "different_search_context")
+        self.assertEqual(result["mismatches"], ["target_identifier_mismatch"])
+
+    def test_dvt_filename_context_rejects_unparseable_or_missing_names(self):
+        self.assertEqual(
+            assess_dvt_observation_context("bad_dvt.fits", "24265684", "s0001-s0001", "tess2018206190142")["status"],
+            "unparseable_dvt_observation_id",
+        )
+        self.assertEqual(
+            assess_dvt_observation_context(None, "24265684", "s0001-s0001", "tess2018206190142")["status"],
+            "missing_dvt_observation_id",
         )
 
     def test_requires_exact_tic_target_identifier(self):
