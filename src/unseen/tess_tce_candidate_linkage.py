@@ -185,39 +185,49 @@ def audit_tess_tce_candidate_linkage(
         "duration_hours": model.get("transitDurationHours", {}).get("value"),
         "depth_ppm": model.get("transitDepthPpm", {}).get("value"),
         "fit_snr": all_fit_attributes.get("modelFitSnr"),
+    }
+    xml_candidate_metrics = {
         "maximum_mes": xml_selected.get("candidate_metrics", {}).get("max_multiple_event_sigma"),
         "maximum_ses": xml_selected.get("candidate_metrics", {}).get("max_single_event_sigma"),
         "observed_transit_count": xml_selected.get("candidate_metrics", {}).get("observed_transit_count"),
     }
-    tolerances = {
+    fit_tolerances = {
         "period_days": 0.000003,
         "epoch_btjd": 0.0051,
         "duration_hours": 0.000001,
         "depth_ppm": 0.001,
         "fit_snr": 0.00001,
+    }
+    candidate_tolerances = {
         "maximum_mes": 0.000005,
         "maximum_ses": 0.00001,
         "observed_transit_count": 0.0,
     }
-    comparisons = {}
-    for key, tolerance in tolerances.items():
-        if key not in fit or key not in xml_fit_measurements:
-            if key == "maximum_ses":
-                left = fit.get("maximum_ses")
-            else:
-                left = fit.get(key)
-            right = xml_fit_measurements.get(key)
-        else:
-            left = fit.get(key)
-            right = xml_fit_measurements.get(key)
+    fit_comparisons = {}
+    for key, tolerance in fit_tolerances.items():
+        left = fit.get(key)
+        right = xml_fit_measurements.get(key)
         if left is None or right is None:
-            comparisons[key] = {
+            fit_comparisons[key] = {
                 "matches": False,
                 "reason": "required mapped value is missing",
                 "tolerance": tolerance,
             }
         else:
-            comparisons[key] = _measurement_check(key, left, right, tolerance)
+            fit_comparisons[key] = _measurement_check(key, left, right, tolerance)
+
+    candidate_metric_comparisons = {}
+    for key, tolerance in candidate_tolerances.items():
+        left = fit.get(key)
+        right = xml_candidate_metrics.get(key)
+        if left is None or right is None:
+            candidate_metric_comparisons[key] = {
+                "matches": False,
+                "reason": "required mapped value is missing",
+                "tolerance": tolerance,
+            }
+        else:
+            candidate_metric_comparisons[key] = _measurement_check(key, left, right, tolerance)
 
     exo_comparisons = {}
     for key, tolerance in tolerances.items():
@@ -240,9 +250,12 @@ def audit_tess_tce_candidate_linkage(
     pin = manifest_filename.rsplit("-", 1)[-1].split("_", 1)[0] if isinstance(manifest_filename, str) else None
 
     identity_ok = all(identity_checks.values())
-    fit_ok = all(item.get("matches") is True for item in comparisons.values())
+    fit_ok = all(item.get("matches") is True for item in fit_comparisons.values())
+    candidate_metrics_ok = all(
+        item.get("matches") is True for item in candidate_metric_comparisons.values()
+    )
     exo_ok = all(item.get("matches") is True for item in exo_comparisons.values())
-    if identity_ok and fit_ok and exo_ok:
+    if identity_ok and fit_ok and candidate_metrics_ok and exo_ok:
         status = "supported_same_search_candidate_link"
     elif not identity_checks["same_tic_in_both_cards"] or not identity_checks["exomast_target_identity_verified"]:
         status = "conflicting_target_identity"
@@ -256,7 +269,8 @@ def audit_tess_tce_candidate_linkage(
         "status": status,
         "candidate_linkage_scope": "same_search_TCE_product_record_not_astrophysical_confirmation",
         "identity_checks": identity_checks,
-        "measurement_comparisons_csv_vs_xml_all_transits_fit": comparisons,
+        "fit_measurement_comparisons_csv_vs_xml_all_transits_fit": fit_comparisons,
+        "candidate_metric_comparisons_csv_vs_xml_tps_candidate": candidate_metric_comparisons,
         "measurement_comparisons_csv_vs_exomast_dv_header": exo_comparisons,
         "stage_specific_ephemerides": {
             "xml_tps_candidate_period_days": tps_period,
@@ -326,8 +340,10 @@ def main() -> None:
         "status": result["status"],
         "identity_checks_passed": sum(result["identity_checks"].values()),
         "identity_checks_total": len(result["identity_checks"]),
-        "fit_measurements_passed": sum(x.get("matches") is True for x in result["measurement_comparisons_csv_vs_xml_all_transits_fit"].values()),
-        "fit_measurements_total": len(result["measurement_comparisons_csv_vs_xml_all_transits_fit"]),
+        "fit_measurements_passed": sum(x.get("matches") is True for x in result["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"].values()),
+        "fit_measurements_total": len(result["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"]),
+        "candidate_metrics_passed": sum(x.get("matches") is True for x in result["candidate_metric_comparisons_csv_vs_xml_tps_candidate"].values()),
+        "candidate_metrics_total": len(result["candidate_metric_comparisons_csv_vs_xml_tps_candidate"]),
         "exomast_measurements_passed": sum(x.get("matches") is True for x in result["measurement_comparisons_csv_vs_exomast_dv_header"].values()),
         "exomast_measurements_total": len(result["measurement_comparisons_csv_vs_exomast_dv_header"]),
     }, indent=2, sort_keys=True))
