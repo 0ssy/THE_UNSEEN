@@ -172,30 +172,46 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
                 "baseline_period_status": "not_recovered",
                 "baseline_period_already_matched": False,
                 "incremental_exact_period_recovery": True,
+                "observed_transit_count": 10,
+                "expected_transit_count": 10,
+                "observed_transit_fraction": 1.0,
             },
             {
                 "recovery_status": "exact_period_recovery",
                 "baseline_period_status": "exact_period_recovery",
                 "baseline_period_already_matched": True,
                 "incremental_exact_period_recovery": False,
+                "observed_transit_count": 5,
+                "expected_transit_count": 10,
+                "observed_transit_fraction": 0.5,
             },
             {
                 "recovery_status": "harmonic_alias",
                 "baseline_period_status": "not_recovered",
                 "baseline_period_already_matched": False,
                 "incremental_exact_period_recovery": False,
+                "harmonic_alias_type": "half_period",
+                "observed_transit_count": 2,
+                "expected_transit_count": 8,
+                "observed_transit_fraction": 0.25,
             },
             {
                 "recovery_status": "not_recovered",
                 "baseline_period_status": "not_recovered",
                 "baseline_period_already_matched": False,
                 "incremental_exact_period_recovery": False,
+                "observed_transit_count": 1,
+                "expected_transit_count": 4,
+                "observed_transit_fraction": 0.25,
             },
             {
                 "recovery_status": "exact_period_recovery",
                 "baseline_period_status": None,
                 "baseline_period_already_matched": None,
                 "incremental_exact_period_recovery": None,
+                "observed_transit_count": 4,
+                "expected_transit_count": 4,
+                "observed_transit_fraction": 1.0,
             },
         ]
         summary = _summarize_trials(rows)
@@ -204,6 +220,12 @@ class TessBlindInjectionCohortTests(unittest.TestCase):
         self.assertEqual(summary["incremental_exact_period_recovery_count"], 1)
         self.assertEqual(summary["exact_period_match_rate"], 0.6)
         self.assertEqual(summary["incremental_exact_period_recovery_rate"], 0.25)
+        self.assertAlmostEqual(summary["observed_transit_fraction_mean"], 0.6)
+        self.assertEqual(summary["observed_transit_fraction_min"], 0.25)
+        self.assertEqual(summary["observed_transit_fraction_max"], 1.0)
+        self.assertEqual(summary["mean_observed_transit_count"], 4.4)
+        self.assertEqual(summary["mean_expected_transit_count"], 7.2)
+        self.assertEqual(summary["harmonic_alias_type_counts"], {"half_period": 1})
 
     def test_period_recovery_classifies_exact_harmonic_and_miss(self):
         status, error, harmonic = classify_period_recovery(2.0, 2.01, tolerance=0.01)
