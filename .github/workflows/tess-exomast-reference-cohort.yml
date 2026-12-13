@@ -11,6 +11,10 @@ on:
       - "data/manifests/tess_exomast_reference_cohort.example.json"
       - "pyproject.toml"
       - ".github/workflows/tess-exomast-reference-cohort.yml"
+      - "README.md"
+      - "docs/tess_exomast_reference_cohort.md"
+      - "docs/closeout_status.md"
+      - "docs/nasa_tess_operational_readiness.md"
   workflow_dispatch:
 
 permissions:
