@@ -82,7 +82,7 @@ class TessTceSchemaProbeTests(unittest.TestCase):
             self.assertTrue(report_path.is_file())
             self.assertTrue((Path(directory) / "TCE_csv_description.txt").is_file())
         self.assertEqual(report["schema_description"]["line_count"], 2)
-        self.assertEqual(report["products"][0]["columns"], ["TICID", "TCEID", "PERIOD", "MES"])
+        self.assertEqual(report["products"][0]["columns"], ["TARGET_ID", "TCE_NUMBER", "PERIOD", "MES"])
         self.assertEqual(report["products"][1]["columns"], ["TICID", "TCEID", "PERIOD", "MES"])
         self.assertTrue(report["schema_comparison"]["same_ordered_columns"])
         self.assertFalse(report["candidate_rows_read"])
@@ -94,10 +94,12 @@ class TessTceSchemaProbeTests(unittest.TestCase):
 
     def test_rejects_non_official_product_host(self):
         with tempfile.TemporaryDirectory() as directory:
+            def opener(request: Request, timeout: float):
+                return FakeResponse(b"public schema description\\n")
             with self.assertRaisesRegex(ValueError, "official HTTPS MAST archive host"):
                 build_schema_probe(
                     directory,
-                    opener=lambda request, timeout: None,
+                    opener=opener,
                     products=({
                         "archive_area": "external",
                         "url": "https://example.org/tce.csv",
