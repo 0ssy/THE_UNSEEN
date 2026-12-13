@@ -145,6 +145,38 @@ class TessTceCandidateLinkageTests(unittest.TestCase):
             result["stage_specific_ephemerides"]["xml_all_transits_fit_period_days"],
         )
 
+    def test_supports_exact_multi_sector_product_context(self):
+        args = list(_inputs())
+        csv_card, xml_card, exomast, resolution, manifest = args
+        sector = "s0014-s0086"
+        search = "tess2019199201929"
+        tic = "24265684"
+        obs_id = f"{search}-{sector}-0000000024265684-00366"
+        product_filename = f"{obs_id}_dvr.xml"
+        data_uri = f"mast:TESS/product/{product_filename}"
+
+        csv_card["evidence_case"]["provenance"]["archive_product_preamble"]["search"] = search
+        csv_card["evidence_case"]["provenance"]["archive_product_preamble"]["sectors"] = sector
+        xml_card["evidence_case"]["provenance"]["source_url"] = (
+            f"https://mast.stsci.edu/api/v0.1/Download/file?uri={data_uri}"
+        )
+        xml_card["evidence_case"]["provenance"]["root_metadata"]["sectors_observed"] = "14-86"
+        exomast["request"]["sector_range"] = sector
+        exomast["request"]["expected_listing_entry"] = f"{sector}:TCE_1"
+        exomast["listing_query"]["matching_entry"] = f"{sector}:TCE_1"
+        exomast["tce_metadata"]["DV Data Header"]["SECTORS"] = sector
+        exomast["tce_metadata"]["DV Data Header"]["TESSDatetime"] = search
+        exomast["tce_metadata"]["DV Primary Header"]["dvFileName"] = f"/archive/{obs_id}_dvt.fits"
+        resolution["obs_id"] = obs_id
+        resolution["product"]["productFilename"] = product_filename
+        resolution["product"]["dataURI"] = data_uri
+        manifest["mast_data_uri"] = data_uri
+
+        result = audit_tess_tce_candidate_linkage(*args)
+        self.assertEqual(result["status"], "supported_same_search_candidate_link")
+        self.assertTrue(result["identity_checks"]["same_sector_range"])
+        self.assertEqual(result["product_identity"]["xml_root_sectors_observed"], "14-86")
+
     def test_rejects_target_mismatch(self):
         args = list(_inputs())
         args[1]["evidence_case"]["target_id"] = "TIC 999999999"
