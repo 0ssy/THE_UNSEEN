@@ -21,7 +21,7 @@ The Gaia DR3 epoch_photometry table stores one row per source, with array-valued
 
 The fetcher writes a CSV and a JSON manifest containing the exact ADQL query and hash, source_id, solution_id, RR Lyrae reference period/classification, retrieval timestamp, product/table identifiers, quality-flag mapping and CSV SHA-256.
 
-The Gaia@AIP epoch-photometry table is published under CC BY-NC 3.0 IGO and has DOI 10.17876/gaia/dr.3/55. The RR Lyrae reference table is DOI 10.17876/gaia/dr.3/90. Gaia data require the ESA/DPAC acknowledgement; the workflow artifact includes this attribution. These data are not covered by the repository's software license. The raw epoch-photometry CSV is not committed to the repository; it is provided in the run artifact with its source license and attribution.
+The Gaia@AIP epoch-photometry table is published under CC BY-NC 3.0 IGO and has DOI 10.17876/gaia/dr.3/55. The RR Lyrae reference table is DOI 10.17876/gaia/dr.3/90; it has the same license. Cite the Gaia@AIP service (Leibniz-Institute for Astrophysics Potsdam) and include the ESA/DPAC acknowledgement; the workflow artifact includes both attributions. These data are not covered by the repository's software license. The raw epoch-photometry CSV is not committed to the repository; it is provided in the run artifact with its source license and attribution.
 
 ## Running the workflow
 
