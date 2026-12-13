@@ -117,10 +117,36 @@ def resolve_tess_dvr_product(
     })
     product_tables.append(Observations.get_product_list(observations_by_target))
 
-    rows = []
-    for table in product_tables:
-        rows.extend(list(table))
-    selection = select_exact_dvr_product(rows, expected_filename)
+    selections = [
+        select_exact_dvr_product(table, expected_filename)
+        for table in product_tables
+    ]
+    resolved = [
+        item for item in selections
+        if item["status"] == "exact_product_resolved"
+    ]
+    unique_products = {
+        item["product"]["dataURI"]: item["product"]
+        for item in resolved
+    }
+    if len(unique_products) > 1:
+        raise ValueError(
+            "Exact product filename resolved to multiple distinct MAST dataURIs across query routes."
+        )
+    if unique_products:
+        selection = {
+            "status": "exact_product_resolved",
+            "expected_filename": expected_filename,
+            "matching_product_count": sum(item["matching_product_count"] for item in resolved),
+            "product": next(iter(unique_products.values())),
+        }
+    else:
+        selection = {
+            "status": "exact_product_not_found",
+            "expected_filename": expected_filename,
+            "matching_product_count": 0,
+            "product": None,
+        }
     return {
         "resolver_version": RESOLVER_VERSION,
         "queried_at_utc": datetime.now(timezone.utc).isoformat(),
