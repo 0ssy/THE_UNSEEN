@@ -70,11 +70,11 @@ def _left_precision_diagnostic(left: float, right: float) -> dict:
     }
 
 
-def _measurement_check(name: str, left: Any, right: Any, tolerance: float) -> dict:
+def _measurement_check(name: str, left: Any, right: Any, tolerance: float, reference_uncertainty: Any = None) -> dict:
     a = _number(left, f"{name}.left")
     b = _number(right, f"{name}.right")
     difference = abs(a - b)
-    return {
+    result = {
         "left": a,
         "right": b,
         "absolute_difference": difference,
@@ -82,6 +82,16 @@ def _measurement_check(name: str, left: Any, right: Any, tolerance: float) -> di
         "matches": difference <= tolerance,
         "left_precision_diagnostic": _left_precision_diagnostic(a, b),
     }
+    if reference_uncertainty is not None:
+        uncertainty = _number(reference_uncertainty, f"{name}.reference_uncertainty")
+        if uncertainty > 0:
+            normalized_difference = difference / uncertainty
+            result["reported_reference_uncertainty"] = uncertainty
+            result["difference_in_reference_uncertainties"] = normalized_difference
+            result["within_3_reference_uncertainties"] = normalized_difference <= 3.0
+            result["uncertainty_diagnostic_only"] = True
+            result["not_used_for_status"] = True
+    return result
 
 
 def audit_tess_tce_candidate_linkage(
@@ -216,6 +226,12 @@ def audit_tess_tce_candidate_linkage(
         "depth_ppm": model.get("transitDepthPpm", {}).get("value"),
         "fit_snr": all_fit_attributes.get("modelFitSnr"),
     }
+    xml_fit_uncertainties = {
+        "period_days": model.get("orbitalPeriodDays", {}).get("uncertainty"),
+        "epoch_btjd": model.get("transitEpochBtjd", {}).get("uncertainty"),
+        "duration_hours": model.get("transitDurationHours", {}).get("uncertainty"),
+        "depth_ppm": model.get("transitDepthPpm", {}).get("uncertainty"),
+    }
     xml_candidate_metrics = {
         "maximum_mes": xml_selected.get("candidate_metrics", {}).get("max_multiple_event_sigma"),
         "maximum_ses": xml_selected.get("candidate_metrics", {}).get("max_single_event_sigma"),
@@ -244,7 +260,7 @@ def audit_tess_tce_candidate_linkage(
                 "tolerance": tolerance,
             }
         else:
-            fit_comparisons[key] = _measurement_check(key, left, right, tolerance)
+            fit_comparisons[key] = _measurement_check(key, left, right, tolerance, xml_fit_uncertainties.get(key))
 
     candidate_metric_comparisons = {}
     for key, tolerance in candidate_tolerances.items():
