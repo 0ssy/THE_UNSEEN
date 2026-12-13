@@ -330,5 +330,45 @@ class GaiaAdapterTests(unittest.TestCase):
         self.assertEqual(ObservationEvidenceInterface().validate_record(record), "GAIA")
 
 
+    def test_gaia_archive_retrieval_manifest_is_bound_to_source_and_hashed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            csv_path = root / "gaia_epoch.csv"
+            self._make_csv(csv_path)
+            manifest = root / "gaia_manifest.json"
+            manifest.write_text(json.dumps({
+                "source_id": "123",
+                "fetcher_version": "fixture-fetcher",
+                "retrieved_at_utc": "2026-12-13T00:00:00+00:00",
+                "data_release": "Gaia DR3",
+                "archive_service": "Gaia ESA Archive DataLink / Massive Data service",
+                "retrieval_type": "EPOCH_PHOTOMETRY",
+                "data_structure": "DATAMODEL_STANDARD",
+                "raw_archive_filename": "datalink.zip",
+                "raw_archive_sha256": "a" * 64,
+                "row_count": 4,
+                "band_row_counts": {"G": 3, "BP": 1},
+            }), encoding="utf-8")
+            case = build_gaia_case(csv_path, "123", source_manifest=manifest)
+
+        retrieval = case.provenance["archive_retrieval_manifest"]
+        self.assertEqual(retrieval["data_release"], "Gaia DR3")
+        self.assertEqual(retrieval["retrieval_type"], "EPOCH_PHOTOMETRY")
+        self.assertEqual(retrieval["raw_archive_sha256"], "a" * 64)
+        self.assertTrue(retrieval["source_file_sha256"])
+        self.assertIn("TCB", case.provenance["time_axis"])
+        self.assertNotIn(str(root), json.dumps(case.provenance))
+
+    def test_gaia_rejects_retrieval_manifest_for_different_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            csv_path = root / "gaia_epoch.csv"
+            self._make_csv(csv_path)
+            manifest = root / "gaia_manifest.json"
+            manifest.write_text(json.dumps({"source_id": "456"}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                build_gaia_case(csv_path, "123", source_manifest=manifest)
+
+
 if __name__ == "__main__":
     unittest.main()
