@@ -1,4 +1,8 @@
-"""Metadata-only Exo.MAST/MAST TCE archive audit across a fixed TESS cohort.\n\nTCE CSV catalogue availability is probed with HTTP HEAD, separately from\ntarget-specific MAST observation product manifests; no candidate rows are read.\n"""
+"""Metadata-only Exo.MAST/MAST TCE archive audit across a fixed TESS cohort.
+
+TCE CSV catalogue availability is probed with HTTP HEAD, separately from
+target-specific MAST observation product manifests; no candidate rows are read.
+"""
 
 from __future__ import annotations
 
