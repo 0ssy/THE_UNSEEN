@@ -28,6 +28,20 @@ For each target, the audit:
 
 No candidate rows, XML files, or light curves are downloaded. The CSV availability check uses HEAD and records response metadata only; it does not retrieve the CSV body. The result is an archive metadata and product-availability audit, not a same-candidate measurement audit.
 
+## DVT observation-context validation
+
+For each target-verified Exo.MAST response, the audit parses the DVT observation filename:
+
+`tess<search-id>-s<first-sector>-s<last-sector>-<16-digit-TIC>-<product-pin>_dvt.fits`
+
+It compares the embedded TIC, search identifier, and sector range with the requested target, Exo.MAST `TESSDatetime`, and TCE listing sector range. Each record receives one of these states:
+
+- `same_search_context_file_match`: all three filename fields agree exactly. This verifies the file context only; the DVT filename does not encode the TCE planet number.
+- `different_search_context`: one or more of the TIC, search identifier, or sector range differs. The resolved DVR product is retained as an Exo.MAST-returned archive reference, but it is not counted as a same-search file-context match.
+- `unparseable_dvt_observation_id` or `missing_dvt_observation_id`: file context cannot be checked.
+
+The summary reports exact-context, different-context, and unverified counts separately, plus per-field mismatch counts. It does not equate a resolved dataURI with a validated TCE linkage. A same-search candidate link still requires XML-level selection of the TCE planet number and measurement consistency checks, as implemented in the separate candidate-linkage audit.
+
 ## Status semantics
 
 - `tce_metadata_retrieved`: at least one selected TCE's metadata returned and its TIC identity was verified.
@@ -39,6 +53,6 @@ Per-TCE records separately report DVR XML product resolution and TCE CSV catalog
 
 ## Scope and limitations
 
-The five targets and sector IDs are copied from the existing reference-diversity engineering pilot. The sample is purposive, small, and not representative. TCE numbers are scoped to their DV search context and may change between pipeline runs. An Exo.MAST RESFILE mismatch is preserved; the audit does not silently replace it with a similar filename. The exact DVT observation ID is used to locate a DVR XML product in the MAST manifest.
+The five targets and sector IDs are copied from the existing reference-diversity engineering pilot. The sample is purposive, small, and not representative. TCE numbers are scoped to their DV search context and may change between pipeline runs. An Exo.MAST RESFILE mismatch is preserved; the audit does not silently replace it with a similar filename. The exact DVT observation ID is used to locate a DVR XML product in the MAST manifest, but the embedded TIC, search identifier, and sector range are checked separately against the requested TCE listing before treating it as a same-search file-context match.
 
-This audit does not establish first public availability, independent candidate validation, planet confirmation, false-positive disposition, observation completeness, calibrated sensitivity, or mission-wide performance. The earlier 2026-12-13 run resolved 73 TCE metadata records and 73 record-to-DVR references, but these were not 73 unique DVR files; it also reported zero CSV products because it searched the wrong (target-specific) manifest. Audit version 0.2.0 replaces that CSV check with direct metadata-only HEAD probes and reports unique DVR product counts separately. The corrected workflow must complete before updated CSV-availability results are claimed. The one-target CSV/XML measurement-linkage audit remains the only candidate-level fit-consistency example until the multi-target metadata audit is independently reviewed and extended to selected row-level comparisons.
+This audit does not establish first public availability, independent candidate validation, planet confirmation, false-positive disposition, observation completeness, calibrated sensitivity, or mission-wide performance. The earlier 2026-12-13 run retrieved 73 target-verified Exo.MAST TCE metadata records and resolved 73 API-returned DVT observation IDs to five unique DVR XML dataURIs. Filename-context validation of that saved result shows only five exact TIC/search/sector file-context matches; 68 records point to a different search and/or sector context (65 search-identifier mismatches, 68 sector-range mismatches, and no TIC mismatches). All 73 Exo.MAST RESFILE strings differed from the current MAST manifest filenames, but the DVT observation IDs still resolved to current DVR products. The prior run also reported zero CSV products because it searched the wrong (target-specific) manifest. Audit version 0.2.0 replaces that CSV check with direct metadata-only HEAD probes and reports unique DVR product counts separately. The corrected workflow must complete before updated CSV-availability results are claimed. The one-target CSV/XML measurement-linkage audit remains the only candidate-level fit-consistency example until the multi-target metadata audit is independently reviewed and extended to selected row-level comparisons.
