@@ -76,13 +76,20 @@ jobs:
           }
           if result["archive_query_status"] == "listed_metadata_retrieved":
               assert result["archive_target_identity_verified"] is True
-              resfile = result["tce_metadata"]["DV Primary Header"]["RESFILE"]
+              primary = result["tce_metadata"]["DV Primary Header"]
+              resfile = primary["RESFILE"]
+              dv_filename = primary["dvFileName"]
               if not isinstance(resfile, str) or not resfile.endswith("_dvr.xml.gz"):
                   raise SystemExit("Exo.MAST did not return an exact DV XML RESFILE.")
+              if not isinstance(dv_filename, str) or not dv_filename.endswith("_dvt.fits"):
+                  raise SystemExit("Exo.MAST did not return the exact DVT filename.")
+              obs_id = Path(dv_filename).name[:-len("_dvt.fits")]
               print(f"resfile={resfile}")
+              print(f"obs_id={obs_id}")
               print("listed=true")
           else:
               print("resfile=")
+              print("obs_id=")
               print("listed=false")
           print(json.dumps({
               "archive_query_status": result["archive_query_status"],
@@ -97,9 +104,13 @@ jobs:
           from pathlib import Path
           result = json.loads(Path(os.environ["RESULT_PATH"]).read_text())
           listed = result["archive_query_status"] == "listed_metadata_retrieved" and result["archive_target_identity_verified"] is True
-          resfile = result["tce_metadata"]["DV Primary Header"]["RESFILE"] if listed else ""
+          primary = result["tce_metadata"]["DV Primary Header"] if listed else {}
+          resfile = primary.get("RESFILE", "")
+          dv_filename = primary.get("dvFileName", "")
+          obs_id = Path(dv_filename).name[:-len("_dvt.fits")] if dv_filename.endswith("_dvt.fits") else ""
           print(f"listed={'true' if listed else 'false'}")
           print(f"resfile={resfile}")
+          print(f"obs_id={obs_id}")
           PY
           fi
 
@@ -108,10 +119,12 @@ jobs:
         if: steps.audit.outputs.listed == 'true'
         env:
           RESFILE: ${{ steps.audit.outputs.resfile }}
+          OBS_ID: ${{ steps.audit.outputs.obs_id }}
         run: |
           python -m unseen.tess_mast_dvr_product_resolver \
             --tic-id 24265684 \
             --expected-filename "$RESFILE" \
+            --obs-id "$OBS_ID" \
             --output "$RUNNER_TEMP/tess_mast_dvr_product_resolution.json"
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
