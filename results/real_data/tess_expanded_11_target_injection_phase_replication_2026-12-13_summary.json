@@ -1,0 +1,309 @@
+{
+  "experiment": "TESS expanded 11-target real-light-curve blind injection-recovery random-phase replication",
+  "workflow_run_id": 49100838273,
+  "artifact_id": 16670514610,
+  "retrieval_started_at_utc": "2026-12-13T10:55:54.776333+00:00",
+  "retrieved_at_utc": "2026-12-13T10:57:21.368927+00:00",
+  "cohort_id": "THE_UNSEEN_TESS_EXPANDED_11_TARGET_REAL_LIGHTCURVE_INJECTION_PILOT_2026_12",
+  "requested_target_count": 11,
+  "retrieved_target_count": 11,
+  "unavailable_targets": [],
+  "download_errors": [],
+  "processed_observation_count": 11,
+  "processed_source_product_count": 21,
+  "all_flux_semantics_verified": true,
+  "verified_flux_field": "PDCSAP_FLUX",
+  "target_manifest_sha256": "ada59a494ab5d6d409646c2f4013de086d884efdf8a61d26476d2cb45cc95113",
+  "raw_cohort_manifest_sha256": "456cd24de6a30549e299c23af2879aa5489f40fbe2c1211b882fa6bbbb1e29fc",
+  "processed_cohort_manifest_sha256": "e921b5d7bed697c594308e77367f1bc8bc008ea26cfa8f916a2c933365ec9ddd",
+  "software_versions": {
+    "python": "3.12.16",
+    "lightkurve": "2.6.0",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "astropy": "8.0.3"
+  },
+  "fetcher_version": "tess-cohort-fetcher-0.1.0",
+  "preprocessor_version": "tess-cohort-preprocessor-0.1.0",
+  "evaluator_version": "tess-injection-cohort-evaluator-0.1.0",
+  "parameters": {
+    "periods_days": [
+      2,
+      4,
+      7
+    ],
+    "depths_fractional": [
+      0.001,
+      0.003,
+      0.005
+    ],
+    "duration_hours": [
+      2
+    ],
+    "epochs_per_configuration": 10,
+    "random_seed": 20261222,
+    "search_period_range_days": [
+      1,
+      10
+    ],
+    "search_period_grid_size": 1500,
+    "search_duration_grid_hours": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "period_tolerance_fraction": 0.01,
+    "epoch_distribution": "uniform phase over [first_time, first_time + injected_period)",
+    "injection_model": "multiplicative box-shaped transit; no limb darkening or ingress/egress"
+  },
+  "aggregate": {
+    "trial_count": 990,
+    "eligible_trial_count": 990,
+    "exact_period_match_count": 400,
+    "exact_period_match_rate": 0.404040404,
+    "incremental_exact_period_recovery_count": 398,
+    "incremental_exact_period_recovery_rate": 0.402020202,
+    "harmonic_alias_count": 160,
+    "harmonic_alias_rate": 0.1616161616,
+    "harmonic_alias_types": {
+      "half_period": 119,
+      "double_period": 27,
+      "three_halves_period": 7,
+      "triple_period": 7
+    },
+    "not_recovered_count": 430,
+    "not_recovered_rate": 0.4343434343,
+    "baseline_exact_period_match_count": 0,
+    "insufficient_observed_transits_count": 0,
+    "insufficient_usable_cadences_count": 0,
+    "observed_transit_fraction_mean": 0.508059743,
+    "observed_transit_fraction_median": 0.5238095238,
+    "observed_transit_fraction_min": 0.0251572327,
+    "observed_transit_fraction_max": 1
+  },
+  "by_configuration": [
+    {
+      "period_days": 2,
+      "depth_fraction": 0.001,
+      "trials": 110,
+      "exact": 21,
+      "harmonic_alias": 18,
+      "not_recovered": 71,
+      "alias_types": {
+        "half_period": 11,
+        "triple_period": 7
+      }
+    },
+    {
+      "period_days": 2,
+      "depth_fraction": 0.003,
+      "trials": 110,
+      "exact": 36,
+      "harmonic_alias": 52,
+      "not_recovered": 22,
+      "alias_types": {
+        "half_period": 52
+      }
+    },
+    {
+      "period_days": 2,
+      "depth_fraction": 0.005,
+      "trials": 110,
+      "exact": 41,
+      "harmonic_alias": 56,
+      "not_recovered": 13,
+      "alias_types": {
+        "half_period": 56
+      }
+    },
+    {
+      "period_days": 4,
+      "depth_fraction": 0.001,
+      "trials": 110,
+      "exact": 21,
+      "harmonic_alias": 9,
+      "not_recovered": 80,
+      "alias_types": {
+        "double_period": 2,
+        "three_halves_period": 7
+      }
+    },
+    {
+      "period_days": 4,
+      "depth_fraction": 0.003,
+      "trials": 110,
+      "exact": 60,
+      "harmonic_alias": 6,
+      "not_recovered": 44,
+      "alias_types": {
+        "double_period": 6
+      }
+    },
+    {
+      "period_days": 4,
+      "depth_fraction": 0.005,
+      "trials": 110,
+      "exact": 69,
+      "harmonic_alias": 19,
+      "not_recovered": 22,
+      "alias_types": {
+        "double_period": 19
+      }
+    },
+    {
+      "period_days": 7,
+      "depth_fraction": 0.001,
+      "trials": 110,
+      "exact": 7,
+      "harmonic_alias": 0,
+      "not_recovered": 103,
+      "alias_types": {}
+    },
+    {
+      "period_days": 7,
+      "depth_fraction": 0.003,
+      "trials": 110,
+      "exact": 62,
+      "harmonic_alias": 0,
+      "not_recovered": 48,
+      "alias_types": {}
+    },
+    {
+      "period_days": 7,
+      "depth_fraction": 0.005,
+      "trials": 110,
+      "exact": 83,
+      "harmonic_alias": 0,
+      "not_recovered": 27,
+      "alias_types": {}
+    }
+  ],
+  "by_target": [
+    {
+      "target_id": "TIC 150428135",
+      "trials": 90,
+      "exact": 60,
+      "harmonic_alias": 20,
+      "not_recovered": 10,
+      "exact_rate": 0.6667,
+      "mean_observed_transit_fraction": 0.53158
+    },
+    {
+      "target_id": "TIC 198212955",
+      "trials": 90,
+      "exact": 33,
+      "harmonic_alias": 38,
+      "not_recovered": 19,
+      "exact_rate": 0.3667,
+      "mean_observed_transit_fraction": 0.072242,
+      "alias_types": {
+        "double_period": 8,
+        "half_period": 27,
+        "triple_period": 3
+      }
+    },
+    {
+      "target_id": "TIC 220479565",
+      "trials": 90,
+      "exact": 56,
+      "harmonic_alias": 0,
+      "not_recovered": 34,
+      "exact_rate": 0.6222,
+      "mean_observed_transit_fraction": 0.716694
+    },
+    {
+      "target_id": "TIC 24265684",
+      "trials": 90,
+      "exact": 87,
+      "harmonic_alias": 0,
+      "not_recovered": 3,
+      "exact_rate": 0.9667,
+      "mean_observed_transit_fraction": 0.96336
+    },
+    {
+      "target_id": "TIC 25155310",
+      "trials": 90,
+      "exact": 0,
+      "harmonic_alias": 0,
+      "not_recovered": 90,
+      "exact_rate": 0,
+      "mean_observed_transit_fraction": 0.937717
+    },
+    {
+      "target_id": "TIC 257605131",
+      "trials": 90,
+      "exact": 14,
+      "harmonic_alias": 1,
+      "not_recovered": 75,
+      "exact_rate": 0.1556,
+      "mean_observed_transit_fraction": 0.847755
+    },
+    {
+      "target_id": "TIC 259962054",
+      "trials": 90,
+      "exact": 65,
+      "harmonic_alias": 12,
+      "not_recovered": 13,
+      "exact_rate": 0.7222,
+      "mean_observed_transit_fraction": 0.907267
+    },
+    {
+      "target_id": "TIC 307210830",
+      "trials": 90,
+      "exact": 41,
+      "harmonic_alias": 19,
+      "not_recovered": 30,
+      "exact_rate": 0.4556,
+      "mean_observed_transit_fraction": 0.446098
+    },
+    {
+      "target_id": "TIC 346418409",
+      "trials": 90,
+      "exact": 14,
+      "harmonic_alias": 29,
+      "not_recovered": 47,
+      "exact_rate": 0.1556,
+      "mean_observed_transit_fraction": 0.038513
+    },
+    {
+      "target_id": "TIC 420112589",
+      "trials": 90,
+      "exact": 8,
+      "harmonic_alias": 22,
+      "not_recovered": 60,
+      "exact_rate": 0.0889,
+      "mean_observed_transit_fraction": 0.067182
+    },
+    {
+      "target_id": "TIC 55650590",
+      "trials": 90,
+      "exact": 22,
+      "harmonic_alias": 19,
+      "not_recovered": 49,
+      "exact_rate": 0.2444,
+      "mean_observed_transit_fraction": 0.060248
+    }
+  ],
+  "product_hash_comparison_with_initial_run": {
+    "initial_run_id": 49100194917,
+    "initial_result_file": "results/real_data/tess_expanded_11_target_injection_pilot_2026-12-13_summary.json",
+    "fits_products_compared": 21,
+    "fits_sha256_all_identical": true,
+    "processed_products_compared": 21,
+    "processed_csv_sha256_all_identical": true,
+    "note": "Both runs retrieved the same 21 FITS products and produced identical processed CSV hashes; only injection epochs and seed differ."
+  },
+  "interpretation_limits": [
+    "This is random-phase replication on the same purposive 11-target cohort, not independent target or mission generalization.",
+    "All 11 targets and 21 products were retrieved; all flux semantics were verified as PDCSAP_FLUX.",
+    "The six added targets are known TOI/planet hosts and are not signal-free negative controls.",
+    "Natural astrophysical signals remain in the original light curves and can compete with or alias injected signals.",
+    "Ten random epochs per target/configuration reduce phase-sampling noise but do not create independent astrophysical systems.",
+    "The injection is a box-shaped multiplicative dimming without limb darkening, ingress/egress, or instrument-specific response.",
+    "BLS power is not a calibrated false-alarm probability.",
+    "Recovery rates remain conditional on the selected products, quality filter, cadence, period/depth/duration grid, and BLS search settings.",
+    "The baseline BLS search had zero exact matches to injected periods; this does not establish that original light curves were signal-free.",
+    "Observed-transit fraction is a window diagnostic; low values on widely separated sectors reflect long inter-sector gaps and do not directly quantify detector sensitivity."
+  ]
+}
