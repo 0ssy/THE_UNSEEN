@@ -373,7 +373,6 @@ def audit_reference_cohort(
 
             if products is None:
                 record["dvr_xml_manifest_status"] = "product_manifest_unavailable"
-                record["tce_csv_manifest_status"] = "product_manifest_unavailable"
             else:
                 if dvt_obs_id:
                     try:
@@ -411,29 +410,29 @@ def audit_reference_cohort(
                 else:
                     record["dvr_xml_manifest_status"] = "dvt_observation_id_missing"
 
-                # The TCE statistics CSV is a catalogue-level archive product, not a
-                # per-target observation product. Do not search the target product
-                # manifest for it; probe its exact documented archive URL with HEAD.
-                record["tce_csv_manifest_status"] = "not_applicable_catalogue_level_product"
-                if isinstance(tess_datetime, str) and tess_datetime:
-                    csv_check = _head_tce_csv_archive_product(
-                        tess_datetime, sector_range, float(timeout)
-                    )
-                    record["expected_tce_csv_filename"] = csv_check.get("filename")
-                    record["tce_csv_archive_head"] = csv_check
-                    if csv_check["status"] == "available":
-                        summary["tce_csv_archive_head_available_count"] += 1
-                    elif csv_check["status"] == "not_found_at_query_time":
-                        summary["tce_csv_archive_head_not_found_count"] += 1
-                    else:
-                        summary["tce_csv_archive_head_unverified_count"] += 1
+            # The TCE statistics CSV is a catalogue-level archive product, not a
+            # per-target observation product. Probe its exact documented archive
+            # URL independently of the target-specific MAST product manifest.
+            record["tce_csv_manifest_status"] = "not_applicable_catalogue_level_product"
+            if isinstance(tess_datetime, str) and tess_datetime:
+                csv_check = _head_tce_csv_archive_product(
+                    tess_datetime, sector_range, float(timeout)
+                )
+                record["expected_tce_csv_filename"] = csv_check.get("filename")
+                record["tce_csv_archive_head"] = csv_check
+                if csv_check["status"] == "available":
+                    summary["tce_csv_archive_head_available_count"] += 1
+                elif csv_check["status"] == "not_found_at_query_time":
+                    summary["tce_csv_archive_head_not_found_count"] += 1
                 else:
-                    record["tce_csv_archive_head"] = {
-                        "status": "tess_datetime_missing",
-                        "method": "HEAD",
-                        "response_body_downloaded": False,
-                        "interpretation": "No archive URL was constructed because Exo.MAST did not supply TESSDatetime.",
-                    }
+                    summary["tce_csv_archive_head_unverified_count"] += 1
+            else:
+                record["tce_csv_archive_head"] = {
+                    "status": "tess_datetime_missing",
+                    "method": "HEAD",
+                    "response_body_downloaded": False,
+                    "interpretation": "No archive URL was constructed because Exo.MAST did not supply TESSDatetime.",
+                }
 
             target_result["unique_dvr_xml_product_count"] = len(target_xml_data_uris)
             target_result["tce_records"].append(record)
