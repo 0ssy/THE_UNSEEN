@@ -50,7 +50,7 @@ python -m unseen.evaluate_tess_injection_cohort \
   --min-period-days 1 --max-period-days 10 --seed 20261220
 ```
 
-The workflow runs the reference-diversity pilot with the same retrieval, preprocessing and blind injection configuration. It requires at least three targets to yield public products, preserves unavailable/download-error states, and uploads the raw and processed manifests, processed light curves, and aggregate results. Raw FITS and raw light-curve CSV downloads are not uploaded. Before preprocessing, it verifies that each Lightkurve flux array numerically matches an exact FITS `SAP_FLUX` or `PDCSAP_FLUX` column; products with ambiguous or unverified flux semantics block the injection run rather than being silently interpreted.
+The workflow runs the reference-diversity pilot with the same retrieval, preprocessing and blind injection configuration. It requires at least three targets to yield public products, preserves unavailable/download-error states, and uploads the raw and processed manifests, processed light curves, and aggregate results. Raw FITS and raw light-curve CSV downloads are not uploaded. Before preprocessing, the fetcher reads flux directly from the named FITS table column, preferring `PDCSAP_FLUX` and recording its unit and time-reference metadata; it does not use the generic Lightkurve `.flux` property for the analysis values. The real-cohort workflow requires `PDCSAP_FLUX` on every selected product, so SAP-only or unsupported products block the run rather than being silently mixed into the cohort.
 
 ## 1. Select targets and retrieve public products
 
