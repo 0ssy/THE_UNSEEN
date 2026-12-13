@@ -46,6 +46,24 @@ For TIC 24265684 / Sector 1 / TCE 1:
 
 The audit reports **supported_same_search_candidate_link** only when every required identity and fit-consistency check passes. That status means the product records support a same-search TCE link; it is not independent validation, planet confirmation, false-positive classification, or evidence of observation completeness.
 
+## First live archive result
+
+The first integration succeeded for TIC 24265684 / Sector 1 / TCE 1:
+
+- Exo.MAST returned the exact target/sector/TCE listing and matching TIC identity.
+- The CSV row, Exo.MAST DVT metadata, and MAST-manifest-selected DV XML shared the same search identifier and TCE number.
+- The exact MAST DVR XML product was downloaded by its manifest dataURI; the downloaded SHA-256 matched the XML evidence card.
+- All eight identity checks passed.
+- All five CSV-versus-XML all-transits-fit measurement checks passed.
+- All three CSV-versus-XML candidate-statistic checks passed.
+- All seven CSV-versus-Exo.MAST DVT-header measurement checks passed.
+
+The CSV fit period (9.02618 days) agrees with the XML all-transits-fit period (9.026181934 days), while the XML TPS candidate period is 9.022219 days. The two XML periods are distinct pipeline-stage measurements and are retained separately.
+
+The Exo.MAST RESFILE filename did not exactly match the MAST product manifest filename. The XML was resolved using the exact DVT observation identifier and the DVR XML product suffix; that filename mismatch is recorded, not concealed. The XML pipelineTaskId and filename pin are also retained as distinct identifiers.
+
+The derived summary is checked in at [tess_tce_candidate_linkage_tic24265684_sector1_summary.json](../results/real_data/tess_tce_candidate_linkage_tic24265684_sector1_summary.json). The live workflow artifact contains the complete cards, manifests, and detailed comparison audit. Raw XML and CSV archive products are not committed.
+
 ## Scope limits
 
 The first live integration covers one TIC, one sector, one TCE, and one pair of archive products. It does not establish that the mapping generalizes to every TESS pipeline version, every product release, or every mission. Broader product-version coverage, negative controls, expert review, and independent reproduction remain necessary.
