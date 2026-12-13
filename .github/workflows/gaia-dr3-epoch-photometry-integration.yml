@@ -77,7 +77,7 @@ jobs:
               "interpretation": "A retrieval error is an archive-availability state, not a source-specific non-detection or physical-absence result.",
           }
           (root / "gaia_datalink_fetch_status.json").write_text(
-              json.dumps(status, indent=2, sort_keys=True) + "\\n",
+              json.dumps(status, indent=2, sort_keys=True) + "\n",
               encoding="utf-8",
           )
           if result.returncode:
