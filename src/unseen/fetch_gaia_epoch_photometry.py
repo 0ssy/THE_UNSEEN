@@ -14,6 +14,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import time
+
+from requests.exceptions import RequestException
 from typing import Any
 
 
@@ -96,22 +99,33 @@ def fetch_gaia_dr3_epoch_photometry(
         ) from exc
 
     original_cwd = Path.cwd()
+    loaded = None
+    attempts_used = 0
+    retry_delays_seconds = [15, 30]
     try:
         # Astroquery's dump_to_file mode writes the DataLink ZIP in the current
         # directory. Scope the working-directory change to this synchronous call.
         os.chdir(output_dir)
-        loaded = Gaia.load_data(
-            ids=[int(source_id)],
-            data_release=data_release,
-            data_structure="DATAMODEL_STANDARD",
-            retrieval_type="EPOCH_PHOTOMETRY",
-            linking_parameter="SOURCE_ID",
-            valid_data=False,
-            format="csv",
-            dump_to_file=True,
-            overwrite_output_file=True,
-            verbose=False,
-        )
+        for attempt in range(1, len(retry_delays_seconds) + 2):
+            attempts_used = attempt
+            try:
+                loaded = Gaia.load_data(
+                    ids=[int(source_id)],
+                    data_release=data_release,
+                    data_structure="DATAMODEL_STANDARD",
+                    retrieval_type="EPOCH_PHOTOMETRY",
+                    linking_parameter="SOURCE_ID",
+                    valid_data=False,
+                    format="csv",
+                    dump_to_file=True,
+                    overwrite_output_file=True,
+                    verbose=False,
+                )
+                break
+            except RequestException:
+                if attempt > len(retry_delays_seconds):
+                    raise
+                time.sleep(retry_delays_seconds[attempt - 1])
     finally:
         os.chdir(original_cwd)
 
@@ -150,6 +164,8 @@ def fetch_gaia_dr3_epoch_photometry(
         "archive_service": "Gaia ESA Archive DataLink / Massive Data service",
         "main_tap_epoch_table_used": False,
         "retrieval_type": "EPOCH_PHOTOMETRY",
+        "retrieval_attempts": attempts_used,
+        "retry_delays_seconds": retry_delays_seconds[: max(0, attempts_used - 1)],
         "data_structure": "DATAMODEL_STANDARD",
         "format": "csv",
         "valid_data": False,
