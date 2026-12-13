@@ -1,0 +1,87 @@
+name: TESS TCE CSV adapter integration
+
+on:
+  push:
+    branches: ["work/**"]
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/unseen/tess_tce_csv_adapter.py"
+      - "configs/tess_tce_csv_schema_registry.json"
+      - "tests/test_tess_tce_csv_adapter.py"
+      - ".github/workflows/tess-tce-csv-adapter.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run offline TCE CSV adapter tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_tess_tce_csv_adapter.py" -v
+
+      - name: Download one exact public MAST TCE CSV product
+        run: |
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
+            --output "$RUNNER_TEMP/tess2018206190142-s0001-s0001_dvr-tcestats.csv"
+
+      - name: Build one real TCE evidence card
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_tce_csv_adapter \
+            --csv "$RUNNER_TEMP/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
+            --row-index 0 \
+            --source-url "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv" \
+            --output "$RUNNER_TEMP/tess_tce_evidence_card.json"
+
+      - name: Verify evidence boundaries
+        env:
+          CARD_PATH: ${{ runner.temp }}/tess_tce_evidence_card.json
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          result = json.loads(Path(os.environ["CARD_PATH"]).read_text())
+          case = result["evidence_case"]
+          assert result["adapter"]["schema_id"] == "tess-tce-current-2021-sector1"
+          assert case["signal"]["candidate_present"] is True
+          assert result["assessment"]["signal_status"] == "signal_detected"
+          assert case["observation"]["observed_fraction"] is None
+          assert case["observation"]["relative_sensitivity"] is None
+          assert case["observation"]["noise_level"] is None
+          assert case["observation"]["event_coverage"] is None
+          assert case["observation"]["cadence_days"] is None
+          assert case["observation"]["largest_gap_days"] is None
+          assert result["adapter"]["full_raw_csv_row_saved"] is False
+          print("Real TCE row mapped; observation-completeness fields remain unknown.")
+          PY
+
+      - name: Upload evidence card only
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-tce-csv-evidence-card-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess_tce_evidence_card.json
+          if-no-files-found: error
+          retention-days: 14

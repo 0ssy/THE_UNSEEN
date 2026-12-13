@@ -116,7 +116,7 @@ A separate five-target reference-diversity pilot manifest is now available at [t
 
 ## NASA/TESS operational-readiness work
 
-MAST retains prior and replacement versions of some TESS TCE statistics files. THE UNSEEN now includes an experimental TESS SPOC DV XML adapter that builds a candidate-level evidence card for one selected TCE. It inventories available diagnostics and leaves observation coverage, sensitivity, noise, cadence, and gaps unknown when the XML does not provide them. A TCE is an upstream pipeline detection, not a planet confirmation. The adapter passed a manual MAST integration for one public DVR XML product (TIC 307210830, Sector 12, TCE 1); matching XSD validation and broader archive-version compatibility remain pending. The separate CSV inventory remains metadata-only: there is no semantically validated CSV candidate-row adapter or TCE outcome benchmark. The proposed first use remains an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
+MAST retains prior and replacement versions of some TESS TCE statistics files. THE UNSEEN now includes an experimental TESS SPOC DV XML adapter that builds a candidate-level evidence card for one selected TCE, and a version-locked TCE CSV row adapter for one exact current 123-column schema. The sampled 29-column legacy schema is recognized but remains unsupported pending a version-matched field crosswalk. Both adapters preserve upstream candidate status and leave observation coverage, sensitivity, noise, cadence, gaps, and event-window coverage unknown when their source products do not provide them. A TCE is not a planet confirmation. No TCE non-detection catalogue or outcome benchmark exists. The proposed first use remains an evidence-completeness and provenance record for human review, alongside—not in place of—existing TCE triage and candidate-vetting tools. The roadmap defines the temporal-data, label, holdout, baseline, human-time, and independent-review gates.
 
 Inventory the MAST TCE archive without saving candidate rows:
 
@@ -134,6 +134,20 @@ python -m unseen.tess_tce_provenance_audit --inventory data/raw/tess_tce_archive
 ```
 
 The audit groups exact header layouts and flags same-filename schema changes. It treats first public availability as unknown unless an explicit evidence ledger supports the timestamp; `Created Date` and HTTP `Last-Modified` remain diagnostic only. See [TCE schema and provenance audit](docs/tess_tce_provenance_audit.md).
+
+## TESS SPOC TCE CSV evidence card
+
+The schema-locked CSV adapter reads one selected row from a local MAST TCE statistics CSV:
+
+```bash
+python -m unseen.tess_tce_csv_adapter \\
+  --csv data/raw/tess_tce_stats.csv \\
+  --tce-id "EXACT_TCE_ID_FROM_THE_FILE" \\
+  --source-url "https://archive.stsci.edu/missions/tess/catalogs/tce/EXACT_FILE.csv" \\
+  --output data/processed/uere/tess_tce_evidence_card.json
+```
+
+Only the exact current 123-column header fingerprint is supported. The sampled 29-column legacy header is recognized but rejected until its field mapping is separately reviewed. The adapter maps documented DV all-transits-fit fields only when the fit is converged, keeps MES distinct from model-fit SNR, and leaves observation completeness, sensitivity, noise, cadence, gaps, and event coverage unknown. A TCE is an upstream detection, not a planet confirmation or a non-detection record. See [the adapter contract](docs/tess_tce_csv_adapter.md) and [the real-row smoke-test summary](results/real_data/tess_tce_csv_adapter_tic24265684_sector1_summary.json).
 
 ## TESS SPOC DV XML evidence card
 
@@ -187,7 +201,7 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
-The latest GitHub Actions verification passed editable installation, compilation, all regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 analysis and the 1,000-case IB1-OOD1 synthetic stress evaluation also passed on Python 3.12. Passing tests do not establish scientific validity. Alternative-model robustness, further real-data evaluation, instrument-aware follow-up calibration, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory is metadata-only groundwork; no TCE-level adapter or benchmark has been completed. No release DOI exists, and no agency endorsement is claimed.
+The latest GitHub Actions verification passed editable installation, compilation, all regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 analysis and the 1,000-case IB1-OOD1 synthetic stress evaluation also passed on Python 3.12. Passing tests do not establish scientific validity. New-family and alternative physical/instrument-model robustness, further real-data evaluation, mission-calibrated follow-up likelihoods and stopping thresholds, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory remains metadata-only; the XML and CSV adapters now produce preliminary candidate-evidence cards from one product each, but no TCE non-detection catalogue, outcome benchmark, or mission-calibrated evaluation has been completed. No release DOI exists, and no agency endorsement is claimed.
 
 Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.
 

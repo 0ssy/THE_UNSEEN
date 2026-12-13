@@ -1,0 +1,192 @@
+{
+  "registry_version": "1.0.0",
+  "mission": "TESS",
+  "product_type": "SPOC TCE statistics CSV",
+  "source_description": {
+    "url": "https://archive.stsci.edu/missions/tess/catalogs/tce/TCE_csv_description.txt",
+    "sha256": "ea9cc7d78173b3e7fdd3d88441e23049efa2be0999b6c953d99b103ea23fd301",
+    "retrieved_at_utc": "2026-12-13T07:00:30.345778+00:00",
+    "interpretation": "Official field-description document captured by the metadata-only schema probe."
+  },
+  "schemas": [
+    {
+      "schema_id": "tess-tce-current-2021-sector1",
+      "status": "supported",
+      "header_sha256": "687f88ba5da170db6f6341673ad45d385f82678413174ed49126e8a7912aa0c5",
+      "column_count": 123,
+      "sample_product": {
+        "filename": "tess2018206190142-s0001-s0001_dvr-tcestats.csv",
+        "archive_area": "current",
+        "created_date": "2021-05-12",
+        "last_modified_http": "Thu, 13 May 2021 14:11:43 GMT"
+      },
+      "required_columns": [
+        "tceid",
+        "ticid",
+        "tce_plnt_num",
+        "tce_period",
+        "tce_time0bt",
+        "tce_duration",
+        "tce_depth",
+        "tce_depth_err",
+        "tce_full_conv",
+        "tce_model_snr",
+        "tce_max_mult_ev",
+        "tce_num_transits",
+        "tce_sectors",
+        "sectors"
+      ],
+      "field_mapping": {
+        "tce_id": {
+          "column": "tceid",
+          "source": "TICID plus extension; preserve as archive identifier",
+          "unit": "identifier"
+        },
+        "target_id": {
+          "column": "ticid",
+          "source": "TIC ID for TESS",
+          "unit": "identifier"
+        },
+        "tce_number": {
+          "column": "tce_plnt_num",
+          "source": "planetResults/planetNumber",
+          "unit": "integer"
+        },
+        "period_days": {
+          "column": "tce_period",
+          "source": "allTransitsFit/modelParameters/orbitalPeriodDays",
+          "unit": "days",
+          "interpretation": "DV all-transits fitted period; not the raw TPS search ephemeris"
+        },
+        "epoch_btjd": {
+          "column": "tce_time0bt",
+          "source": "allTransitsFit/modelParameters/transitEpochBtjd",
+          "unit": "BTJD (TDB)",
+          "interpretation": "DV all-transits fitted epoch"
+        },
+        "duration_hours": {
+          "column": "tce_duration",
+          "source": "allTransitsFit/modelParameters/transitDurationHours",
+          "unit": "hours",
+          "interpretation": "DV all-transits fitted duration"
+        },
+        "depth_ppm": {
+          "column": "tce_depth",
+          "source": "allTransitsFit/modelParameters/transitDepthPpm",
+          "unit": "ppm"
+        },
+        "depth_uncertainty_ppm": {
+          "column": "tce_depth_err",
+          "source": "allTransitsFit/modelParameters/transitDepthPpm uncertainty",
+          "unit": "ppm"
+        },
+        "fit_converged": {
+          "column": "tce_full_conv",
+          "source": "allTransitsFit/fullConvergence",
+          "unit": "boolean"
+        },
+        "fit_snr": {
+          "column": "tce_model_snr",
+          "source": "allTransitsFit/modelFitSnr",
+          "unit": "dimensionless"
+        },
+        "maximum_mes": {
+          "column": "tce_max_mult_ev",
+          "source": "planetCandidate/maxMultipleEventSigma",
+          "unit": "dimensionless"
+        },
+        "maximum_ses": {
+          "column": "tce_max_sngle_ev",
+          "source": "planetCandidate/maxSingleEventSigma",
+          "unit": "dimensionless"
+        },
+        "observed_transit_count": {
+          "column": "tce_num_transits",
+          "source": "planetCandidate/observedTransitCount",
+          "unit": "count"
+        },
+        "observed_sectors": {
+          "column": "tce_sectors",
+          "source": "dvTargetResults/sectorsObserved",
+          "unit": "sector list as supplied"
+        },
+        "delivery_sectors": {
+          "column": "sectors",
+          "source": "TCE CSV delivery-sector field",
+          "unit": "sector list as supplied"
+        },
+        "bootstrap_significance": {
+          "column": "boot_fap",
+          "source": "bootstrapResults/significance",
+          "unit": "probability-like source statistic; raw value retained"
+        },
+        "robust_statistic": {
+          "column": "tce_robstat",
+          "source": "planetCandidate/robustStatistic",
+          "unit": "dimensionless"
+        },
+        "centroid_ra_offset_arcsec": {
+          "column": "tce_dicco_mra",
+          "source": "msControlCentroidOffsets/meanRaOffset",
+          "unit": "arcsec"
+        },
+        "centroid_dec_offset_arcsec": {
+          "column": "tce_dicco_mdec",
+          "source": "msControlCentroidOffsets/meanDecOffset",
+          "unit": "arcsec"
+        },
+        "centroid_sky_offset_arcsec": {
+          "column": "tce_dicco_msky",
+          "source": "msControlCentroidOffsets/meanSkyOffset",
+          "unit": "arcsec"
+        },
+        "tic_centroid_ra_offset_arcsec": {
+          "column": "tce_ditco_mra",
+          "source": "msTicCentroidOffsets/meanRaOffset",
+          "unit": "arcsec"
+        },
+        "tic_centroid_dec_offset_arcsec": {
+          "column": "tce_ditco_mdec",
+          "source": "msTicCentroidOffsets/meanDecOffset",
+          "unit": "arcsec"
+        },
+        "tic_centroid_sky_offset_arcsec": {
+          "column": "tce_ditco_msky",
+          "source": "msTicCentroidOffsets/meanSkyOffset",
+          "unit": "arcsec"
+        }
+      },
+      "semantic_notes": [
+        "tce_period, tce_time0bt, tce_duration, and tce_depth are mapped by the official description to allTransitsFit model parameters; they are not silently relabelled as the raw TPS search ephemeris.",
+        "tce_max_mult_ev is the maximum multiple-event statistic (MES). tce_model_snr is a distinct fitted-model SNR field.",
+        "tce_num_transits is observedTransitCount; it is a count, not a cadence coverage fraction or transit-window completeness estimate.",
+        "tce_sectors and sectors are retained separately; delivery sectors are not assumed to equal sectors observed for the target.",
+        "Fitted period, epoch, duration, and depth are used in standardized signal fields only when tce_full_conv is true. Depth additionally requires finite non-negative depth and finite positive uncertainty."
+      ]
+    },
+    {
+      "schema_id": "tess-tce-legacy-2018-sector1",
+      "status": "known_unsupported",
+      "header_sha256": "51de531e000dc94df920016a6b2d9122e78f4481c43ac77d467074c4596f5543",
+      "column_count": 29,
+      "sample_product": {
+        "filename": "tess2018206190142-s0001-s0001_dvr-tcestats.csv",
+        "archive_area": "prev_ver",
+        "created_date": "2018-12-11",
+        "last_modified_http": "Wed, 12 Dec 2018 21:09:46 GMT"
+      },
+      "reason": "The archived 2018 header is materially different. The retrieved official TCE_csv_description.txt documents the current field names and mappings, not a complete version-matched semantic mapping for this legacy schema. The adapter must reject it rather than infer aliases from similar-looking names."
+    }
+  ],
+  "interpretation_boundaries": {
+    "tce_is_pipeline_detection": true,
+    "candidate_confirmation_claimed": false,
+    "absence_catalogue": false,
+    "observation_completeness_available": false,
+    "sensitivity_calibration_available": false,
+    "noise_metric_available": false,
+    "cadence_or_gap_metrics_available": false,
+    "event_window_coverage_available": false,
+    "first_public_availability_proven": false
+  }
+}
