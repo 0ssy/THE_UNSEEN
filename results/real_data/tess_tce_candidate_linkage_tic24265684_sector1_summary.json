@@ -102,5 +102,17 @@
     "No planet confirmation, false-positive classification, or non-detection conclusion is made.",
     "No first-public-availability, observation completeness, calibrated sensitivity, noise, cadence, gap, or event-window coverage claim is made.",
     "One TIC/sector/TCE integration does not establish archive-wide or mission-wide compatibility."
-  ]
+  ],
+  "statistic_semantics": {
+    "csv_tce_max_sngle_ev": 14.10509,
+    "xml_max_single_event_sigma": 14.105093,
+    "exomast_MAXSES": 6.853538990020752,
+    "xml_max_ses_in_mes": 6.853539,
+    "exomast_MAXSES_matches_xml_max_ses_in_mes": true,
+    "policy": "CSV tce_max_sngle_ev is compared with XML maxSingleEventSigma. Exo.MAST MAXSES matches XML maxSesInMes in this product and is not compared directly with the CSV single-event field."
+  },
+  "tolerance_policy": {
+    "scope": "provisional_pair_specific",
+    "description": "The field-specific tolerances are provisional comparison bounds for this one archive product pair, not calibrated measurement uncertainties or global TESS thresholds."
+  }
 }

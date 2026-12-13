@@ -249,6 +249,21 @@ def audit_tess_tce_candidate_linkage(
 
     fit_period = _number(xml_fit_measurements["period_days"], "xml all-transits-fit period")
     tps_period = _number(xml_selected.get("tce_ephemeris", {}).get("period_days"), "xml TPS period")
+    exomast_maxses = exo_header.get("MAXSES")
+    xml_max_ses_in_mes = xml_selected.get("candidate_metrics", {}).get("max_ses_in_mes")
+    if exomast_maxses is None or xml_max_ses_in_mes is None:
+        maxses_semantics_check = {
+            "matches": False,
+            "reason": "Exo.MAST MAXSES or XML maxSesInMes is missing.",
+            "tolerance": 0.00001,
+        }
+    else:
+        maxses_semantics_check = _measurement_check(
+            "exomast_MAXSES_vs_xml_max_ses_in_mes",
+            exomast_maxses,
+            xml_max_ses_in_mes,
+            0.00001,
+        )
     resfile = exo_primary.get("RESFILE")
     pin = manifest_filename.rsplit("-", 1)[-1].split("_", 1)[0] if isinstance(manifest_filename, str) else None
 
@@ -275,6 +290,26 @@ def audit_tess_tce_candidate_linkage(
         "fit_measurement_comparisons_csv_vs_xml_all_transits_fit": fit_comparisons,
         "candidate_metric_comparisons_csv_vs_xml_tps_candidate": candidate_metric_comparisons,
         "measurement_comparisons_csv_vs_exomast_dv_header": exo_comparisons,
+        "statistic_semantics": {
+            "csv_tce_max_sngle_ev": source_fields.get("tce_max_sngle_ev"),
+            "xml_max_single_event_sigma": xml_candidate_metrics.get("maximum_ses"),
+            "exomast_MAXSES": exomast_maxses,
+            "xml_max_ses_in_mes": xml_max_ses_in_mes,
+            "exomast_MAXSES_matches_xml_max_ses_in_mes": maxses_semantics_check,
+            "policy": (
+                "The CSV tce_max_sngle_ev field is compared with XML maxSingleEventSigma. "
+                "Exo.MAST MAXSES instead matches XML maxSesInMes in this product; it is not "
+                "compared directly with tce_max_sngle_ev or maxSingleEventSigma."
+            ),
+        },
+        "tolerance_policy": {
+            "scope": "provisional_pair_specific",
+            "description": (
+                "The field-specific tolerances in this audit are provisional comparison bounds "
+                "for this one archive product pair. They are not calibrated measurement "
+                "uncertainties, global TESS thresholds, or defaults for other pipeline versions."
+            ),
+        },
         "stage_specific_ephemerides": {
             "xml_tps_candidate_period_days": tps_period,
             "xml_all_transits_fit_period_days": fit_period,
