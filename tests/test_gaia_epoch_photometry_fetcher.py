@@ -90,6 +90,7 @@ class GaiaEpochPhotometryFetcherTests(unittest.TestCase):
             )
             csv_path = Path(result["csv_path"])
             manifest_path = Path(result["manifest_path"])
+            self.assertTrue(csv_path.is_file())
             with csv_path.open("r", encoding="utf-8", newline="") as handle:
                 rows = list(csv.DictReader(handle))
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -113,7 +114,6 @@ class GaiaEpochPhotometryFetcherTests(unittest.TestCase):
         self.assertEqual(manifest["source_metadata"]["rows_flagged_noisy_by_photometry"], 1)
         self.assertIn("TCB", manifest["time_axis"])
         self.assertEqual(manifest["csv_sha256"], manifest["source_metadata"]["raw_csv_sha256"])
-        self.assertTrue(csv_path.is_file())
 
     def test_transient_tap_errors_are_retried(self):
         class FlakyTapService(FakeTapService):
