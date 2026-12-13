@@ -162,6 +162,19 @@ unseen-audit-tess-exomast-reference \\
 
 The audit first checks the exact entry in the current Exo.MAST TCE listing, then retrieves TCE metadata only when listed. It records response hashes and target identity; service unavailability is not interpreted as absence. Even a successful listing is an archive-context cross-reference, not proof of same-candidate identity across pipeline runs. See [the Exo.MAST audit contract](docs/tess_exomast_cross_reference.md).
 
+## Exact MAST TESS DV XML product resolution
+
+Exo.MAST returns a `RESFILE` filename for a listed target/sector/TCE. Resolve that exact filename through the MAST product manifest before downloading:
+
+```bash
+unseen-resolve-tess-dvr-product \\
+  --tic-id 24265684 \\
+  --expected-filename "EXACT_RESFILE_FROM_EXOMAST" \\
+  --output data/processed/uere/tess_mast_dvr_product_resolution.json
+```
+
+The resolver requires one exact filename match and one unique MAST `dataURI`; it never constructs a URI from a filename or chooses a similar product. The live cross-reference workflow now attempts this exact resolution and, when available, parses the linked XML and builds the matching CSV/XML evidence bundle. See [the MAST product resolver contract](docs/tess_mast_dvr_product_resolver.md).
+
 ## TESS SPOC TCE CSV evidence card
 
 The schema-locked CSV adapter reads one selected row from a local MAST TCE statistics CSV:
