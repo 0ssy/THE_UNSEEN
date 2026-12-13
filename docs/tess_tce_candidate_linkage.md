@@ -18,6 +18,20 @@ unseen-audit-tess-tce-candidate-linkage \
   --output data/processed/uere/tess_candidate_linkage_audit.json
 ```
 
+## Reusable live workflow
+
+The GitHub Actions workflow `.github/workflows/tess-exomast-cross-reference.yml` can be run manually with a different exact archive tuple. Open **Actions → TESS Exo.MAST TCE cross-reference audit → Run workflow** and provide:
+
+- numeric TIC identifier;
+- TCE planet number;
+- exact Exo.MAST sector range, such as `s0012-s0012`;
+- exact MAST TCE statistics CSV URL for the same search;
+- exact `tceid` value from the selected CSV.
+
+The workflow validates that the CSV URL is HTTPS on `archive.stsci.edu` and points into the TESS TCE catalog path. It then queries Exo.MAST, resolves the linked DVR XML through the DVT observation identifier and exact MAST product manifest, downloads the exact XML dataURI, and runs the CSV adapter, target-level bundle, and candidate-linkage audit. It uploads the evidence cards and audit as a run artifact; raw archive products are not committed.
+
+The workflow does not infer the CSV URL or `tceid` from a TIC alone. The caller must provide the exact CSV product and row identifier. The current CSV adapter supports only the registered 123-column schema; a different header is rejected rather than silently mapped. A successful run on a second target would broaden the real-product integration evidence, but would still not establish archive-wide compatibility.
+
 ## Linkage evidence required
 
 The audit requires all of the following:
