@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_EXOMAST_REFERENCE_COHORT_AUDIT_2026_12",
+  "selection_protocol": {
+    "protocol_version": "1.0",
+    "basis": "The five targets and observed sectors from the completed TESS reference-diversity pilot.",
+    "purpose": "Metadata-only cross-reference of target/sector/TCE listings and matching MAST DV XML/TCE-statistics product availability.",
+    "selection_method": "Reuse the already documented purposive five-target engineering pilot; do not interpret it as random or representative.",
+    "labels_provided_to_audit": false,
+    "cautions": [
+      "This cohort is purposive and not representative.",
+      "No TCE listing or product-availability state is a physical absence or non-detection label.",
+      "External reference-status labels are intentionally excluded from this manifest and are not supplied to the audit.",
+      "The audit checks archive metadata and product links only; it does not download candidate data or validate planets."
+    ]
+  },
+  "targets": [
+    {
+      "target_id": "TIC 25155310",
+      "sector_ids": [
+        1,
+        2
+      ]
+    },
+    {
+      "target_id": "TIC 307210830",
+      "sector_ids": [
+        2,
+        5
+      ]
+    },
+    {
+      "target_id": "TIC 150428135",
+      "sector_ids": [
+        1,
+        3
+      ]
+    },
+    {
+      "target_id": "TIC 24265684",
+      "sector_ids": [
+        1
+      ]
+    },
+    {
+      "target_id": "TIC 346418409",
+      "sector_ids": [
+        16,
+        56
+      ]
+    }
+  ]
+}
