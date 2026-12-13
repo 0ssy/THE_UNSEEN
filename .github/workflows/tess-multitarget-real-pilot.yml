@@ -2,16 +2,12 @@ name: TESS reference-diversity multi-target pilot
 
 on:
   push:
-    branches: ["work/**"]
-  pull_request:
-    branches: [main]
-    paths:
-      - "data/manifests/tess_cohort_reference_diversity_pilot.example.json"
-      - "src/unseen/fetch_tess_cohort.py"
-      - "src/unseen/preprocess_tess_cohort.py"
-      - "src/unseen/evaluate_tess_injection_cohort.py"
-      - ".github/workflows/tess-multitarget-real-pilot.yml"
+    branches: ["work/tess-multitarget-blind-injection-cohort"]
   workflow_dispatch:
+
+concurrency:
+  group: tess-reference-diversity-pilot-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
