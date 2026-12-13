@@ -1,0 +1,51 @@
+# TESS same-search candidate product linkage audit
+
+## Purpose
+
+The CSV and DV XML evidence cards can now be checked against Exo.MAST's TCE listing/metadata and the exact MAST product manifest. The audit evaluates whether the records support a link to the same **TESS SPOC search TCE**. It does not validate the astrophysical reality of a planet.
+
+## Reproduction
+
+After the CSV and XML adapters have produced cards, and the Exo.MAST, MAST product-resolution, and download-manifest JSON files have been saved:
+
+```bash
+unseen-audit-tess-tce-candidate-linkage \
+  --csv-card data/processed/uere/tess_24265684_csv_card.json \
+  --xml-card data/processed/uere/tess_24265684_dvr_card.json \
+  --exomast-audit data/processed/uere/tess_exomast_cross_reference.json \
+  --mast-resolution data/processed/uere/tess_mast_dvr_product_resolution.json \
+  --mast-download-manifest data/processed/uere/tess_24265684_dvr_manifest.json \
+  --output data/processed/uere/tess_candidate_linkage_audit.json
+```
+
+## Linkage evidence required
+
+The audit requires all of the following:
+
+1. Exact TIC identity agreement across the CSV card, XML card, and Exo.MAST metadata.
+2. Exact TCE number agreement between the CSV's TCE planet number, Exo.MAST's sector/TCE listing, and the XML's DV planet number.
+3. Exact sector-range agreement, with the XML product filename and observed-sector metadata consistent with the selected sector.
+4. Exact search identifier agreement between the CSV product preamble, Exo.MAST TESSDatetime, the DVT filename, and the MAST-manifest DVR XML filename.
+5. The MAST-manifest dataURI must be the same URI recorded by the XML download manifest and XML evidence card.
+6. The downloaded XML SHA-256 must agree between the download manifest and XML evidence card.
+7. The XML all-transits fit must be marked converged.
+8. The mapped CSV all-transits-fit measurements must agree with the XML all-transits-fit model and Exo.MAST DVT header within explicit, field-specific tolerances.
+
+The audit keeps the original CSV and XML measurements separate. It does not overwrite one with the other.
+
+## Important field semantics from the live example
+
+For TIC 24265684 / Sector 1 / TCE 1:
+
+- The CSV TCE row reports a fitted period of about 9.02618 days.
+- The XML planetCandidate TPS ephemeris reports about 9.022219 days.
+- The XML allTransitsFit model reports about 9.026181934 days, matching the CSV fit and Exo.MAST DVT header.
+- These are different pipeline-stage measurements. The TPS candidate ephemeris is not treated as a disagreement with the later all-transits fit.
+- The Exo.MAST RESFILE string differs from the exact XML filename returned by the MAST product manifest. The selected XML is linked through the exact DVT observation identifier and product suffix; the mismatch is retained as an explicit caveat.
+- The filename pin and XML pipelineTaskId are different identifiers and are not assumed to be interchangeable.
+
+The audit reports **supported_same_search_candidate_link** only when every required identity and fit-consistency check passes. That status means the product records support a same-search TCE link; it is not independent validation, planet confirmation, false-positive classification, or evidence of observation completeness.
+
+## Scope limits
+
+The first live integration covers one TIC, one sector, one TCE, and one pair of archive products. It does not establish that the mapping generalizes to every TESS pipeline version, every product release, or every mission. Broader product-version coverage, negative controls, expert review, and independent reproduction remain necessary.
