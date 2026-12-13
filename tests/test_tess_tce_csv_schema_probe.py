@@ -54,9 +54,9 @@ class TessTceSchemaProbeTests(unittest.TestCase):
             "https://archive.stsci.edu/missions/tess/catalogs/tce/TCE_csv_description.txt":
                 FakeResponse(description, headers={"Last-Modified": "Wed, 12 Dec 2018 00:00:00 GMT"}),
             "https://archive.stsci.edu/missions/tess/catalogs/tce/prev_ver/example.csv":
-                FakeResponse(previous_csv, headers={"Content-Length": "100"}),
+                FakeResponse(previous_csv, headers={"Content-Length": "100", "Content-Range": "bytes 0-99/1000"}),
             "https://archive.stsci.edu/missions/tess/catalogs/tce/example.csv":
-                FakeResponse(current_csv, headers={"Content-Length": "100"}),
+                FakeResponse(current_csv, headers={"Content-Length": "100", "Content-Range": "bytes 0-99/2000"}),
         }
         def opener(request: Request, timeout: float):
             return responses[request.full_url]
@@ -86,6 +86,9 @@ class TessTceSchemaProbeTests(unittest.TestCase):
         self.assertEqual(report["products"][1]["columns"], ["TICID", "TCEID", "PERIOD", "MES"])
         self.assertFalse(report["schema_comparison"]["same_ordered_columns"])
         self.assertFalse(report["schema_comparison"]["column_sets_equal"])
+        self.assertEqual(report["products"][0]["response_content_length_bytes"], 100)
+        self.assertEqual(report["products"][0]["total_file_size_bytes"], 1000)
+        self.assertEqual(report["products"][1]["total_file_size_bytes"], 2000)
         self.assertFalse(report["candidate_rows_read"])
         self.assertFalse(report["candidate_rows_saved"])
         for response in responses.values():
