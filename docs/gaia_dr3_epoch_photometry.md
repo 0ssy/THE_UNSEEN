@@ -4,7 +4,7 @@ THE UNSEEN already has a Gaia DR3 evidence adapter. This workflow adds a real, r
 
 ## Data product and selection
 
-The fetcher queries gaiadr3.epoch_photometry joined to gaiadr3.vari_rrlyrae. It selects one RR Lyrae source with the largest G-band transit count among sources with both n_transits and num_clean_epochs_g at or above the configured minimum (default 50); ties are resolved by ascending source_id. This is a deliberately selected high-sampling example, not a representative Gaia sample.
+The fetcher queries the Gaia@AIP synchronous TAP GET endpoint and parses the returned VOTable; transient request failures are retried with bounded backoff. It queries gaiadr3.epoch_photometry joined to gaiadr3.vari_rrlyrae. It selects one RR Lyrae source with the largest G-band transit count among sources with both n_transits and num_clean_epochs_g at or above the configured minimum (default 50); ties are resolved by ascending source_id. This is a deliberately selected high-sampling example, not a representative Gaia sample.
 
 The Gaia DR3 epoch_photometry table stores one row per source, with array-valued per-transit G, BP and RP measurements. The fetcher expands the G-band transit arrays into the long-form CSV expected by gaia_evidence_adapter.py. It preserves transit IDs, transit times, G flux/error, flux-over-error, magnitude, contributing CCD count, photometry flags, and the variability-processing flag.
 
