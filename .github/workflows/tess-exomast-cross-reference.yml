@@ -168,6 +168,13 @@ jobs:
             --csv-card "$RUNNER_TEMP/tess_24265684_csv_card.json" \
             --xml-card "$RUNNER_TEMP/tess_24265684_dvr_card.json" \
             --output "$RUNNER_TEMP/tess_24265684_cross_product_bundle.json"
+          python -m unseen.tess_tce_candidate_linkage \
+            --csv-card "$RUNNER_TEMP/tess_24265684_csv_card.json" \
+            --xml-card "$RUNNER_TEMP/tess_24265684_dvr_card.json" \
+            --exomast-audit "$RUNNER_TEMP/tess_exomast_cross_reference.json" \
+            --mast-resolution "$RUNNER_TEMP/tess_mast_dvr_product_resolution.json" \
+            --mast-download-manifest "$RUNNER_TEMP/tess_24265684_dvr_manifest.json" \
+            --output "$RUNNER_TEMP/tess_24265684_candidate_linkage_audit.json"
 
       - name: Upload cross-reference, product resolution, and evidence cards
         if: steps.resolve.outputs.resolved == 'true'
@@ -181,6 +188,7 @@ jobs:
             ${{ runner.temp }}/tess_24265684_dvr_manifest.json
             ${{ runner.temp }}/tess_24265684_csv_card.json
             ${{ runner.temp }}/tess_24265684_cross_product_bundle.json
+            ${{ runner.temp }}/tess_24265684_candidate_linkage_audit.json
           if-no-files-found: error
           retention-days: 30
 
