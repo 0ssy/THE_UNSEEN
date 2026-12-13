@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import time
 from datetime import datetime, timezone
@@ -211,6 +212,29 @@ def _write_long_form_csv(row, output_csv: Path) -> dict:
     }
 
 
+def _run_tap_get(query: str, tap_url: str, timeout_seconds: int):
+    """Run a small TAP query using GET and parse the returned VOTable."""
+    import requests
+    from astropy.table import Table
+
+    endpoint = tap_url.rstrip("/") + "/sync"
+    response = requests.get(
+        endpoint,
+        params={
+            "REQUEST": "doQuery",
+            "LANG": "ADQL",
+            "FORMAT": "votable",
+            "MAXREC": 1,
+            "QUERY": query,
+        },
+        timeout=timeout_seconds,
+    )
+    response.raise_for_status()
+    if not response.content.strip():
+        raise RuntimeError("Gaia@AIP TAP returned an empty VOTable response.")
+    return Table.read(io.BytesIO(response.content), format="votable")
+
+
 def fetch_gaia_epoch_photometry(
     output_dir: str | Path,
     *,
@@ -221,27 +245,23 @@ def fetch_gaia_epoch_photometry(
     max_retries: int = 3,
 ) -> dict:
     """Query Gaia@AIP TAP and write one RR Lyrae G-band epoch-photometry CSV."""
-    if tap_service is None:
-        try:
-            import pyvo
-        except ImportError as exc:
-            raise RuntimeError(
-                "pyvo is required for Gaia@AIP TAP retrieval; install pyvo with pip."
-            ) from exc
-        tap_service = pyvo.dal.TAPService(tap_url)
-
     query = build_source_query(min_transits)
     if tap_timeout_seconds < 1 or max_retries < 1:
         raise ValueError("TAP timeout and max_retries must be positive.")
     last_error = None
+    table = None
     for attempt in range(max_retries):
         try:
-            result = tap_service.run_sync(
-                query,
-                language="ADQL",
-                maxrec=1,
-                timeout=tap_timeout_seconds,
-            )
+            if tap_service is None:
+                table = _run_tap_get(query, tap_url, tap_timeout_seconds)
+            else:
+                result = tap_service.run_sync(
+                    query,
+                    language="ADQL",
+                    maxrec=1,
+                    timeout=tap_timeout_seconds,
+                )
+                table = result.to_table()
             last_error = None
             break
         except Exception as exc:
@@ -252,7 +272,6 @@ def fetch_gaia_epoch_photometry(
         raise RuntimeError(
             f"Gaia@AIP TAP query failed after {max_retries} attempts."
         ) from last_error
-    table = result.to_table()
     if len(table) != 1:
         raise RuntimeError(
             f"Gaia@AIP query expected exactly one RR Lyrae epoch-photometry row; received {len(table)}."
