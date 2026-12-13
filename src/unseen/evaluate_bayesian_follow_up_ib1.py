@@ -375,6 +375,8 @@ def _run_policy(
     outcome_signal_scale=1.0,
     outcome_noise_distribution="normal",
     outcome_student_t_df=3.0,
+    minimum_eig_per_cost=0.0,
+    posterior_confidence_threshold=None,
 ):
     metrics = dict(public_state["metrics"])
     bayesian_state = {
@@ -389,7 +391,12 @@ def _run_policy(
     actions = []
     current_statistic = float(public_state["detection_statistic"])
     step = 0
+    stop_reason = "budget_exhausted"
     while remaining > 0:
+        if strategy == "expected_information_gain" and posterior_confidence_threshold is not None:
+            if max(bayesian_state["p_present"], 1.0 - bayesian_state["p_present"]) >= posterior_confidence_threshold:
+                stop_reason = "posterior_confident"
+                break
         if step == 0:
             action = initial_action
             information = 0.0
@@ -415,9 +422,15 @@ def _run_policy(
                 draws=draws,
             )
         if action is None:
+            stop_reason = "no_available_action"
             break
         cost = ACTION_COSTS[action]
+        if strategy == "expected_information_gain" and minimum_eig_per_cost > 0:
+            if information / cost < minimum_eig_per_cost:
+                stop_reason = "expected_information_gain_below_threshold"
+                break
         if cost > remaining + 1e-12:
+            stop_reason = "insufficient_budget_for_next_action"
             break
 
         metrics = apply_action(metrics, action)
@@ -448,6 +461,7 @@ def _run_policy(
         "expected_information_gain_nats": expected_information,
         "simulated_cost_units": spent,
         "actions": actions,
+        "stop_reason": stop_reason,
     }
 
 
@@ -476,6 +490,8 @@ def evaluate(
     outcome_signal_scale=1.0,
     outcome_noise_distribution="normal",
     outcome_student_t_df=3.0,
+    minimum_eig_per_cost=0.0,
+    posterior_confidence_threshold=None,
 ):
     if budget < 0:
         raise ValueError("budget must be non-negative.")
@@ -489,6 +505,14 @@ def evaluate(
         raise ValueError("outcome_noise_distribution must be 'normal' or 'student_t'.")
     if not math.isfinite(float(outcome_student_t_df)) or float(outcome_student_t_df) <= 2:
         raise ValueError("outcome_student_t_df must be finite and greater than 2.")
+    if not math.isfinite(float(minimum_eig_per_cost)) or float(minimum_eig_per_cost) < 0:
+        raise ValueError("minimum_eig_per_cost must be finite and non-negative.")
+    if posterior_confidence_threshold is not None:
+        if (
+            not math.isfinite(float(posterior_confidence_threshold))
+            or not 0.5 < float(posterior_confidence_threshold) < 1.0
+        ):
+            raise ValueError("posterior_confidence_threshold must be greater than 0.5 and less than 1.")
 
     dataset_dir = Path(dataset_dir)
     manifest = json.loads((dataset_dir / "manifest.json").read_text(encoding="utf-8"))
@@ -596,6 +620,8 @@ def evaluate(
                 outcome_signal_scale=outcome_signal_scale,
                 outcome_noise_distribution=outcome_noise_distribution,
                 outcome_student_t_df=outcome_student_t_df,
+                minimum_eig_per_cost=minimum_eig_per_cost,
+                posterior_confidence_threshold=posterior_confidence_threshold,
             )
             case_results.append(result)
             predictions.append(result["posterior_signal_probability"])
@@ -613,6 +639,11 @@ def evaluate(
             "mean_model_expected_information_gain_nats": float(np.mean([item["expected_information_gain_nats"] for item in case_results])),
             "mean_realized_entropy_reduction_nats": float(np.mean([item["realized_entropy_reduction_nats"] for item in case_results])),
             "action_counts": action_counts,
+            "stop_reason_counts": {
+                reason: sum(item["stop_reason"] == reason for item in case_results)
+                for reason in sorted({item["stop_reason"] for item in case_results})
+            },
+            "mean_action_count": float(np.mean([len(item["actions"]) for item in case_results])),
             "case_count": len(case_results),
         }
 
@@ -636,6 +667,15 @@ def evaluate(
             "policy_assumed_signal_scale_multiplier": 1.0,
         },
         "initial_posterior_metrics": initial_scores,
+        "stopping_policy": {
+            "minimum_expected_information_gain_nats_per_cost_unit": float(minimum_eig_per_cost),
+            "posterior_confidence_threshold": (
+                None if posterior_confidence_threshold is None
+                else float(posterior_confidence_threshold)
+            ),
+            "applies_to": "expected_information_gain strategy only",
+            "thresholds_are_calibration_parameters": False,
+        },
         "strategies": strategy_reports,
         "information_gain": {
             "status": "model_based_synthetic_expected_information_gain",
@@ -705,12 +745,25 @@ def main():
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--budget", type=float, default=DEFAULT_BUDGET)
     parser.add_argument("--draws", type=int, default=DEFAULT_DRAWS)
+    parser.add_argument(
+        "--minimum-eig-per-cost",
+        type=float,
+        default=0.0,
+        help="Stop EIG follow-up below this expected nats per simulated cost unit; 0 disables this rule.",
+    )
+    parser.add_argument(
+        "--posterior-confidence-threshold",
+        type=float,
+        help="Stop EIG follow-up when max(p_present, 1-p_present) reaches this value (strictly between 0.5 and 1).",
+    )
     args = parser.parse_args()
     if args.budget < 0 or args.draws < 8:
         parser.error("--budget must be non-negative and --draws must be at least 8")
     result = evaluate(
         args.dataset_dir, split=args.split, output_path=args.output,
         seed=args.seed, budget=args.budget, draws=args.draws,
+        minimum_eig_per_cost=args.minimum_eig_per_cost,
+        posterior_confidence_threshold=args.posterior_confidence_threshold,
     )
     print(json.dumps({
         "dataset_version": result["dataset_version"],
