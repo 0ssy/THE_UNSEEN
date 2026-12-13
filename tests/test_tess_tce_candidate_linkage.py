@@ -62,6 +62,7 @@ def _inputs():
                     "candidate_metrics": {
                         "max_multiple_event_sigma": 8.645739,
                         "max_single_event_sigma": 14.105093,
+                        "max_ses_in_mes": 6.853539,
                         "observed_transit_count": 4,
                     },
                 },
@@ -100,6 +101,7 @@ def _inputs():
                 "TDEPTH": 504.12855540404865,
                 "TSNR": 9.952742576599121,
                 "MAXMES": 8.64573860168457,
+                "MAXSES": 6.853538990020752,
                 "NTRANS": 4,
             },
             "DV Primary Header": {
@@ -127,6 +129,13 @@ class TessTceCandidateLinkageTests(unittest.TestCase):
         self.assertTrue(all(x["matches"] for x in result["candidate_metric_comparisons_csv_vs_xml_tps_candidate"].values()))
         self.assertTrue(all(x["matches"] for x in result["measurement_comparisons_csv_vs_exomast_dv_header"].values()))
         self.assertFalse(result["product_identity"]["exomast_resfile_exactly_matches_manifest"])
+        semantics = result["statistic_semantics"]
+        self.assertTrue(semantics["exomast_MAXSES_matches_xml_max_ses_in_mes"]["matches"])
+        self.assertNotEqual(
+            semantics["exomast_MAXSES"],
+            semantics["csv_tce_max_sngle_ev"],
+        )
+        self.assertEqual(result["tolerance_policy"]["scope"], "provisional_pair_specific")
         self.assertAlmostEqual(
             result["stage_specific_ephemerides"]["xml_tps_candidate_period_days"],
             9.022219,
