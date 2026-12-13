@@ -1,0 +1,115 @@
+name: Gaia DR3 epoch-photometry retrieval
+
+on:
+  push:
+    branches: ["work/gaia-dr3-epoch-photometry"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gaia-dr3-epoch-photometry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  retrieve-and-adapt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install project and TAP client
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pyvo
+
+      - name: Retrieve one Gaia DR3 RR Lyrae epoch-photometry series
+        id: fetch
+        env:
+          OUTPUT_DIR: ${{ runner.temp }}/gaia-dr3-epoch
+        run: |
+          python -m unseen.fetch_gaia_epoch_photometry \
+            --output-dir "$OUTPUT_DIR" \
+            --min-transits 50 \
+            --tap-timeout-seconds 180 \
+            --max-retries 3
+          python - "$OUTPUT_DIR/gaia_dr3_epoch_photometry_manifest.json" "$GITHUB_OUTPUT" <<'PY'
+          import json
+          import sys
+
+          manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+          with open(sys.argv[2], "a", encoding="utf-8") as output:
+              output.write(f"source_id={manifest['source_metadata']['source_id']}\\n")
+              output.write(f"n_transits={manifest['source_metadata']['n_transits']}\\n")
+          PY
+
+      - name: Build standardized Gaia evidence record
+        env:
+          OUTPUT_DIR: ${{ runner.temp }}/gaia-dr3-epoch
+          SOURCE_ID: ${{ steps.fetch.outputs.source_id }}
+        run: |
+          python -m unseen.gaia_evidence_adapter \
+            --epoch-photometry "$OUTPUT_DIR/gaia_dr3_rrlyrae_epoch_photometry_G.csv" \
+            --source-id "$SOURCE_ID" \
+            --band G \
+            --source-manifest "$OUTPUT_DIR/gaia_dr3_epoch_photometry_manifest.json" \
+            --output "$OUTPUT_DIR/gaia_evidence_record.json"
+
+      - name: Validate evidence contract and conservative unknowns
+        env:
+          OUTPUT_DIR: ${{ runner.temp }}/gaia-dr3-epoch
+          SOURCE_ID: ${{ steps.fetch.outputs.source_id }}
+        run: |
+          python - "$OUTPUT_DIR/gaia_evidence_record.json" "$SOURCE_ID" <<'PY'
+          import json
+          import sys
+
+          payload = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert len(payload["observations"]) == 1
+          record = payload["observations"][0]
+          assert record["mission"] == "GAIA"
+          assert record["target_id"] == sys.argv[2]
+          assert record["signal"] is None
+          assert record["observation"]["observed_fraction"] is None
+          assert record["observation"]["relative_sensitivity"] is None
+          assert record["observation"]["event_coverage"] is None
+          provenance = record["provenance"]
+          assert provenance["archive_service"] == "Gaia@AIP"
+          assert "TCB" in provenance["time_axis"]
+          assert provenance["source_table_license"] == "CC BY-NC 3.0 IGO"
+          assert provenance["reference_table_doi"] == "10.17876/gaia/dr.3/90"
+          assert provenance["quality_flag_mapping"]["rejected_by_photometry"] == "photometry_flag_noisy_data == true"
+          print(json.dumps({
+              "source_id": record["target_id"],
+              "mission": record["mission"],
+              "instrument": record["instrument"],
+              "observed_fraction": record["observation"]["observed_fraction"],
+              "relative_sensitivity": record["observation"]["relative_sensitivity"],
+              "event_coverage": record["observation"]["event_coverage"],
+              "source_table_license": provenance["source_table_license"],
+              "source_file_sha256": provenance["source_file_sha256"],
+          }, indent=2))
+          PY
+
+      - name: Include Gaia data attribution
+        run: cp docs/gaia_dr3_epoch_photometry.md "$RUNNER_TEMP/gaia-dr3-epoch/"
+
+      - name: Upload Gaia DR3 source, manifest and evidence record
+        uses: actions/upload-artifact@v4
+        with:
+          name: gaia-dr3-rrlyrae-epoch-photometry-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/gaia-dr3-epoch/gaia_dr3_rrlyrae_epoch_photometry_G.csv
+            ${{ runner.temp }}/gaia-dr3-epoch/gaia_dr3_epoch_photometry_manifest.json
+            ${{ runner.temp }}/gaia-dr3-epoch/gaia_evidence_record.json
+            ${{ runner.temp }}/gaia-dr3-epoch/gaia_dr3_epoch_photometry.md
+          if-no-files-found: error
+          retention-days: 30
