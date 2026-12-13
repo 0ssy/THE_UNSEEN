@@ -173,7 +173,7 @@ unseen-resolve-tess-dvr-product \\
   --output data/processed/uere/tess_mast_dvr_product_resolution.json
 ```
 
-The resolver requires one exact filename match and one unique MAST `dataURI`; it never constructs a URI from a filename or chooses a similar product. The live cross-reference workflow now attempts this exact resolution and, when available, parses the linked XML and builds the matching CSV/XML evidence bundle. See [the MAST product resolver contract](docs/tess_mast_dvr_product_resolver.md).
+The resolver first tries the exact Exo.MAST `RESFILE`, then can use the exact DVT observation ID to locate the corresponding `_dvr.xml` product in the MAST manifest if the `RESFILE` string differs. It still requires one unique manifest row and dataURI; it never constructs a URI or chooses a similar product. The live cross-reference workflow records the filename mismatch and, when the exact observation-linked XML is available, parses it and builds the matching CSV/XML evidence bundle. See [the MAST product resolver contract](docs/tess_mast_dvr_product_resolver.md).
 
 ## TESS SPOC TCE CSV evidence card
 
