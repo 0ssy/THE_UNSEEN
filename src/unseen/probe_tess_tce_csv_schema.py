@@ -7,15 +7,17 @@ It never reads or saves any candidate data row.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
+import re
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
-from unseen.tess_tce_archive_inventory import ARCHIVE_ROOT, parse_product_prefix
+from unseen.tess_tce_archive_inventory import ARCHIVE_ROOT
 
 
 DESCRIPTION_URL = ARCHIVE_ROOT + "TCE_csv_description.txt"
@@ -54,6 +56,35 @@ def _request(url: str, *, timeout: float, opener: Callable[..., Any], read_limit
         response.close()
 
 
+def _parse_header_prefix(prefix: bytes):
+    """Parse only the first non-comment CSV line as the header; make no field assumptions."""
+    text = prefix.decode("utf-8-sig", errors="replace")
+    metadata: dict[str, str] = {}
+    header_line = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        match = re.match(
+            r"^#\\s*(Mission|Search|Sectors|Created Date)\\s*=\\s*(.*?)\\s*$",
+            stripped,
+            re.I,
+        )
+        if match:
+            metadata[match.group(1).casefold().replace(" ", "_")] = match.group(2)
+        if stripped and not stripped.startswith("#") and "," in stripped:
+            header_line = stripped
+            break
+    if header_line is None:
+        raise ValueError("TCE CSV header line was not found in the bounded preamble.")
+    columns = next(csv.reader([header_line]))
+    if not columns or len(columns) != len(set(columns)):
+        raise ValueError("TCE CSV header is empty or contains duplicate columns.")
+    return {
+        "product_preamble": metadata,
+        "columns": columns,
+        "columns_sha256": hashlib.sha256(header_line.encode("utf-8")).hexdigest(),
+    }
+
+
 def _read_product_header(url: str, *, timeout: float, opener: Callable[..., Any]):
     """Read comment/preamble lines and the header line, never a candidate row."""
     parsed = urlparse(url)
@@ -87,7 +118,7 @@ def _read_product_header(url: str, *, timeout: float, opener: Callable[..., Any]
             stripped = line.strip()
             if stripped and not stripped.startswith(b"#") and b"," in stripped:
                 try:
-                    parse_product_prefix(bytes(prefix))
+                    _parse_header_prefix(bytes(prefix))
                 except ValueError:
                     continue
                 header_found = True
@@ -148,7 +179,7 @@ def build_schema_probe(
             raise RuntimeError(
                 f"Product-header request for {item['url']} returned HTTP {product_status}."
             )
-        parsed = parse_product_prefix(prefix)
+        parsed = _parse_header_prefix(prefix)
         product_records.append({
             "archive_area": item["archive_area"],
             "url": item["url"],
