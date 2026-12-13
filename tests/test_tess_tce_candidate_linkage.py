@@ -204,6 +204,33 @@ class TessTceCandidateLinkageTests(unittest.TestCase):
         self.assertEqual(result["status"], "unresolved")
         self.assertFalse(result["identity_checks"]["downloaded_xml_hash_matches_card"])
 
+    def test_reports_decimal_precision_consistency_without_overriding_strict_conflict(self):
+        args = list(_inputs())
+        csv_card, xml_card, exomast, _, _ = args
+        csv_fit = csv_card["evidence_case"]["provenance"]["selected_fit_values"]
+        xml_fit = xml_card["evidence_case"]["provenance"]["diagnostics"]["all_transits_fit"]["model_parameters"]
+        csv_fit["period_days"] = 2.75639
+        csv_fit["duration_hours"] = 3.31009
+        csv_fit["depth_ppm"] = 2670.21
+        xml_fit["orbitalPeriodDays"]["value"] = "2.7563940624080074"
+        xml_fit["transitDurationHours"]["value"] = "3.31009357191565"
+        xml_fit["transitDepthPpm"]["value"] = "2670.2144473413096"
+        exo_header = exomast["tce_metadata"]["DV Data Header"]
+        exo_header["TPERIOD"] = 2.7563940624080074
+        exo_header["TDUR"] = 3.31009357191565
+        exo_header["TDEPTH"] = 2670.2144473413096
+
+        result = audit_tess_tce_candidate_linkage(*args)
+        self.assertEqual(result["status"], "same_search_context_with_measurement_conflict")
+        for field in ("period_days", "duration_hours", "depth_ppm"):
+            comparison = result["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"][field]
+            self.assertFalse(comparison["matches"])
+            self.assertTrue(
+                comparison["left_precision_diagnostic"]["rounds_to_same_decimal_value"]
+            )
+            self.assertTrue(comparison["left_precision_diagnostic"]["diagnostic_only"])
+            self.assertTrue(comparison["left_precision_diagnostic"]["not_used_for_status"])
+
     def test_rejects_fit_measurement_conflict(self):
         args = list(_inputs())
         args[0]["evidence_case"]["provenance"]["selected_fit_values"]["depth_ppm"] = 900.0
