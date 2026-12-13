@@ -109,7 +109,7 @@ jobs:
               result["summary"][key]
               for key in (
                   "dvt_observation_context_exact_match_count",
-                  "dvt_observation_context_different_search_count",
+                  "dvt_observation_context_different_context_count",
                   "dvt_observation_context_unverified_count",
               )
           )
