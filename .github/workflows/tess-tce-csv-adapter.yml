@@ -56,11 +56,14 @@ jobs:
             --output "$RUNNER_TEMP/tess_tce_evidence_card.json"
 
       - name: Verify evidence boundaries
+        env:
+          CARD_PATH: ${{ runner.temp }}/tess_tce_evidence_card.json
         run: |
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
-          result = json.loads(Path("$RUNNER_TEMP/tess_tce_evidence_card.json").read_text())
+          result = json.loads(Path(os.environ["CARD_PATH"]).read_text())
           case = result["evidence_case"]
           assert result["adapter"]["schema_id"] == "tess-tce-current-2021-sector1"
           assert case["signal"]["candidate_present"] is True
