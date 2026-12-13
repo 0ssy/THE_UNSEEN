@@ -218,6 +218,7 @@ def audit_reference_cohort(
         "truncated_target_count": 0,
     }
     unique_dvr_xml_data_uris = set()
+    tce_csv_head_cache = {}
 
     for target in targets:
         if not isinstance(target, dict):
@@ -424,9 +425,16 @@ def audit_reference_cohort(
             # URL independently of the target-specific MAST product manifest.
             record["tce_csv_manifest_status"] = "not_applicable_catalogue_level_product"
             if isinstance(tess_datetime, str) and tess_datetime:
-                csv_check = _head_tce_csv_archive_product(
-                    tess_datetime, sector_range, float(timeout)
-                )
+                csv_cache_key = (tess_datetime, sector_range)
+                if csv_cache_key in tce_csv_head_cache:
+                    csv_check = dict(tce_csv_head_cache[csv_cache_key])
+                    csv_check["reused_from_cache"] = True
+                else:
+                    csv_check = _head_tce_csv_archive_product(
+                        tess_datetime, sector_range, float(timeout)
+                    )
+                    tce_csv_head_cache[csv_cache_key] = dict(csv_check)
+                    csv_check["reused_from_cache"] = False
                 record["expected_tce_csv_filename"] = csv_check.get("filename")
                 record["tce_csv_archive_head"] = csv_check
                 if csv_check["status"] == "available":
@@ -456,6 +464,7 @@ def audit_reference_cohort(
         cohort_results.append(target_result)
 
     summary["dvr_xml_unique_product_count"] = len(unique_dvr_xml_data_uris)
+    summary["tce_csv_archive_head_unique_url_count"] = len(tce_csv_head_cache)
     return {
         "audit_version": AUDIT_VERSION,
         "cohort_id": manifest.get("cohort_id"),
