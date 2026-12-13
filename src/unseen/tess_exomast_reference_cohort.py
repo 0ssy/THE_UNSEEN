@@ -29,6 +29,7 @@ from .tess_mast_dvr_product_resolver import (
 
 AUDIT_VERSION = "tess-exomast-reference-cohort-audit-0.2.0"
 TCE_ENTRY_RE = re.compile(r"^(s[0-9]{4}-s[0-9]{4}):TCE_([0-9]+)$")
+DVT_OBS_ID_RE = re.compile(r"^(tess[0-9]{13})-(s[0-9]{4}-s[0-9]{4})-([0-9]{16})-([0-9]{5})$")
 
 
 def parse_tce_listing_entry(entry: str) -> tuple[str, int]:
@@ -41,6 +42,87 @@ def parse_tce_listing_entry(entry: str) -> tuple[str, int]:
     if tce_number < 1:
         raise ValueError("TCE number must be positive.")
     return match.group(1), tce_number
+
+
+def assess_dvt_observation_context(
+    dvt_filename: str | None,
+    tic_id: str,
+    requested_sector_range: str,
+    requested_search_identifier: str | None,
+) -> dict:
+    """Check whether the DVT filename describes the queried TIC/search/sectors.
+
+    This is a file-context check only. The filename does not encode the TCE
+    planet number and therefore cannot establish same-candidate identity.
+    """
+    if not isinstance(dvt_filename, str) or not dvt_filename.strip():
+        return {
+            "status": "missing_dvt_observation_id",
+            "matches_target": False,
+            "matches_search_identifier": False,
+            "matches_sector_range": False,
+            "mismatches": ["dvt_observation_id_missing"],
+            "tce_number_verified_from_filename": False,
+        }
+
+    filename = Path(dvt_filename).name
+    suffix = "_dvt.fits"
+    observation_id = filename[:-len(suffix)] if filename.endswith(suffix) else filename
+    match = DVT_OBS_ID_RE.fullmatch(observation_id)
+    if not match:
+        return {
+            "status": "unparseable_dvt_observation_id",
+            "observation_id": observation_id,
+            "matches_target": False,
+            "matches_search_identifier": False,
+            "matches_sector_range": False,
+            "mismatches": ["dvt_observation_id_unparseable"],
+            "tce_number_verified_from_filename": False,
+        }
+
+    dvt_search, dvt_sector_range, dvt_tic_digits, product_pin = match.groups()
+    expected_tic_digits = tic_id.zfill(16)
+    matches_target = dvt_tic_digits == expected_tic_digits
+    matches_search = (
+        isinstance(requested_search_identifier, str)
+        and bool(requested_search_identifier)
+        and dvt_search == requested_search_identifier
+    )
+    matches_sector = dvt_sector_range == requested_sector_range
+    mismatches = []
+    if not matches_target:
+        mismatches.append("target_identifier_mismatch")
+    if not matches_search:
+        mismatches.append(
+            "search_identifier_mismatch"
+            if requested_search_identifier else "requested_search_identifier_missing"
+        )
+    if not matches_sector:
+        mismatches.append("sector_range_mismatch")
+
+    return {
+        "status": "same_search_context_file_match" if not mismatches else "different_search_context",
+        "observation_id": observation_id,
+        "dvt_search_identifier": dvt_search,
+        "dvt_sector_range": dvt_sector_range,
+        "dvt_tic_digits": dvt_tic_digits,
+        "dvt_product_pin": product_pin,
+        "requested_search_identifier": requested_search_identifier,
+        "requested_sector_range": requested_sector_range,
+        "requested_tic_digits": tic_id,
+        "matches_target": matches_target,
+        "matches_search_identifier": matches_search,
+        "matches_sector_range": matches_sector,
+        "mismatches": mismatches,
+        "tce_number_verified_from_filename": False,
+        "interpretation": (
+            "The DVT filename agrees with the requested TIC, search identifier, and sector range. "
+            "This verifies file context only; the selected TCE planet number still requires XML-level verification."
+            if not mismatches else
+            "The DVT filename does not fully agree with the requested TIC/search/sector context. "
+            "The product may be a later or different pipeline context and must not be treated as a same-search TCE link."
+        ),
+    }
 
 
 def sector_range_overlaps(sector_range: str, requested_sectors: list[int]) -> bool:
@@ -213,6 +295,12 @@ def audit_reference_cohort(
         "target_identity_verified_count": 0,
         "dvr_xml_product_resolved_tce_record_count": 0,
         "dvr_xml_unique_product_count": 0,
+        "dvt_observation_context_exact_match_count": 0,
+        "dvt_observation_context_different_search_count": 0,
+        "dvt_observation_context_unverified_count": 0,
+        "dvt_observation_context_search_mismatch_count": 0,
+        "dvt_observation_context_sector_mismatch_count": 0,
+        "dvt_observation_context_target_mismatch_count": 0,
         "tce_csv_archive_head_available_count": 0,
         "tce_csv_archive_head_not_found_count": 0,
         "tce_csv_archive_head_unverified_count": 0,
@@ -384,6 +472,25 @@ def audit_reference_cohort(
             dvt_suffix = "_dvt.fits"
             dvt_obs_id = dvt_name[:-len(dvt_suffix)] if dvt_name.endswith(dvt_suffix) else ""
             record["dvt_observation_id"] = dvt_obs_id or None
+            context = assess_dvt_observation_context(
+                dv_filename, tic, sector_range, tess_datetime
+            )
+            record["dvt_observation_context"] = context
+            if context["status"] == "same_search_context_file_match":
+                summary["dvt_observation_context_exact_match_count"] += 1
+            elif context["status"] == "different_search_context":
+                summary["dvt_observation_context_different_search_count"] += 1
+                summary["dvt_observation_context_search_mismatch_count"] += (
+                    not context["matches_search_identifier"]
+                )
+                summary["dvt_observation_context_sector_mismatch_count"] += (
+                    not context["matches_sector_range"]
+                )
+                summary["dvt_observation_context_target_mismatch_count"] += (
+                    not context["matches_target"]
+                )
+            else:
+                summary["dvt_observation_context_unverified_count"] += 1
 
             if products is None:
                 record["dvr_xml_manifest_status"] = "product_manifest_unavailable"
