@@ -28,7 +28,7 @@ The original `tess_cohort_targets_pilot.example.json` remains a one-target pipel
 
 The last case is a source-confusion example, **not** a signal-free or physically absent target. Likewise, a confirmed planet host is not a positive label for every event in its light curve, and a TCE-only record is not a confirmed planet. All reference statuses and source URLs are carried as target-selection provenance and are not passed to the blind BLS search.
 
-The sample is deliberately small and purposive. It is not a representative TESS cohort, a balanced classifier dataset, a non-detection benchmark, or a calibrated completeness estimate. It exists to exercise retrieval and injection-recovery across varied real light curves and reference contexts.
+The sample is deliberately small and purposive. It is not a representative TESS cohort, a balanced classifier dataset, a non-detection benchmark, or a calibrated completeness estimate. It exists to exercise retrieval and injection-recovery across varied real light curves and reference contexts. Known astrophysical signals are not masked before injection, so they can compete with or alias injected signals; the original-light-curve BLS result is a baseline, not a signal-free negative control.
 
 Run the reference-diversity pilot with:
 
