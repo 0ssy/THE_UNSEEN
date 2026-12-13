@@ -113,9 +113,13 @@ jobs:
               "target_manifest_sha256": raw["target_manifest_sha256"],
               "raw_retrieval_started_at_utc": raw["retrieval_started_at_utc"],
               "raw_retrieved_at_utc": raw["retrieved_at_utc"],
-              "processed_manifest_sha256": processed.get("processed_manifest_sha256"),
+              "processed_manifest_sha256": results["processed_manifest_sha256"],
+              "processed_source_product_count": sum(len(item["source_products"]) for item in processed["observations"]),
               "injection_result_file": "injection_recovery_results.json",
-              "result_keys": sorted(results.keys()),
+              "result_summary": results["summary"],
+              "summary_by_target": results["summary_by_target"],
+              "parameters": results["parameters"],
+              "interpretation_limits": results["interpretation_limits"],
               "scientific_scope": "purposive multi-target real-light-curve injection smoke test; not a representative cohort or calibrated completeness estimate",
           }
           (root / "cohort_run_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
@@ -128,7 +132,7 @@ jobs:
           path: |
             ${{ runner.temp }}/tess-reference-cohort/raw/raw_cohort_manifest.json
             ${{ runner.temp }}/tess-reference-cohort/processed/processed_cohort_manifest.json
-            ${{ runner.temp }}/tess-reference-cohort/processed/products/**/*.csv
+            ${{ runner.temp }}/tess-reference-cohort/processed/**/*.csv
             ${{ runner.temp }}/tess-reference-cohort/injection_recovery_results.json
             ${{ runner.temp }}/tess-reference-cohort/cohort_run_summary.json
           if-no-files-found: error
