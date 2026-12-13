@@ -67,7 +67,7 @@ class TessMastDvrProductResolverTests(unittest.TestCase):
     def test_rejects_multiple_distinct_exact_product_uris(self):
         products = FakeTable([
             _row(self.expected),
-            _row(self.expected, f"mast:TESS/product/{self.expected}?version=2"),
+            _row(self.expected, f"mast:TESS/product/alternate/{self.expected}"),
         ])
         with self.assertRaisesRegex(ValueError, "distinct MAST dataURIs"):
             select_exact_dvr_product(products, self.expected)
@@ -102,7 +102,7 @@ class TessMastDvrProductResolverTests(unittest.TestCase):
             _row(f"{obs_id}_dvr.xml"),
             _row(f"{obs_id}_dvr.xml.gz"),
         ])
-        with self.assertRaisesRegex(ValueError, "multiple distinct DVR XML dataURIs"):
+        with self.assertRaisesRegex(ValueError, "distinct DVR XML dataURIs"):
             select_dvr_product_for_obs_id(products, obs_id)
 
     def test_reports_missing_dvr_xml_for_exact_observation_id(self):
