@@ -316,8 +316,8 @@ class GaiaAdapterTests(unittest.TestCase):
             self._make_csv(csv_path)
             manifest_path = root / "gaia_manifest.json"
             manifest = {
-                "data_provider": "Gaia@AIP",
-                "tap_url": "https://gaia.aip.de/tap",
+                "data_provider": "ESA Gaia Archive",
+                "tap_url": "https://gea.esac.esa.int/tap-server/tap",
                 "source_table": "gaiadr3.epoch_photometry",
                 "reference_table": "gaiadr3.vari_rrlyrae",
                 "source_table_doi": "10.17876/gaia/dr.3/55",
@@ -347,7 +347,7 @@ class GaiaAdapterTests(unittest.TestCase):
                 manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
                 build_gaia_case(csv_path, "123", source_manifest_json=manifest_path)
 
-        self.assertEqual(case.provenance["archive_service"], "Gaia@AIP")
+        self.assertEqual(case.provenance["archive_service"], "ESA Gaia Archive")
         self.assertEqual(case.provenance["source_table_doi"], "10.17876/gaia/dr.3/55")
         self.assertEqual(case.provenance["source_table_license"], "CC BY-NC 3.0 IGO")
         self.assertEqual(case.provenance["reference_classification"], "RRab")
