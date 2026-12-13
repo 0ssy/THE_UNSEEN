@@ -13,6 +13,7 @@ from unseen.evaluate_bayesian_follow_up_misspecification import (
 )
 from unseen.evaluate_bayesian_follow_up_ib1 import (
     _followup_measurement,
+    _run_policy,
     apply_action,
     evaluate,
     expected_information_gain,
@@ -94,6 +95,73 @@ class BayesianFollowUpTests(unittest.TestCase):
             self.assertLessEqual(report["mean_simulated_cost_units"], 3.0)
             self.assertGreaterEqual(report["metrics"]["brier_score"], 0.0)
             self.assertLessEqual(report["metrics"]["brier_score"], 1.0)
+
+    def test_posterior_confidence_stops_before_followup_without_using_hidden_truth(self):
+        initial = {
+            "p_present": 0.99,
+            "depth_particles": np.asarray([0.01]),
+            "event_count_particles": np.asarray([5]),
+            "latent_weights": np.asarray([1.0]),
+        }
+        public_state = {
+            "scenario_id": "stop-test",
+            "metrics": dict(self.metrics),
+            "detection_statistic": 0.0,
+        }
+        quality_rule = {
+            "observed_fraction_min": 0.65,
+            "relative_sensitivity_min": 0.55,
+            "noise_level_max": 0.25,
+            "event_coverage_min": 0.55,
+        }
+        reports = [
+            _run_policy(
+                "expected_information_gain",
+                public_state,
+                initial,
+                truth_present=truth,
+                quality_rule=quality_rule,
+                seed=91,
+                budget=3.0,
+                draws=16,
+                initial_action="coverage",
+                posterior_confidence_threshold=0.95,
+            )
+            for truth in (False, True)
+        ]
+        self.assertEqual(reports[0], reports[1])
+        self.assertEqual(reports[0]["actions"], [])
+        self.assertEqual(reports[0]["stop_reason"], "posterior_confident")
+        self.assertEqual(reports[0]["simulated_cost_units"], 0.0)
+
+    def test_eig_value_threshold_can_stop_before_spending_budget(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dataset = Path(directory) / "dataset"
+            generate(dataset, per_family=40, seed=813)
+            report = evaluate(
+                dataset,
+                split="test",
+                seed=20261214,
+                budget=3.0,
+                draws=16,
+                minimum_eig_per_cost=1e6,
+            )
+        eig = report["strategies"]["expected_information_gain"]
+        self.assertEqual(eig["mean_simulated_cost_units"], 0.0)
+        self.assertEqual(eig["action_counts"], {})
+        self.assertEqual(sum(eig["stop_reason_counts"].values()), eig["case_count"])
+        self.assertIn("expected_information_gain_below_threshold", eig["stop_reason_counts"])
+
+    def test_stopping_thresholds_are_validated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dataset = Path(directory) / "dataset"
+            generate(dataset, per_family=30, seed=814)
+            with self.assertRaisesRegex(ValueError, "minimum_eig_per_cost"):
+                evaluate(dataset, minimum_eig_per_cost=-0.1, draws=8)
+            with self.assertRaisesRegex(ValueError, "posterior_confidence_threshold"):
+                evaluate(dataset, posterior_confidence_threshold=0.5, draws=8)
+            with self.assertRaisesRegex(ValueError, "posterior_confidence_threshold"):
+                evaluate(dataset, posterior_confidence_threshold=1.0, draws=8)
 
     def test_followup_measurement_supports_deterministic_outcome_mismatch(self):
         state = {
