@@ -225,9 +225,11 @@ def _inspect_flux_semantics(light_curve, fits_path):
                     except (AttributeError, KeyError, TypeError):
                         units[candidate] = None
 
+    unique_header_flux_columns = sorted(set(header_flux_columns))
+    header_conflict = len(unique_header_flux_columns) > 1
     header_flux_column = (
-        header_flux_columns[0]
-        if header_flux_columns and len(set(header_flux_columns)) == 1
+        unique_header_flux_columns[0]
+        if len(unique_header_flux_columns) == 1
         else None
     )
     metadata_flux_column = (
@@ -245,7 +247,12 @@ def _inspect_flux_semantics(light_curve, fits_path):
     elif metadata_flux_column in matches and header_flux_column is None:
         selected_flux_column = metadata_flux_column
         selection_source = "Lightkurve FLUX_COLUMN metadata and numerical array match"
-    elif header_flux_column is None and metadata_flux_column is None and len(matches) == 1:
+    elif (
+        header_flux_column is None
+        and not header_conflict
+        and metadata_flux_column is None
+        and len(matches) == 1
+    ):
         selected_flux_column = matches[0]
         selection_source = "unique numerical array match to FITS flux column"
 
@@ -267,6 +274,8 @@ def _inspect_flux_semantics(light_curve, fits_path):
         "flux_field_matches": sorted(set(matches)),
         "fits_flux_columns": sorted(set(available_columns)),
         "fits_header_flux_column": header_flux_column,
+        "fits_header_flux_columns": unique_header_flux_columns,
+        "fits_header_flux_column_conflict": header_conflict,
         "lightkurve_meta_flux_column": metadata_flux_column,
         "flux_column_unit": units.get(selected_flux_column),
         "flux_field_max_abs_difference": differences.get(selected_flux_column),
