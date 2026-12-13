@@ -45,6 +45,7 @@ unseen-download-tess-dvr = "unseen.download_tess_dvr_product:main"
 unseen-validate-tess-dvr-schema = "unseen.validate_tess_dvr_xml_schema:main"
 unseen-build-tess-dvr-evidence-card = "unseen.tess_dvr_xml_adapter:main"
 unseen-build-tess-cross-product-bundle = "unseen.tess_cross_product_bundle:main"
+unseen-audit-tess-exomast-reference = "unseen.tess_exomast_cross_reference:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

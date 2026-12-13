@@ -1,0 +1,92 @@
+name: TESS Exo.MAST TCE cross-reference audit
+
+on:
+  push:
+    branches: ["work/**"]
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/unseen/tess_exomast_cross_reference.py"
+      - "tests/test_tess_exomast_cross_reference.py"
+      - "pyproject.toml"
+      - ".github/workflows/tess-exomast-cross-reference.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cross-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run offline Exo.MAST cross-reference tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_tess_exomast_cross_reference.py" -v
+
+      - name: Query exact TIC/sector/TCE reference from Exo.MAST
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_exomast_cross_reference \
+            --tic-id 24265684 \
+            --tce-number 1 \
+            --sector s0001-s0001 \
+            --output "$RUNNER_TEMP/tess_exomast_cross_reference.json"
+
+      - name: Verify audit is explicit about archive and identity status
+        env:
+          RESULT_PATH: ${{ runner.temp }}/tess_exomast_cross_reference.json
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          result = json.loads(Path(os.environ["RESULT_PATH"]).read_text())
+          assert result["request"] == {
+              "tic_id": "24265684",
+              "tce_number": 1,
+              "sector_range": "s0001-s0001",
+              "expected_listing_entry": "s0001-s0001:TCE_1",
+          }
+          assert result["archive_query_status"] in {
+              "listing_unavailable_or_invalid",
+              "listing_response_unrecognized",
+              "exact_tce_not_listed",
+              "listed_metadata_unavailable",
+              "listed_metadata_identity_unverified",
+              "listed_metadata_identity_mismatch",
+              "listed_metadata_retrieved",
+          }
+          if result["archive_query_status"] == "listed_metadata_retrieved":
+              assert result["archive_target_identity_verified"] is True
+          print(json.dumps({
+              "archive_query_status": result["archive_query_status"],
+              "archive_target_identity_verified": result["archive_target_identity_verified"],
+              "listing_response_sha256": result["listing_query"].get("response_sha256"),
+              "metadata_response_sha256": result["metadata_query"].get("response_sha256"),
+          }, indent=2))
+          PY
+
+      - name: Upload metadata-only cross-reference audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-exomast-cross-reference-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess_exomast_cross_reference.json
+          if-no-files-found: error
+          retention-days: 30
