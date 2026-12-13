@@ -160,6 +160,120 @@ def _product_metadata(row):
     }
 
 
+def _inspect_flux_semantics(light_curve, fits_path):
+    """Verify which FITS flux column Lightkurve exposed as LightCurve.flux."""
+    from astropy.io import fits
+
+    fits_path = Path(fits_path) if fits_path is not None else None
+    if fits_path is None or not fits_path.is_file():
+        return {
+            "flux_field": None,
+            "flux_semantics_verified": False,
+            "flux_field_matches": [],
+            "fits_flux_columns": [],
+            "fits_header_flux_column": None,
+            "flux_column_unit": None,
+            "flux_semantics_note": "FITS source file unavailable; Lightkurve flux semantics are unverified.",
+        }
+
+    light_curve_flux = np.asarray(light_curve.flux.value, dtype=float)
+    light_curve_metadata = getattr(light_curve, "meta", None) or {}
+    metadata_flux_column = light_curve_metadata.get("FLUX_COLUMN")
+    header_flux_columns = []
+    available_columns = []
+    matches = []
+    units = {}
+    differences = {}
+
+    with fits.open(fits_path, memmap=True) as hdul:
+        for hdu in hdul:
+            header_value = hdu.header.get("FLUX_COLUMN")
+            if header_value:
+                header_flux_columns.append(str(header_value).strip().upper())
+            data = getattr(hdu, "data", None)
+            names = getattr(getattr(data, "dtype", None), "names", None)
+            if not names:
+                continue
+            normalized_names = {str(name).upper(): name for name in names}
+            for candidate in ("PDCSAP_FLUX", "SAP_FLUX"):
+                if candidate not in normalized_names:
+                    continue
+                original_name = normalized_names[candidate]
+                available_columns.append(candidate)
+                try:
+                    fits_flux = np.asarray(data[original_name], dtype=float)
+                except (TypeError, ValueError):
+                    continue
+                if fits_flux.shape != light_curve_flux.shape:
+                    continue
+                finite = np.isfinite(fits_flux) & np.isfinite(light_curve_flux)
+                same_nan_mask = np.array_equal(np.isnan(fits_flux), np.isnan(light_curve_flux))
+                if not np.any(finite) or not same_nan_mask:
+                    continue
+                absolute_difference = np.abs(fits_flux[finite] - light_curve_flux[finite])
+                max_difference = float(np.max(absolute_difference))
+                if np.allclose(
+                    fits_flux[finite],
+                    light_curve_flux[finite],
+                    rtol=1e-10,
+                    atol=1e-10,
+                ):
+                    matches.append(candidate)
+                    differences[candidate] = max_difference
+                    try:
+                        units[candidate] = hdu.columns[original_name].unit
+                    except (AttributeError, KeyError, TypeError):
+                        units[candidate] = None
+
+    header_flux_column = (
+        header_flux_columns[0]
+        if header_flux_columns and len(set(header_flux_columns)) == 1
+        else None
+    )
+    metadata_flux_column = (
+        str(metadata_flux_column).strip().upper()
+        if metadata_flux_column is not None
+        else None
+    )
+    selected_flux_column = None
+    selection_source = None
+    if header_flux_column in matches and (
+        metadata_flux_column is None or metadata_flux_column == header_flux_column
+    ):
+        selected_flux_column = header_flux_column
+        selection_source = "FITS FLUX_COLUMN header and numerical array match"
+    elif metadata_flux_column in matches and header_flux_column is None:
+        selected_flux_column = metadata_flux_column
+        selection_source = "Lightkurve FLUX_COLUMN metadata and numerical array match"
+    elif header_flux_column is None and metadata_flux_column is None and len(matches) == 1:
+        selected_flux_column = matches[0]
+        selection_source = "unique numerical array match to FITS flux column"
+
+    verified = selected_flux_column is not None
+    if verified:
+        note = (
+            f"Lightkurve LightCurve.flux numerically matches FITS {selected_flux_column}; "
+            f"selection source: {selection_source}."
+        )
+    else:
+        note = (
+            "Could not uniquely verify Lightkurve LightCurve.flux against SAP_FLUX or "
+            "PDCSAP_FLUX in the downloaded FITS product; do not interpret this product "
+            "as a calibrated SAP/PDCSAP light curve."
+        )
+    return {
+        "flux_field": selected_flux_column,
+        "flux_semantics_verified": verified,
+        "flux_field_matches": sorted(set(matches)),
+        "fits_flux_columns": sorted(set(available_columns)),
+        "fits_header_flux_column": header_flux_column,
+        "lightkurve_meta_flux_column": metadata_flux_column,
+        "flux_column_unit": units.get(selected_flux_column),
+        "flux_field_max_abs_difference": differences.get(selected_flux_column),
+        "flux_semantics_note": note,
+    }
+
+
 def _lightcurve_to_frame(light_curve):
     time = np.asarray(light_curve.time.value, dtype=float)
     flux = np.asarray(light_curve.flux.value, dtype=float)
@@ -329,17 +443,11 @@ def fetch_tess_cohort(
                 csv_hash = _sha256(csv_path)
 
                 fits_candidates = list(fits_dir.rglob(Path(product_filename).name))
-                fits_hash = _sha256(fits_candidates[0]) if fits_candidates else None
+                fits_path = fits_candidates[0] if fits_candidates else None
+                fits_hash = _sha256(fits_path) if fits_path is not None else None
                 metadata["fits_sha256"] = fits_hash
                 metadata["raw_csv_sha256"] = csv_hash
-                light_curve_metadata = getattr(light_curve, "meta", None) or {}
-                metadata["flux_field"] = _json_value(
-                    light_curve_metadata.get("FLUX_COLUMN")
-                )
-                metadata["flux_semantics_note"] = (
-                    "CSV flux is the Lightkurve LightCurve.flux field for this exact SPOC product; "
-                    "confirm the FITS FLUX_COLUMN header before scientific interpretation."
-                )
+                metadata.update(_inspect_flux_semantics(light_curve, fits_path))
                 sector = metadata.get("sequence_number") or metadata.get("sector")
                 if sector is not None:
                     sector_values.append(str(sector))
