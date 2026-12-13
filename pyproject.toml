@@ -14,7 +14,7 @@ dependencies = [
   "scikit-learn>=1.4",
   "lightkurve>=2.5",
   "astropy>=6.0",
-  "astroquery>=0.4.7",
+  "astroquery>=0.4.12",
 ]
 
 [project.optional-dependencies]
@@ -39,6 +39,7 @@ unseen-tess-adapter = "unseen.tess_evidence_adapter:main"
 unseen-tess-archive-adapter = "unseen.tess_archive_adapter:main"
 unseen-kepler-adapter = "unseen.kepler_evidence_adapter:main"
 unseen-gaia-adapter = "unseen.gaia_evidence_adapter:main"
+unseen-fetch-gaia-epoch-photometry = "unseen.fetch_gaia_epoch_photometry:main"
 unseen-inventory-tess-tce = "unseen.tess_tce_archive_inventory:main"
 unseen-audit-tess-tce-provenance = "unseen.tess_tce_provenance_audit:main"
 unseen-download-tess-dvr = "unseen.download_tess_dvr_product:main"
