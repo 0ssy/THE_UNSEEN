@@ -185,9 +185,19 @@ def build_schema_probe(
             "url": item["url"],
             "filename": urlparse(item["url"]).path.rsplit("/", 1)[-1],
             "http_status": product_status,
-            "content_length_bytes": (
+            "response_content_length_bytes": (
                 int(product_headers["content-length"])
                 if product_headers.get("content-length", "").isdigit()
+                else None
+            ),
+            "content_range_http": product_headers.get("content-range", ""),
+            "total_file_size_bytes": (
+                int(match.group(1))
+                if (match := re.fullmatch(
+                    r"bytes\\s+\\d+-\\d+/(\\d+)",
+                    product_headers.get("content-range", ""),
+                    re.I,
+                ))
                 else None
             ),
             "last_modified_http": product_headers.get("last-modified", ""),
