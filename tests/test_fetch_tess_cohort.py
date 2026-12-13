@@ -218,6 +218,7 @@ class TessCohortFetcherTests(unittest.TestCase):
                     "target_id": "TIC 999999",
                     "selection_rationale": "Synthetic test target.",
                     "sector_ids": [99],
+                    "selection_metadata": {"reference_status": "test_unavailable"},
                 }],
             }))
             fake_module = fake_lightkurve_module(make_search_table())
@@ -234,7 +235,7 @@ class TessCohortFetcherTests(unittest.TestCase):
             processed_manifest_exists = processed_manifest.is_file()
         self.assertEqual(result["observations"], [])
         self.assertEqual(len(result["unavailable_targets"]), 1)
-        self.assertIsNone(result["unavailable_targets"][0]["target_selection_metadata"])
+        self.assertEqual(result["unavailable_targets"][0]["target_selection_metadata"], {"reference_status": "test_unavailable"})
         self.assertIn(
             "not evidence of no TCE",
             result["unavailable_targets"][0]["interpretation"],
