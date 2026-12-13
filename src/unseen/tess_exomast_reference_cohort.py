@@ -32,7 +32,10 @@ def parse_tce_listing_entry(entry: str) -> tuple[str, int]:
     match = TCE_ENTRY_RE.fullmatch(entry.strip())
     if not match:
         raise ValueError(f"Unrecognized Exo.MAST TCE listing entry: {entry!r}")
-    return match.group(1), int(match.group(2))
+    tce_number = int(match.group(2))
+    if tce_number < 1:
+        raise ValueError("TCE number must be positive.")
+    return match.group(1), tce_number
 
 
 def sector_range_overlaps(sector_range: str, requested_sectors: list[int]) -> bool:
@@ -218,7 +221,9 @@ def audit_reference_cohort(
         if products is None:
             target_result["product_manifest"]["status"] = "unavailable"
         else:
-            target_result["product_manifest"]["status"] = "retrieved"
+            target_result["product_manifest"]["status"] = (
+                "retrieved" if len(products) else "retrieved_empty"
+            )
 
         for selected_entry in selected:
             sector_range = selected_entry["sector_range"]
@@ -291,47 +296,55 @@ def audit_reference_cohort(
                 record["tce_csv_manifest_status"] = "product_manifest_unavailable"
             else:
                 if dvt_obs_id:
-                    exact_resfile = select_exact_dvr_product(products, resfile) if isinstance(resfile, str) and resfile else None
-                    if exact_resfile and exact_resfile["status"] == "exact_product_resolved":
-                        xml_selection = {
-                            **exact_resfile,
-                            "resolution_method": "exact_RESFILE_filename",
-                            "preferred_filename_matches": True,
-                        }
-                    else:
-                        xml_selection = select_dvr_product_for_obs_id(
-                            products, dvt_obs_id, preferred_filename=resfile
-                        )
-                    record["dvr_xml_manifest_status"] = xml_selection["status"]
-                    if xml_selection.get("product"):
-                        product = xml_selection["product"]
-                        record["dvr_xml_product"] = {
-                            "product_filename": product.get("productFilename"),
-                            "data_uri": product.get("dataURI"),
-                            "product_subgroup": product.get("productSubGroupDescription"),
-                            "resfile_matches_manifest": xml_selection.get("preferred_filename_matches", False),
-                        }
-                        summary["dvr_xml_product_resolved_count"] += 1
-                        if xml_selection.get("preferred_filename_matches"):
-                            summary["resfile_exact_match_count"] += 1
+                    try:
+                        exact_resfile = select_exact_dvr_product(products, resfile) if isinstance(resfile, str) and resfile else None
+                        if exact_resfile and exact_resfile["status"] == "exact_product_resolved":
+                            xml_selection = {
+                                **exact_resfile,
+                                "resolution_method": "exact_RESFILE_filename",
+                                "preferred_filename_matches": True,
+                            }
                         else:
-                            summary["resfile_manifest_mismatch_count"] += 1
+                            xml_selection = select_dvr_product_for_obs_id(
+                                products, dvt_obs_id, preferred_filename=resfile
+                            )
+                        record["dvr_xml_manifest_status"] = xml_selection["status"]
+                        if xml_selection.get("product"):
+                            product = xml_selection["product"]
+                            record["dvr_xml_product"] = {
+                                "product_filename": product.get("productFilename"),
+                                "data_uri": product.get("dataURI"),
+                                "product_subgroup": product.get("productSubGroupDescription"),
+                                "resfile_matches_manifest": xml_selection.get("preferred_filename_matches", False),
+                            }
+                            summary["dvr_xml_product_resolved_count"] += 1
+                            if xml_selection.get("preferred_filename_matches"):
+                                summary["resfile_exact_match_count"] += 1
+                            else:
+                                summary["resfile_manifest_mismatch_count"] += 1
+                    except Exception as exc:
+                        record["dvr_xml_manifest_status"] = "manifest_selection_error"
+                        record["dvr_xml_manifest_error"] = f"{type(exc).__name__}: {exc}"
                 else:
                     record["dvr_xml_manifest_status"] = "dvt_observation_id_missing"
 
                 if isinstance(tess_datetime, str) and tess_datetime:
                     csv_filename = f"{tess_datetime}-{sector_range}_dvr-tcestats.csv"
                     record["expected_tce_csv_filename"] = csv_filename
-                    csv_selection = select_exact_dvr_product(products, csv_filename)
-                    record["tce_csv_manifest_status"] = csv_selection["status"]
-                    if csv_selection.get("product"):
-                        product = csv_selection["product"]
-                        record["tce_csv_product"] = {
-                            "product_filename": product.get("productFilename"),
-                            "data_uri": product.get("dataURI"),
-                            "product_subgroup": product.get("productSubGroupDescription"),
-                        }
-                        summary["tce_csv_product_resolved_count"] += 1
+                    try:
+                        csv_selection = select_exact_dvr_product(products, csv_filename)
+                        record["tce_csv_manifest_status"] = csv_selection["status"]
+                        if csv_selection.get("product"):
+                            product = csv_selection["product"]
+                            record["tce_csv_product"] = {
+                                "product_filename": product.get("productFilename"),
+                                "data_uri": product.get("dataURI"),
+                                "product_subgroup": product.get("productSubGroupDescription"),
+                            }
+                            summary["tce_csv_product_resolved_count"] += 1
+                    except Exception as exc:
+                        record["tce_csv_manifest_status"] = "manifest_selection_error"
+                        record["tce_csv_manifest_error"] = f"{type(exc).__name__}: {exc}"
                 else:
                     record["tce_csv_manifest_status"] = "tess_datetime_missing"
 
