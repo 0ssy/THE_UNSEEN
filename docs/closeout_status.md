@@ -97,16 +97,6 @@ The saved Kepler-10 archive pair remains `data/processed/uere/kepler10_descripti
 
 ## Next work in checklist order
 
-1. Extend the TCE CSV adapter only after reviewing an authoritative legacy 29-column field crosswalk. Do not infer that similarly named legacy and current fields have identical semantics.
-2. Validate candidate-level correspondence across CSV, DV XML, DV PDF/FITS, light-curve, and archive provenance. The merged bundle currently establishes target identity only; any same-TCE resolver must be version-aware, preserve multiple candidates and pipeline reruns, and be evaluated against independently cross-referenced archive products.
-3. Expand the TESS reference-diversity cohort with independently defined negative controls, more targets/sectors, and alternative detector comparisons. Do not present blind injections as a natural-population completeness estimate.
-4. Retrieve and assess a Gaia epoch-photometry product, then implement a comparable detector-level evaluation only where time sampling and instrument semantics permit it.
-5. Test the frozen UERE and follow-up methods on genuinely new scenario families and alternative physical/instrument models; report per-class metrics, calibration, and abstention, not accuracy alone.
-6. Obtain independent domain-expert review and a reproducible external rerun before making research-performance or operational claims.
-7. Complete clean-room reproduction, legacy CLI coverage, manuscript authorship, packaging, licensing review, DOI/archive preparation, and explicit owner release authorization.
-
-## Next work in checklist order
-
 1. Extend the TCE CSV adapter beyond its one exact current schema only after reviewing an authoritative legacy 29-column field crosswalk. Do not infer that similarly named legacy and current fields have identical semantics.
 2. Expand same-search candidate linkage across multiple targets, sectors, TCEs, DV pipeline versions, and product revisions. Validate the Exo.MAST RESFILE versus MAST manifest behavior, product pin/task identifiers, and measurement tolerances on independently cross-referenced cases before generalizing the audit.
 3. Expand the TESS reference-diversity cohort with independently defined negative controls, more targets/sectors, and alternative detector comparisons. Do not present blind injections as a natural-population completeness estimate.
