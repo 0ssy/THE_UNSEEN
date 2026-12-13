@@ -9,6 +9,8 @@ on:
       - "src/unseen/tess_mast_dvr_product_resolver.py"
       - "tests/test_tess_mast_dvr_product_resolver.py"
       - "src/unseen/tess_tce_candidate_linkage.py"
+      - "src/unseen/tess_tce_csv_adapter.py"
+      - "tests/test_tess_tce_csv_adapter.py"
       - "tests/test_tess_tce_candidate_linkage.py"
       - "docs/tess_tce_candidate_linkage.md"
       - "results/real_data/tess_tce_candidate_linkage_tic24265684_sector1_summary.json"
@@ -38,8 +40,8 @@ on:
         type: string
       csv_tce_id:
         description: "Exact tceid value from the selected CSV row"
-        required: true
-        default: "00024265684-01"
+        required: false
+        default: ""
         type: string
 
 permissions:
@@ -54,7 +56,7 @@ jobs:
       TCE_NUMBER: ${{ inputs.tce_number || '1' }}
       SECTOR_RANGE: ${{ inputs.sector_range || 's0001-s0001' }}
       CSV_URL: ${{ inputs.csv_url || 'https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0001_dvr-tcestats.csv' }}
-      CSV_TCE_ID: ${{ inputs.csv_tce_id || '00024265684-01' }}
+      CSV_TCE_ID: ${{ inputs.csv_tce_id || '' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -91,10 +93,9 @@ jobs:
               raise SystemExit("CSV_URL must be an HTTPS URL on archive.stsci.edu.")
           if not parsed.path.startswith("/missions/tess/catalogs/tce/") or not parsed.path.endswith("_dvr-tcestats.csv"):
               raise SystemExit("CSV_URL must identify a TESS SPOC TCE statistics CSV.")
-          if not csv_tce_id.strip():
-              raise SystemExit("CSV_TCE_ID must be a non-empty exact tceid value.")
           print(f"Validated TIC={tic}, sector={sector}, TCE={tce}")
           print(f"CSV product={parsed.path.rsplit('/', 1)[-1]}")
+          print("CSV selector=" + ("exact tceid" if csv_tce_id.strip() else "exact TIC plus TCE number"))
           PY
 
       - name: Run offline Exo.MAST cross-reference tests
@@ -226,11 +227,20 @@ jobs:
           curl --fail --location --retry 3 --retry-delay 2 \
             "$CSV_URL" \
             --output "$RUNNER_TEMP/tess_${TIC_ID}_tce.csv"
-          python -m unseen.tess_tce_csv_adapter \
-            --csv "$RUNNER_TEMP/tess_${TIC_ID}_tce.csv" \
-            --tce-id "$CSV_TCE_ID" \
-            --source-url "$CSV_URL" \
-            --output "$RUNNER_TEMP/tess_${TIC_ID}_csv_card.json"
+          if [ -n "$CSV_TCE_ID" ]; then
+            python -m unseen.tess_tce_csv_adapter \
+              --csv "$RUNNER_TEMP/tess_${TIC_ID}_tce.csv" \
+              --tce-id "$CSV_TCE_ID" \
+              --source-url "$CSV_URL" \
+              --output "$RUNNER_TEMP/tess_${TIC_ID}_csv_card.json"
+          else
+            python -m unseen.tess_tce_csv_adapter \
+              --csv "$RUNNER_TEMP/tess_${TIC_ID}_tce.csv" \
+              --tic-id "$TIC_ID" \
+              --tce-number "$TCE_NUMBER" \
+              --source-url "$CSV_URL" \
+              --output "$RUNNER_TEMP/tess_${TIC_ID}_csv_card.json"
+          fi
           python -m unseen.tess_cross_product_bundle \
             --csv-card "$RUNNER_TEMP/tess_${TIC_ID}_csv_card.json" \
             --xml-card "$RUNNER_TEMP/tess_${TIC_ID}_dvr_card.json" \
