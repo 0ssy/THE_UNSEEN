@@ -1,0 +1,420 @@
+{
+  "experiment": "TESS expanded 11-target real-light-curve blind injection-recovery pilot",
+  "workflow_run_id": 49100194917,
+  "artifact_id": 16669539677,
+  "retrieval_started_at_utc": "2026-12-13T10:48:53.276402+00:00",
+  "retrieved_at_utc": "2026-12-13T10:50:33.275984+00:00",
+  "cohort_id": "THE_UNSEEN_TESS_EXPANDED_11_TARGET_REAL_LIGHTCURVE_INJECTION_PILOT_2026_12",
+  "requested_target_count": 11,
+  "retrieved_target_count": 11,
+  "unavailable_targets": [],
+  "download_errors": [],
+  "processed_observation_count": 11,
+  "processed_source_product_count": 21,
+  "all_flux_semantics_verified": true,
+  "verified_flux_field": "PDCSAP_FLUX",
+  "target_manifest_sha256": "ada59a494ab5d6d409646c2f4013de086d884efdf8a61d26476d2cb45cc95113",
+  "raw_cohort_manifest_sha256": "0f1b55b94d9bae8d90c515fa0d4c9896d02255ea198a347e5d2b8c0564a08688",
+  "processed_cohort_manifest_sha256": "a925961e2150a2d8d3f590df4ac69efac31d3501d2bc0a973dd0c38bc69e25e9",
+  "software_versions": {
+    "python": "3.12.16",
+    "lightkurve": "2.6.0",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "astropy": "8.0.3"
+  },
+  "preprocessing": {
+    "quality_filter": "quality_flag == 0",
+    "normalization": "per-product median normalization",
+    "interpolation_applied": false
+  },
+  "experiment_parameters": {
+    "periods_days": [
+      2,
+      4,
+      7
+    ],
+    "depths_fractional": [
+      0.001,
+      0.003,
+      0.005
+    ],
+    "duration_hours": [
+      2
+    ],
+    "epochs_per_configuration": 2,
+    "random_seed": 20261221,
+    "search_period_range_days": [
+      1,
+      10
+    ],
+    "search_period_grid_size": 1500,
+    "search_duration_grid_hours": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "period_tolerance_fraction": 0.01,
+    "injection_model": "multiplicative box-shaped transit; no limb darkening or ingress/egress"
+  },
+  "aggregate": {
+    "trial_count": 198,
+    "eligible_trial_count": 198,
+    "exact_period_match_count": 75,
+    "exact_period_match_rate": 0.3787878788,
+    "incremental_exact_period_recovery_count": 74,
+    "incremental_exact_period_recovery_rate": 0.3737373737,
+    "harmonic_alias_count": 32,
+    "harmonic_alias_rate": 0.1616161616,
+    "harmonic_alias_types": {
+      "half_period": 27,
+      "double_period": 5
+    },
+    "not_recovered_count": 91,
+    "not_recovered_rate": 0.4595959596,
+    "baseline_exact_period_match_count": 0,
+    "insufficient_observed_transits_count": 0,
+    "insufficient_usable_cadences_count": 0,
+    "observed_transit_fraction_mean": 0.5100995779,
+    "observed_transit_fraction_median": 0.5476190476,
+    "observed_transit_fraction_min": 0.0314465409,
+    "observed_transit_fraction_max": 1
+  },
+  "by_injection_configuration": [
+    {
+      "period_days": 2,
+      "depth_fraction": 0.001,
+      "trials": 22,
+      "exact": 4,
+      "harmonic_alias": 3,
+      "not_recovered": 15
+    },
+    {
+      "period_days": 2,
+      "depth_fraction": 0.003,
+      "trials": 22,
+      "exact": 5,
+      "harmonic_alias": 12,
+      "not_recovered": 5
+    },
+    {
+      "period_days": 2,
+      "depth_fraction": 0.005,
+      "trials": 22,
+      "exact": 7,
+      "harmonic_alias": 12,
+      "not_recovered": 3
+    },
+    {
+      "period_days": 4,
+      "depth_fraction": 0.001,
+      "trials": 22,
+      "exact": 4,
+      "harmonic_alias": 1,
+      "not_recovered": 17
+    },
+    {
+      "period_days": 4,
+      "depth_fraction": 0.003,
+      "trials": 22,
+      "exact": 12,
+      "harmonic_alias": 1,
+      "not_recovered": 9
+    },
+    {
+      "period_days": 4,
+      "depth_fraction": 0.005,
+      "trials": 22,
+      "exact": 15,
+      "harmonic_alias": 3,
+      "not_recovered": 4
+    },
+    {
+      "period_days": 7,
+      "depth_fraction": 0.001,
+      "trials": 22,
+      "exact": 2,
+      "harmonic_alias": 0,
+      "not_recovered": 20
+    },
+    {
+      "period_days": 7,
+      "depth_fraction": 0.003,
+      "trials": 22,
+      "exact": 10,
+      "harmonic_alias": 0,
+      "not_recovered": 12
+    },
+    {
+      "period_days": 7,
+      "depth_fraction": 0.005,
+      "trials": 22,
+      "exact": 16,
+      "harmonic_alias": 0,
+      "not_recovered": 6
+    }
+  ],
+  "by_target": [
+    {
+      "target_id": "TIC 150428135",
+      "trials": 18,
+      "exact": 10,
+      "harmonic_alias": 6,
+      "not_recovered": 2,
+      "exact_rate": 0.5556,
+      "mean_observed_transit_fraction": 0.5417
+    },
+    {
+      "target_id": "TIC 198212955",
+      "trials": 18,
+      "exact": 6,
+      "harmonic_alias": 8,
+      "not_recovered": 4,
+      "exact_rate": 0.3333,
+      "mean_observed_transit_fraction": 0.072
+    },
+    {
+      "target_id": "TIC 220479565",
+      "trials": 18,
+      "exact": 10,
+      "harmonic_alias": 0,
+      "not_recovered": 8,
+      "exact_rate": 0.5556,
+      "mean_observed_transit_fraction": 0.6854
+    },
+    {
+      "target_id": "TIC 24265684",
+      "trials": 18,
+      "exact": 18,
+      "harmonic_alias": 0,
+      "not_recovered": 0,
+      "exact_rate": 1,
+      "mean_observed_transit_fraction": 0.9623
+    },
+    {
+      "target_id": "TIC 25155310",
+      "trials": 18,
+      "exact": 0,
+      "harmonic_alias": 0,
+      "not_recovered": 18,
+      "exact_rate": 0,
+      "mean_observed_transit_fraction": 0.9534
+    },
+    {
+      "target_id": "TIC 257605131",
+      "trials": 18,
+      "exact": 1,
+      "harmonic_alias": 0,
+      "not_recovered": 17,
+      "exact_rate": 0.0556,
+      "mean_observed_transit_fraction": 0.8881
+    },
+    {
+      "target_id": "TIC 259962054",
+      "trials": 18,
+      "exact": 13,
+      "harmonic_alias": 1,
+      "not_recovered": 4,
+      "exact_rate": 0.7222,
+      "mean_observed_transit_fraction": 0.8862
+    },
+    {
+      "target_id": "TIC 307210830",
+      "trials": 18,
+      "exact": 8,
+      "harmonic_alias": 4,
+      "not_recovered": 6,
+      "exact_rate": 0.4444,
+      "mean_observed_transit_fraction": 0.4555
+    },
+    {
+      "target_id": "TIC 346418409",
+      "trials": 18,
+      "exact": 3,
+      "harmonic_alias": 5,
+      "not_recovered": 10,
+      "exact_rate": 0.1667,
+      "mean_observed_transit_fraction": 0.0398
+    },
+    {
+      "target_id": "TIC 420112589",
+      "trials": 18,
+      "exact": 2,
+      "harmonic_alias": 3,
+      "not_recovered": 13,
+      "exact_rate": 0.1111,
+      "mean_observed_transit_fraction": 0.0688
+    },
+    {
+      "target_id": "TIC 55650590",
+      "trials": 18,
+      "exact": 4,
+      "harmonic_alias": 5,
+      "not_recovered": 9,
+      "exact_rate": 0.2222,
+      "mean_observed_transit_fraction": 0.0579
+    }
+  ],
+  "product_hashes": [
+    [
+      "TIC 25155310",
+      1,
+      "tess2018206045859-s0001-0000000025155310-0120-s_lc.fits",
+      "12ddd623b04bdd354f27b5c89287b3a25a800d65cdf2733a1d0d04ab98e2d790",
+      "28f514b44ab3622e874a1368e39421f42e0281241da7eac8fba2f8ef2fb36e06"
+    ],
+    [
+      "TIC 25155310",
+      2,
+      "tess2018234235059-s0002-0000000025155310-0121-s_lc.fits",
+      "9bb4e0941db970d4890658ebf0e86b3592d642643c10350723a807ae79a85fbb",
+      "296506864b6c1d15325792a172e49e08f3fbdee084922f157bb79557997018f6"
+    ],
+    [
+      "TIC 307210830",
+      2,
+      "tess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+      "516d3ee2210ba33214026ac1255d06e112723c6053f5a33872f457b0526ba8d4",
+      "c9bab595b564decf4571601f0cb9b54eb4b06fcf423964b510a03da9a3dd686c"
+    ],
+    [
+      "TIC 307210830",
+      5,
+      "tess2018319095959-s0005-0000000307210830-0125-s_lc.fits",
+      "a54fa0f1ec9b4bd860083d9dbef49ccd667f1959e3c210e5c480ee6368e6a0ae",
+      "41a5a8cc5594494ac13263e9f2c4326ed569e55a66b218ddd57bedb13338fc27"
+    ],
+    [
+      "TIC 150428135",
+      1,
+      "tess2018206045859-s0001-0000000150428135-0120-s_lc.fits",
+      "4b2aa5d5584b4cc3f4e56eb6d39476ceb3d9176921d5074915f6dd70e189487e",
+      "b494ad2f55b96a4cbbc0b7f8f685716f7a5feba7e49149322fb40536a1219d00"
+    ],
+    [
+      "TIC 150428135",
+      3,
+      "tess2018263035959-s0003-0000000150428135-0123-s_lc.fits",
+      "8fc37ca3d0e9f065f74505aaad536554b171627792f22bacb442e515603ed241",
+      "2e3a5b3735666c92e05e33b36944e2d71184f9ce860b24ea1cccc0b8dde08a5f"
+    ],
+    [
+      "TIC 24265684",
+      1,
+      "tess2018206045859-s0001-0000000024265684-0120-s_lc.fits",
+      "e3dc71dff2136f873500a741ec65f4870e467d8a57c28beacdfe7faf05af2ce5",
+      "624c8d728d2c16a94ca62a2fa52bbe8e1c0b73feda32a6f83dded88ff817da64"
+    ],
+    [
+      "TIC 346418409",
+      16,
+      "tess2019253231442-s0016-0000000346418409-0152-s_lc.fits",
+      "f7807101721500fa8ba700de86889cbb1970f1450e4e8929bd95d0680028a28e",
+      "463bfa00ba4a713f3af35f461c09ae0e25cf073505ae5876c03ff8e16bb3b7e1"
+    ],
+    [
+      "TIC 346418409",
+      56,
+      "tess2022244194134-s0056-0000000346418409-0243-s_lc.fits",
+      "438357a25ebd95171a40550c73c8faaf7a696816735559651ff0df50a6a3874e",
+      "1aac69209e59876785be317926e7430f61a86548efe88251a22c2ff98f904ce0"
+    ],
+    [
+      "TIC 257605131",
+      4,
+      "tess2018292075959-s0004-0000000257605131-0124-s_lc.fits",
+      "92f8bab79b86df1de38f24389c69e84022bb01adab3ba5b878db78925a4ab69a",
+      "fc04f6a926ad8572326061e5df35f581d9f1d8492ecb057499485e27e71af431"
+    ],
+    [
+      "TIC 257605131",
+      5,
+      "tess2018319095959-s0005-0000000257605131-0125-s_lc.fits",
+      "a07ed09ed09654321861ee450a18dc339d14012daf8232d8d593c272f2e262cd",
+      "fabd915542980827b8e970d421b2d6c41a83cc7551c4849ab85b6db1c5f1ec38"
+    ],
+    [
+      "TIC 55650590",
+      1,
+      "tess2018206045859-s0001-0000000055650590-0120-s_lc.fits",
+      "dd088595d3f5af118c60bfaae1acb07ed994f7b02c99103e92e7b4f506f258e0",
+      "fa064f7a2c44f4a02b8e54d5466ee3df7143409ab503eb19f28d28537cdf731d"
+    ],
+    [
+      "TIC 55650590",
+      27,
+      "tess2020186164531-s0027-0000000055650590-0189-s_lc.fits",
+      "ef339782cbfd0516f6183d152fc4015aba213d45e6b3f1fbe894bcdf6a15d36a",
+      "9d197fa3a71c06faae2f63e6752754ca4b2e176c5a3920208e576763964a6a1b"
+    ],
+    [
+      "TIC 259962054",
+      1,
+      "tess2018206045859-s0001-0000000259962054-0120-s_lc.fits",
+      "60998f80fce0e038167237c87c20bf37b32d095c53202d48063618228d476423",
+      "4d97ae6dcc767cc21044d71d0d5516e4643beef08e8a0b2d669e4b8314061c53"
+    ],
+    [
+      "TIC 259962054",
+      2,
+      "tess2018234235059-s0002-0000000259962054-0121-s_lc.fits",
+      "2648a67198e101d0af41f64770ec4529344e4daa32864e9e7bc4d4d3ef5f50f1",
+      "38157a7dffce7cc82e22dbcecb35ea0c14902c064e62c4cfd2cedd0285a49ee7"
+    ],
+    [
+      "TIC 220479565",
+      3,
+      "tess2018263035959-s0003-0000000220479565-0123-s_lc.fits",
+      "a42cd7d36c3d745a4d9dced89926f8f4826a001b723bad9a76b3286c1e6e3aad",
+      "bc67caabbd4602bdc2ee27944c6d3a198a694d4340c1be45d69080dc940b5ba8"
+    ],
+    [
+      "TIC 220479565",
+      4,
+      "tess2018292075959-s0004-0000000220479565-0124-s_lc.fits",
+      "ce76c8360bec41b99532cddcfb6258bda3fd1d9133cf4918c5b0f7e35d8db070",
+      "d12f1e8137b1a107a6b6afdd4b0aa0b8cb4fb5adfd79140245f39985a02552ac"
+    ],
+    [
+      "TIC 420112589",
+      14,
+      "tess2019198215352-s0014-0000000420112589-0150-s_lc.fits",
+      "da878b834d203649ea548378d443081fb31dfa32f4e3119a2d842019e47c5251",
+      "1e86ae1e485a5c9fc0dcda0eda37d666bd053f829b541c15f45a3289aa65337a"
+    ],
+    [
+      "TIC 420112589",
+      40,
+      "tess2021175071901-s0040-0000000420112589-0211-s_lc.fits",
+      "3abf03e96cb3280d4ae00f785aaa65e632978c7ad0b7ebfdf2e67894db88d04f",
+      "86505dfd5a39e842440d5847904ec9dba7b3156f3367a6a9907147b475c8d0ee"
+    ],
+    [
+      "TIC 198212955",
+      14,
+      "tess2019198215352-s0014-0000000198212955-0150-s_lc.fits",
+      "43f828ed47012eb847bf5f1870f56586589a72db94b30ee8970955956e260d9c",
+      "1cb2920f6ba87343f19303669567dd3274d65c33bb21a4e956a25195144eda08"
+    ],
+    [
+      "TIC 198212955",
+      40,
+      "tess2021175071901-s0040-0000000198212955-0211-s_lc.fits",
+      "7149b73aaabf98a8a2aa2db2be3342a08eea96ff9c3dbe3650c33c142772b9cc",
+      "4a52732addefc7541b544dd21cd219a5ce1bfcb1c99713aae1ab367d4c09261e"
+    ]
+  ],
+  "interpretation_limits": [
+    "The cohort is purposive, not random or representative.",
+    "The six additional targets are known TOI/planet hosts and do not constitute signal-free negative controls.",
+    "Natural astrophysical signals remain in the original light curves and can compete with or alias injected signals.",
+    "Only two random epochs per target/configuration were evaluated; per-target and per-configuration rates are noisy descriptive estimates.",
+    "The injected transit is a multiplicative box without limb darkening, ingress/egress, or an instrument-specific response.",
+    "BLS power is not a calibrated false-alarm probability.",
+    "Recovery is conditional on these targets, selected sectors, 120-second SPOC cadence, quality==0 preprocessing, period/depth/duration grid, and BLS search settings.",
+    "The 21 selected products are grouped into 11 target-level observations; sectors from the same TIC are not independent targets.",
+    "The baseline BLS search found no exact-period matches for injected periods; this does not prove the original light curves are signal-free.",
+    "The 74 incremental exact recoveries require a positive BLS-power change; one of the 75 exact-period matches did not meet that incremental-power criterion."
+  ]
+}
