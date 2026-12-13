@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -33,6 +34,42 @@ def _number(value: Any, label: str) -> float:
     return number
 
 
+def _left_precision_diagnostic(left: float, right: float) -> dict:
+    """Report whether right rounds to left's shortest decimal representation.
+
+    This is descriptive only. It is not a measurement uncertainty, tolerance,
+    or basis for changing the strict comparison result.
+    """
+    try:
+        left_decimal = Decimal(str(left))
+        right_decimal = Decimal(str(right))
+        decimal_places = max(0, -left_decimal.as_tuple().exponent)
+        quantum = Decimal(1).scaleb(-decimal_places)
+        left_rounded = left_decimal.quantize(quantum, rounding=ROUND_HALF_EVEN)
+        right_rounded = right_decimal.quantize(quantum, rounding=ROUND_HALF_EVEN)
+    except (InvalidOperation, ValueError):
+        return {
+            "available": False,
+            "reason": "Could not derive a finite decimal representation.",
+            "diagnostic_only": True,
+            "not_used_for_status": True,
+        }
+    return {
+        "available": True,
+        "left_value_decimal_places": decimal_places,
+        "left_value_at_its_decimal_precision": str(left_rounded),
+        "right_value_rounded_to_left_decimal_precision": str(right_rounded),
+        "rounds_to_same_decimal_value": left_rounded == right_rounded,
+        "diagnostic_only": True,
+        "not_used_for_status": True,
+        "interpretation": (
+            "The values round to the same decimal value at the left-hand value's shortest "
+            "decimal representation. This does not establish equality, measurement accuracy, "
+            "or a calibrated uncertainty."
+        ),
+    }
+
+
 def _measurement_check(name: str, left: Any, right: Any, tolerance: float) -> dict:
     a = _number(left, f"{name}.left")
     b = _number(right, f"{name}.right")
@@ -43,6 +80,7 @@ def _measurement_check(name: str, left: Any, right: Any, tolerance: float) -> di
         "absolute_difference": difference,
         "tolerance": tolerance,
         "matches": difference <= tolerance,
+        "left_precision_diagnostic": _left_precision_diagnostic(a, b),
     }
 
 
