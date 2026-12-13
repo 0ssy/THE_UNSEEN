@@ -1,0 +1,218 @@
+name: TESS multi-sector candidate linkage integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/unseen/tess_tce_csv_adapter.py"
+      - "tests/test_tess_tce_csv_adapter.py"
+      - "src/unseen/tess_tce_candidate_linkage.py"
+      - "tests/test_tess_tce_candidate_linkage.py"
+      - "src/unseen/tess_exomast_cross_reference.py"
+      - "src/unseen/tess_mast_dvr_product_resolver.py"
+      - "src/unseen/download_tess_dvr_product.py"
+      - "src/unseen/tess_exomast_reference_cohort.py"
+      - "tests/test_tess_exomast_reference_cohort.py"
+      - "pyproject.toml"
+      - ".github/workflows/tess-multisector-candidate-linkage.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  second-candidate-linkage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TIC_ID: "346418409"
+      TCE_NUMBER: "1"
+      SECTOR_RANGE: "s0014-s0086"
+      SEARCH_ID: "tess2019199201929"
+      CSV_URL: "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0086_dvr-tcestats.csv"
+      PYTHONPATH: src
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run offline adapter and linkage regression tests
+        run: |
+          python -m unittest discover -s tests -p "test_tess_tce_csv_adapter.py" -v
+          python -m unittest discover -s tests -p "test_tess_tce_candidate_linkage.py" -v
+          python -m unittest discover -s tests -p "test_tess_exomast_cross_reference.py" -v
+          python -m unittest discover -s tests -p "test_tess_mast_dvr_product_resolver.py" -v
+          python -m unittest discover -s tests -p "test_tess_exomast_reference_cohort.py" -v
+
+      - name: Query exact Exo.MAST TIC/sector/TCE record
+        run: |
+          python -m unseen.tess_exomast_cross_reference \
+            --tic-id "$TIC_ID" \
+            --tce-number "$TCE_NUMBER" \
+            --sector "$SECTOR_RANGE" \
+            --output "$RUNNER_TEMP/exomast_audit.json"
+
+      - name: Verify DVT file context matches the requested TCE search
+        id: exomast
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from unseen.tess_exomast_reference_cohort import assess_dvt_observation_context
+
+          result = json.loads((Path(os.environ["RUNNER_TEMP"]) / "exomast_audit.json").read_text())
+          expected = {
+              "tic_id": os.environ["TIC_ID"],
+              "tce_number": int(os.environ["TCE_NUMBER"]),
+              "sector_range": os.environ["SECTOR_RANGE"],
+              "expected_listing_entry": f'{os.environ["SECTOR_RANGE"]}:TCE_{os.environ["TCE_NUMBER"]}',
+          }
+          if result.get("request") != expected:
+              raise SystemExit("Exo.MAST request tuple does not match the pinned integration case.")
+          if result.get("archive_query_status") != "listed_metadata_retrieved":
+              raise SystemExit(f"Exo.MAST did not retrieve the exact TCE metadata: {result.get('archive_query_status')}")
+          if result.get("archive_target_identity_verified") is not True:
+              raise SystemExit("Exo.MAST target identity was not verified.")
+          data_header = result["tce_metadata"]["DV Data Header"]
+          primary = result["tce_metadata"]["DV Primary Header"]
+          if data_header.get("TESSDatetime") != os.environ["SEARCH_ID"]:
+              raise SystemExit("Exo.MAST TESSDatetime differs from the pinned search identifier.")
+          dv_filename = primary.get("dvFileName")
+          if not isinstance(dv_filename, str) or not dv_filename.endswith("_dvt.fits"):
+              raise SystemExit("Exo.MAST did not return a DVT FITS filename.")
+          context = assess_dvt_observation_context(
+              dv_filename,
+              os.environ["TIC_ID"],
+              os.environ["SECTOR_RANGE"],
+              os.environ["SEARCH_ID"],
+          )
+          if context["status"] != "same_search_context_file_match":
+              raise SystemExit(f"DVT file context is not an exact match: {context}")
+          obs_id = Path(dv_filename).name[:-len("_dvt.fits")]
+          resfile = primary.get("RESFILE")
+          if not isinstance(resfile, str) or not resfile.endswith("_dvr.xml.gz"):
+              raise SystemExit("Exo.MAST RESFILE is missing or has an unexpected suffix.")
+          print(f"search_context={context['status']}")
+          print(f"obs_id={obs_id}")
+          print(f"resfile={resfile}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"resfile={resfile}", file=output)
+              print(f"obs_id={obs_id}", file=output)
+          PY
+
+      - name: Resolve exact DVR XML through the MAST product manifest
+        id: resolve
+        run: |
+          python -m unseen.tess_mast_dvr_product_resolver \
+            --tic-id "$TIC_ID" \
+            --expected-filename "${{ steps.exomast.outputs.resfile }}" \
+            --obs-id "${{ steps.exomast.outputs.obs_id }}" \
+            --output "$RUNNER_TEMP/mast_resolution.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          result = json.loads((Path(os.environ["RUNNER_TEMP"]) / "mast_resolution.json").read_text())
+          if result.get("status") not in {"exact_product_resolved", "product_resolved_by_obs_id"}:
+              raise SystemExit(f"MAST did not resolve one exact DVR XML product: {result.get('status')}")
+          product = result.get("product") or {}
+          uri = product.get("dataURI")
+          filename = product.get("productFilename")
+          if not isinstance(uri, str) or not uri.startswith("mast:TESS/product/"):
+              raise SystemExit("MAST resolver returned an invalid product dataURI.")
+          if not isinstance(filename, str) or not filename.endswith("_dvr.xml"):
+              raise SystemExit("MAST resolver did not return the expected DVR XML product.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"data_uri={uri}", file=output)
+              print(f"filename={filename}", file=output)
+          PY
+
+      - name: Download and parse TCE planet number 1 from the exact DVR XML
+        run: |
+          python -m unseen.download_tess_dvr_product \
+            --data-uri "${{ steps.resolve.outputs.data_uri }}" \
+            --xml-output "$RUNNER_TEMP/tess_346418409_dvr.xml" \
+            --planet-number "$TCE_NUMBER" \
+            --card-output "$RUNNER_TEMP/xml_card.json" \
+            --manifest-output "$RUNNER_TEMP/xml_download_manifest.json"
+
+      - name: Download exact TCE statistics CSV and select by TIC plus TCE number
+        run: |
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "$CSV_URL" \
+            --output "$RUNNER_TEMP/tess_346418409_tce.csv"
+          python -m unseen.tess_tce_csv_adapter \
+            --csv "$RUNNER_TEMP/tess_346418409_tce.csv" \
+            --tic-id "$TIC_ID" \
+            --tce-number "$TCE_NUMBER" \
+            --source-url "$CSV_URL" \
+            --output "$RUNNER_TEMP/csv_card.json"
+
+      - name: Build target-level evidence bundle and same-search candidate audit
+        run: |
+          python -m unseen.tess_cross_product_bundle \
+            --csv-card "$RUNNER_TEMP/csv_card.json" \
+            --xml-card "$RUNNER_TEMP/xml_card.json" \
+            --output "$RUNNER_TEMP/cross_product_bundle.json"
+          python -m unseen.tess_tce_candidate_linkage \
+            --csv-card "$RUNNER_TEMP/csv_card.json" \
+            --xml-card "$RUNNER_TEMP/xml_card.json" \
+            --exomast-audit "$RUNNER_TEMP/exomast_audit.json" \
+            --mast-resolution "$RUNNER_TEMP/mast_resolution.json" \
+            --mast-download-manifest "$RUNNER_TEMP/xml_download_manifest.json" \
+            --output "$RUNNER_TEMP/candidate_linkage_audit.json"
+
+      - name: Validate exact identity and report measurement comparison outcome
+        id: outcome
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          result = json.loads((Path(os.environ["RUNNER_TEMP"]) / "candidate_linkage_audit.json").read_text())
+          checks = result["identity_checks"]
+          failed = [name for name, passed in checks.items() if passed is not True]
+          if failed:
+              raise SystemExit(f"Candidate linkage identity checks failed: {failed}")
+          if result["status"] not in {
+              "supported_same_search_candidate_link",
+              "same_search_context_with_measurement_conflict",
+          }:
+              raise SystemExit(f"Unexpected candidate linkage status: {result['status']}")
+          print(f"status={result['status']}")
+          print(f"identity_checks_passed={len(checks)}")
+          print(json.dumps({
+              "fit_measurements": result["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"],
+              "candidate_metrics": result["candidate_metric_comparisons_csv_vs_xml_tps_candidate"],
+              "exomast_measurements": result["measurement_comparisons_csv_vs_exomast_dv_header"],
+              "tolerance_policy": result["tolerance_policy"],
+          }, indent=2, sort_keys=True))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"status={result['status']}", file=output)
+          PY
+
+      - name: Upload derived multi-sector linkage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-multisector-candidate-linkage-tic346418409-sector14-86-tce1-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/exomast_audit.json
+            ${{ runner.temp }}/mast_resolution.json
+            ${{ runner.temp }}/csv_card.json
+            ${{ runner.temp }}/xml_card.json
+            ${{ runner.temp }}/xml_download_manifest.json
+            ${{ runner.temp }}/cross_product_bundle.json
+            ${{ runner.temp }}/candidate_linkage_audit.json
+          if-no-files-found: ignore
+          retention-days: 30
