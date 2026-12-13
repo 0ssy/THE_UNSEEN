@@ -79,6 +79,59 @@ def select_exact_dvr_product(products, expected_filename: str) -> dict:
     }
 
 
+def select_dvr_product_for_obs_id(
+    products, obs_id: str, preferred_filename: str | None = None
+) -> dict:
+    """Select a DVR XML product whose exact filename is tied to one DVT observation ID."""
+    if not isinstance(obs_id, str) or not obs_id.strip():
+        raise ValueError("obs_id must be a non-empty exact MAST observation identifier.")
+    expected = {f"{obs_id}_dvr.xml", f"{obs_id}_dvr.xml.gz"}
+    columns = set(getattr(products, "colnames", []) or [])
+    matches = []
+    for row in products:
+        filename = _value(row["productFilename"]) if "productFilename" in columns else None
+        if filename not in expected:
+            continue
+        record = {
+            field: _value(row[field]) if field in columns else None
+            for field in PRODUCT_FIELDS
+        }
+        matches.append(record)
+    if not matches:
+        return {
+            "status": "dvr_product_not_found_for_obs_id",
+            "obs_id": obs_id,
+            "expected_filenames": sorted(expected),
+            "preferred_filename": preferred_filename,
+            "preferred_filename_matches": False,
+            "matching_product_count": 0,
+            "product": None,
+        }
+    unique = {}
+    for item in matches:
+        data_uri = item.get("dataURI")
+        filename = item.get("productFilename")
+        if not isinstance(data_uri, str) or not data_uri.startswith("mast:TESS/product/"):
+            raise ValueError("DVR product row did not provide a valid mast:TESS/product dataURI.")
+        if data_uri.rsplit("/", 1)[-1] != filename:
+            raise ValueError("MAST dataURI filename does not match its productFilename field.")
+        unique[data_uri] = item
+    if len(unique) != 1:
+        raise ValueError(
+            f"Observation ID resolves to {len(unique)} distinct DVR XML dataURIs; refusing to choose."
+        )
+    product = next(iter(unique.values()))
+    return {
+        "status": "product_resolved_by_obs_id",
+        "obs_id": obs_id,
+        "expected_filenames": sorted(expected),
+        "preferred_filename": preferred_filename,
+        "preferred_filename_matches": product["productFilename"] == preferred_filename,
+        "matching_product_count": len(matches),
+        "product": product,
+    }
+
+
 def resolve_tess_dvr_product(
     tic_id: str, expected_filename: str, *, obs_id: str | None = None
 ) -> dict:
@@ -165,13 +218,48 @@ def resolve_tess_dvr_product(
     if unique_products:
         selection = {
             "status": "exact_product_resolved",
+            "resolution_method": "exact_RESFILE_filename",
             "expected_filename": expected_filename,
+            "preferred_filename_matches": True,
             "matching_product_count": sum(item["matching_product_count"] for item in resolved),
             "product": next(iter(unique_products.values())),
         }
+    elif obs_id:
+        obs_id_resolutions = [
+            select_dvr_product_for_obs_id(table, obs_id, expected_filename)
+            for table in product_tables
+        ]
+        linked = [
+            item for item in obs_id_resolutions
+            if item["status"] == "product_resolved_by_obs_id"
+        ]
+        unique_linked = {
+            item["product"]["dataURI"]: item
+            for item in linked
+        }
+        if len(unique_linked) > 1:
+            raise ValueError(
+                "Observation ID resolves to multiple distinct DVR XML dataURIs across query routes."
+            )
+        if unique_linked:
+            selected = next(iter(unique_linked.values()))
+            selection = {
+                **selected,
+                "resolution_method": "DVT_observation_id_plus_DVR_XML_product_suffix",
+                "expected_filename": expected_filename,
+            }
+        else:
+            selection = {
+                "status": "exact_product_not_found",
+                "resolution_method": "exact_filename_and_observation_id_attempted",
+                "expected_filename": expected_filename,
+                "matching_product_count": 0,
+                "product": None,
+            }
     else:
         selection = {
             "status": "exact_product_not_found",
+            "resolution_method": "exact_filename_only",
             "expected_filename": expected_filename,
             "matching_product_count": 0,
             "product": None,
