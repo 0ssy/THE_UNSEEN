@@ -221,7 +221,7 @@ It retrieved and verified all four FP/EB targets, all three matched reference
 targets, and nine public SPOC 120-second products. Each product passed FITS
 TICID/SECTOR header checks, public-rights and SPOC-author checks, exposure
 checks, PDCSAP flux-semantics checks, and FITS/CSV hash verification. The
-MAST search-table `targetid` field was null for all nine products; FITS
+MAST search-table `targetid` field was null for all ten products; FITS
 headers independently verified exact target identity. Full product URIs and
 hashes are preserved in
 `data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
