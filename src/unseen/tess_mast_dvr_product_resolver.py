@@ -34,6 +34,23 @@ def _value(value: Any) -> Any:
     return str(value)
 
 
+
+def classify_dv_resfile(filename: str | None) -> str:
+    """Classify the product type named by Exo.MAST's RESFILE field.
+
+    RESFILE is not guaranteed to name a DVR XML file; some responses point to
+    DVT FITS products. Comparing those filenames directly with a DVR XML
+    product manifest is a product-type mismatch, not a failed XML resolution.
+    """
+    if not isinstance(filename, str) or not filename.strip():
+        return "missing"
+    normalized = filename.strip().lower()
+    if normalized.endswith(("_dvt.fits", "_dvt.fits.gz")):
+        return "dvt_fits"
+    if normalized.endswith(("_dvr.xml", "_dvr.xml.gz")):
+        return "dvr_xml"
+    return "unknown"
+
 def select_exact_dvr_product(products, expected_filename: str) -> dict:
     """Select by exact productFilename and require one unique MAST dataURI."""
     if not isinstance(expected_filename, str) or not expected_filename.strip():
