@@ -14,9 +14,12 @@ The current selection is version 1.1, defined in
 draft is retained as an audit trail: its proposed shared sectors were not
 supported by public 120-second SPOC products for three of the four targets.
 The v1.1 selection uses target-side MAST product inventory and source-sector
-overlap. Reference-side MAST product retrieval is still pending. The cohort
-must not be used for detector/UERE evaluation until the matched-pair product
-gate and independent scientific review pass.
+overlap. The matched-pair product gate has now passed for all four targets,
+all three reference targets, and all nine public 120-second SPOC products.
+This verifies product identity and provenance only; TCE-to-DV candidate
+identity, independent source review, and detector evaluation remain
+outstanding. Do not begin detector/UERE evaluation until the TCE identity
+work and independent scientific review are complete.
 
 ## Frozen source and archive evidence
 
@@ -102,3 +105,25 @@ transit candidates. The intended task is evidence reasoning and correct
 candidate interpretation, not detection of a flat light curve. A source-
 reported FP disposition is a reference label with provenance and uncertainty,
 not ground truth established by this project.
+
+## Matched-pair product verification
+
+The matched-pair workflow passed on 2026-12-14 (run `49340944364`, artifact
+`16785640248`, ZIP SHA-256
+`0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725`).
+It retrieved and verified five FP/EB target products and four matched-reference
+products across the selected sector pairs. All nine products were public,
+SPOC-authored, 120-second cadence, and had verified `PDCSAP_FLUX` semantics.
+FITS and extracted CSV SHA-256 values are preserved in
+`data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
+
+FITS `TICID` and `SECTOR` headers were verified for every product. The MAST
+search-table `targetid` field was null for all nine products; this optional
+metadata field was not treated as proof of identity or as a blocker because
+the downloaded FITS headers independently verified the requested TIC and
+sector. The complete artifact has 90-day retention; the product hashes and
+data URIs are copied into the repository manifest for durable provenance.
+
+This gate does not validate Exo.MAST TCE-to-DV XML identity, determine whether
+a catalogue disposition is correct, establish a signal-free negative
+control, or evaluate THE_UNSEEN's detector performance.
