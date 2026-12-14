@@ -173,7 +173,7 @@ def main() -> None:
     }
     rendered = json.dumps(report, indent=2, sort_keys=True)
     if args.output:
-        Path(args.output).write_text(rendered + "\\n", encoding="utf-8")
+        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
     if errors:
         raise SystemExit(1)
