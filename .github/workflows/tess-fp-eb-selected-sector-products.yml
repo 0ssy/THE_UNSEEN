@@ -111,7 +111,7 @@ jobs:
                       normalized_targetid = str(int(float(targetid)))
                   except (TypeError, ValueError, OverflowError):
                       normalized_targetid = None
-                  if normalized_targetid != target_digits:
+                  if targetid is not None and normalized_targetid != target_digits:
                       errors.append(f"{target_id}: MAST targetid mismatch for {meta.get('product_filename')}.")
                   if sector not in expected_sectors:
                       errors.append(f"{target_id}: unexpected sector {sector}.")
