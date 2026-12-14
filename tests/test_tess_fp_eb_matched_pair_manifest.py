@@ -30,7 +30,7 @@ class TessFpEbMatchedPairManifestTests(unittest.TestCase):
             "products_verified_pending_exact_TCE_XML_linkage_and_independent_review",
         )
 
-    def test_product_manifest_records_nine_verified_products(self):
+    def test_product_manifest_records_ten_verified_products(self):
         products = _load(PRODUCTS)
         self.assertEqual(products["validation_status"], "passed")
         self.assertTrue(products["validation"]["valid"])
