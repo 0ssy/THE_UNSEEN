@@ -28,7 +28,7 @@ from .tess_mast_dvr_product_resolver import (
 )
 
 
-AUDIT_VERSION = "tess-exomast-reference-cohort-audit-0.3.0"
+AUDIT_VERSION = "tess-exomast-reference-cohort-audit-0.4.0"
 TCE_ENTRY_RE = re.compile(r"^(s[0-9]{4}-s[0-9]{4}):TCE_([0-9]+)$")
 DVT_OBS_ID_RE = re.compile(r"^(tess[0-9]{13})-(s[0-9]{4}-s[0-9]{4})-([0-9]{16})-([0-9]{5})$")
 
@@ -468,6 +468,32 @@ def audit_reference_cohort(
                 "dv_version": primary_header.get("DVVERSN"),
                 "processing_version": primary_header.get("PROCVER"),
                 "data_release": primary_header.get("DATA_REL"),
+            }
+            # Preserve the small, exact header subset needed by the downstream
+            # same-search CSV/XML linkage audit. The full API response is not
+            # copied into the evidence packet.
+            record["tce_linkage_metadata"] = {
+                "request": {
+                    "tic_id": tic,
+                    "tce_number": tce_number,
+                    "sector_range": sector_range,
+                    "expected_listing_entry": record["listing_entry"],
+                },
+                "listing_query": {"matching_entry": record["listing_entry"]},
+                "tce_metadata": {
+                    "DV Data Header": {
+                        key: data_header.get(key)
+                        for key in (
+                            "TICID", "SECTORS", "TESSDatetime", "TPERIOD",
+                            "TEPOCH", "TDUR", "TDEPTH", "TSNR", "MAXMES",
+                            "MAXSES", "NTRANS",
+                        )
+                    },
+                    "DV Primary Header": {
+                        key: primary_header.get(key)
+                        for key in ("TICID", "RESFILE", "dvFileName")
+                    },
+                },
             }
             if not record["target_identity_verified"]:
                 summary["tce_csv_archive_head_not_probed_count"] += 1

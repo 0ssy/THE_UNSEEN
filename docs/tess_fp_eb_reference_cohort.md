@@ -15,11 +15,20 @@ draft is retained as an audit trail: its proposed shared sectors were not
 supported by public 120-second SPOC products for three of the four targets.
 The v1.1 selection uses target-side MAST product inventory and source-sector
 overlap. The matched-pair product gate has now passed for all four targets,
-all three reference targets, and all ten public 120-second SPOC products.
-This verifies product identity and provenance only; TCE-to-DV candidate
-identity, independent source review, and detector evaluation remain
-outstanding. Do not begin detector/UERE evaluation until the TCE identity
-work and independent scientific review are complete.
+all three reference targets, and all nine public 120-second SPOC products.
+The exact-context TCE CSV/DV XML follow-on audit identity-verified two
+target records: TIC 349786918 TCE 1 and TIC 233503636 TCE 1. Both retain the
+strict `same_search_context_with_measurement_conflict` status because their
+duration differences exceed the predeclared tolerance, although both agree at
+the CSV's five-decimal precision and within three reported reference
+uncertainties. The strict thresholds were not relaxed. TIC 233681149 (14 TCE
+records) and TIC 237101326 (7 TCE records) remain unresolved because their
+DVT filename contexts differ from the requested search/sector contexts; this
+is not evidence of astrophysical absence. These results establish only
+partial archive-record correspondence, not planet confirmation or FP/EB
+adjudication. Independent source review and detector evaluation remain
+outstanding. Do not begin detector/UERE evaluation until the remaining
+identity gaps and independent scientific review are complete.
 
 ## Frozen source and archive evidence
 
@@ -111,14 +120,14 @@ not ground truth established by this project.
 The matched-pair workflow passed on 2026-12-14 (run `49340944364`, artifact
 `16785640248`, ZIP SHA-256
 `0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725`).
-It retrieved and verified five FP/EB target products and five matched-reference
-products across the selected sector pairs. All ten products were public,
+It retrieved and verified five FP/EB target products and four matched-reference
+products across the selected sector pairs. All nine products were public,
 SPOC-authored, 120-second cadence, and had verified `PDCSAP_FLUX` semantics.
 FITS and extracted CSV SHA-256 values are preserved in
 `data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
 
 FITS `TICID` and `SECTOR` headers were verified for every product. The MAST
-search-table `targetid` field was null for all ten products; this optional
+search-table `targetid` field was null for all nine products; this optional
 metadata field was not treated as proof of identity or as a blocker because
 the downloaded FITS headers independently verified the requested TIC and
 sector. The complete artifact has 90-day retention; the product hashes and

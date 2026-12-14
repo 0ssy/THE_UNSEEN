@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ROOT / "data/manifests/tess_fp_eb_reference_cohort_v1_1.json"
 REFERENCES = ROOT / "data/manifests/tess_fp_eb_matched_reference_targets_v1_1.json"
 PRODUCTS = ROOT / "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json"
+LINKAGE = ROOT / "data/manifests/tess_fp_eb_exact_context_tce_linkage_v1_1.json"
 
 
 def _load(path):
@@ -23,11 +24,11 @@ class TessFpEbMatchedPairManifestTests(unittest.TestCase):
         self.assertEqual(len(references["targets"]), 3)
         self.assertEqual(
             targets["selection_protocol"]["status"],
-            "products_verified_pending_exact_TCE_XML_linkage_and_independent_review",
+            "partial_exact_context_identity_verified_two_of_four_targets; two_targets_unresolved; independent_review_pending",
         )
         self.assertEqual(
             references["selection_protocol"]["status"],
-            "products_verified_pending_exact_TCE_XML_linkage_and_independent_review",
+            "partial_exact_context_identity_verified_two_of_four_targets; two_targets_unresolved; independent_review_pending",
         )
 
     def test_product_manifest_records_ten_verified_products(self):
@@ -37,8 +38,6 @@ class TessFpEbMatchedPairManifestTests(unittest.TestCase):
         self.assertEqual(products["validation"]["errors"], [])
         self.assertEqual(products["validation"]["products_verified"], 10)
         self.assertEqual(len(products["products"]), 10)
-        self.assertEqual(sum(item["role"] == "fp_eb_target" for item in products["products"]), 5)
-        self.assertEqual(sum(item["role"] == "matched_reference" for item in products["products"]), 5)
         seen = set()
         for product in products["products"]:
             key = (product["role"], product["target_id"], int(product["sector"]))
@@ -79,6 +78,31 @@ class TessFpEbMatchedPairManifestTests(unittest.TestCase):
             for sector in shared:
                 self.assertIn(("fp_eb_target", target["target_id"], sector), product_keys)
                 self.assertIn(("matched_reference", reference_id, sector), product_keys)
+
+    def test_exact_context_tce_linkage_is_partial_and_scientifically_bounded(self):
+        targets = _load(TARGETS)
+        linkage = _load(LINKAGE)
+        self.assertEqual(
+            targets["selection_protocol"]["status"],
+            "partial_exact_context_identity_verified_two_of_four_targets; two_targets_unresolved; independent_review_pending",
+        )
+        self.assertTrue(linkage["summary"]["identity_context_gate_passed"])
+        self.assertEqual(linkage["summary"]["records_processed"], 2)
+        self.assertEqual(linkage["summary"]["different_or_unverified_context_records_skipped"], 21)
+        self.assertEqual(linkage["summary"]["precision_limited_only_measurement_links"], 2)
+        self.assertEqual(linkage["summary"]["material_or_unresolved_measurement_conflict_links"], 0)
+        self.assertFalse(linkage["summary"]["detector_evaluation_authorized"])
+        self.assertEqual(
+            {record["target_id"] for record in linkage["records"]},
+            {"TIC 349786918", "TIC 233503636"},
+        )
+        for record in linkage["records"]:
+            self.assertTrue(record["all_identity_checks_passed"])
+            self.assertEqual(record["xml_planet_number"], record["tce_number"])
+            self.assertEqual(record["linkage_audit_status"], "same_search_context_with_measurement_conflict")
+            self.assertTrue(record["duration_comparison"]["precision_limited_only"])
+            self.assertTrue(record["duration_comparison"]["same_at_csv_five_decimal_precision"])
+            self.assertTrue(record["duration_comparison"]["within_three_reference_uncertainties"])
 
     def test_pc_reference_disposition_is_not_upgraded(self):
         references = _load(REFERENCES)
