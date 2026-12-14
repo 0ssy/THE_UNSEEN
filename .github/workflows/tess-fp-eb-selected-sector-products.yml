@@ -103,7 +103,11 @@ jobs:
                   sector = str(source.get("sector_id") or "")
                   seen_sectors.add(sector)
                   targetid = meta.get("targetid")
-                  if targetid is None or not str(int(float(targetid))) == target_digits:
+                  try:
+                      normalized_targetid = str(int(float(targetid)))
+                  except (TypeError, ValueError, OverflowError):
+                      normalized_targetid = None
+                  if normalized_targetid != target_digits:
                       errors.append(f"{target_id}: MAST targetid mismatch for {meta.get('product_filename')}.")
                   if sector not in expected_sectors:
                       errors.append(f"{target_id}: unexpected sector {sector}.")
