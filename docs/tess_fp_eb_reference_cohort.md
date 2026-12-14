@@ -118,7 +118,7 @@ FITS and extracted CSV SHA-256 values are preserved in
 `data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
 
 FITS `TICID` and `SECTOR` headers were verified for every product. The MAST
-search-table `targetid` field was null for all nine products; this optional
+search-table `targetid` field was null for all ten products; this optional
 metadata field was not treated as proof of identity or as a blocker because
 the downloaded FITS headers independently verified the requested TIC and
 sector. The complete artifact has 90-day retention; the product hashes and
