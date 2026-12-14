@@ -4,7 +4,9 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "data/manifests/tess_fp_eb_reference_cohort_draft.json"
+      - "data/manifests/tess_fp_eb_reference_cohort_v1_1.json"
+      - "data/manifests/tess_fp_eb_reference_cohort_v1_1.json"
+      - "data/manifests/tess_fp_eb_matched_reference_targets_v1_1.json"
       - "src/unseen/tess_cohort_manifest.py"
       - "src/unseen/tess_exomast_reference_cohort.py"
       - "src/unseen/tess_exomast_cross_reference.py"
@@ -42,7 +44,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_tess_cohort_manifest.py" -v
           python -m unseen.tess_cohort_manifest \
-            --manifest data/manifests/tess_fp_eb_reference_cohort_draft.json \
+            --manifest data/manifests/tess_fp_eb_reference_cohort_v1_1.json \
             --output "$RUNNER_TEMP/tess_fp_eb_manifest_validation.json"
 
       - name: Run metadata-only Exo.MAST and MAST product audit
@@ -50,7 +52,7 @@ jobs:
           PYTHONPATH: src
         run: |
           python -m unseen.tess_exomast_reference_cohort \
-            --manifest data/manifests/tess_fp_eb_reference_cohort_draft.json \
+            --manifest data/manifests/tess_fp_eb_reference_cohort_v1_1.json \
             --timeout 20 \
             --max-tce-entries-per-target 25 \
             --output "$RUNNER_TEMP/tess_fp_eb_reference_cohort_audit.json"
