@@ -100,7 +100,11 @@ jobs:
               target_digits = str(int(target_id.split()[-1]))
               for source in observation["source_files"]:
                   meta = source["mast_product_metadata"]
-                  sector = str(source.get("sector_id") or "")
+                  raw_sector = source.get("sector_id")
+                  try:
+                      sector = str(int(float(raw_sector)))
+                  except (TypeError, ValueError, OverflowError):
+                      sector = str(raw_sector or "")
                   seen_sectors.add(sector)
                   targetid = meta.get("targetid")
                   try:
@@ -140,10 +144,14 @@ jobs:
                               str(header.get("TICID")).strip()
                               for header in headers if header.get("TICID") is not None
                           }
-                          sector_values = {
-                              str(header.get("SECTOR")).strip()
-                              for header in headers if header.get("SECTOR") is not None
-                          }
+                          sector_values = set()
+                          for header in headers:
+                              value = header.get("SECTOR")
+                              if value is not None:
+                                  try:
+                                      sector_values.add(str(int(float(value))))
+                                  except (TypeError, ValueError, OverflowError):
+                                      sector_values.add(str(value).strip())
                       if target_digits not in tic_values:
                           errors.append(f"{target_id}: FITS TICID headers do not verify the requested target.")
                       if sector not in sector_values:
