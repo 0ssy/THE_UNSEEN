@@ -47,6 +47,7 @@ jobs:
           python -m unittest discover -s tests -p "test_mission_adapters.py" -v
 
       - name: Retrieve Gaia DR3 epoch photometry through ESA DataLink
+        id: gaia_fetch
         env:
           PYTHONPATH: src
         run: |
@@ -81,10 +82,33 @@ jobs:
               encoding="utf-8",
           )
           if result.returncode:
+              combined = (result.stdout + "\\n" + result.stderr).casefold()
+              maintenance = (
+                  "archive down for maintenance" in combined
+                  or "restoring services" in combined
+              )
+              if maintenance:
+                  status["status"] = "archive_maintenance"
+                  status["interpretation"] = (
+                      "ESA explicitly reported archive maintenance. No Gaia product was retrieved; "
+                      "downstream evidence construction is skipped. This is not a source-level "
+                      "non-detection or evidence of physical absence."
+                  )
+                  (root / "gaia_datalink_fetch_status.json").write_text(
+                      json.dumps(status, indent=2, sort_keys=True) + "\\n",
+                      encoding="utf-8",
+                  )
+                  with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                      output.write("retrieval_status=archive_maintenance\\n")
+                  print("ESA Gaia Archive is under maintenance; recording external availability and skipping data-dependent stages.")
+                  raise SystemExit(0)
               raise SystemExit(result.returncode)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("retrieval_status=success\\n")
           PY
 
       - name: Build Gaia UERE evidence record from the retrieved product
+        if: steps.gaia_fetch.outputs.retrieval_status == 'success'
         env:
           PYTHONPATH: src
         run: |
@@ -96,6 +120,7 @@ jobs:
             --output "$RUNNER_TEMP/gaia-dr3-kepler10/gaia_evidence_record.json"
 
       - name: Run UERE without injecting a candidate label
+        if: steps.gaia_fetch.outputs.retrieval_status == 'success'
         env:
           PYTHONPATH: src
         run: |
@@ -104,6 +129,7 @@ jobs:
             --output "$RUNNER_TEMP/gaia-dr3-kepler10/gaia_assessment.json"
 
       - name: Validate real Gaia evidence boundaries
+        if: steps.gaia_fetch.outputs.retrieval_status == 'success'
         run: |
           python - <<'PY'
           import json, os
