@@ -23,7 +23,14 @@
       "The four targets require independent review and MAST product validation before detector evaluation.",
       "The frozen sector subset is a matched evaluation window, not the full sector coverage reported by ExoFOP.",
       "No missing catalogue row, TCE listing, or unavailable product is interpreted as astrophysical absence."
-    ]
+    ],
+    "source_snapshot_artifact": {
+      "workflow_run_id": 49328857053,
+      "artifact_id": 16775073076,
+      "artifact_name": "exofop-tess-reference-pool-49328857053",
+      "artifact_zip_sha256": "292a479ac2d0361d83b3fd75a530bb567afa253d0fa333e2abd5f37b1b35bac2",
+      "retention_expires_at": "2027-01-13T16:00:22Z"
+    }
   },
   "targets": [
     {
