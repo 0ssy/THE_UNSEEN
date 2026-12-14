@@ -3,9 +3,9 @@
 ## Purpose and status
 
 This is a frozen, provisional four-target confounder cohort intended to test
-whether THE_UNSEEN can distinguish a catalogue-reported false transit candidate
-from a confirmed planetary interpretation while recognizing real astrophysical
-variability and observational limitations. It is **not** a signal-free negative
+whether THE_UNSEEN can recognize source-reported false-positive transit candidates
+and distinguish them from other catalogued TESS reference targets while recognizing
+real astrophysical variability and observational limitations. It is **not** a signal-free negative
 control set and is not representative of the TESS target population.
 
 The cohort is pending independent scientific review and MAST product
