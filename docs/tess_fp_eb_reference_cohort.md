@@ -111,8 +111,8 @@ not ground truth established by this project.
 The matched-pair workflow passed on 2026-12-14 (run `49340944364`, artifact
 `16785640248`, ZIP SHA-256
 `0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725`).
-It retrieved and verified five FP/EB target products and four matched-reference
-products across the selected sector pairs. All nine products were public,
+It retrieved and verified five FP/EB target products and five matched-reference
+products across the selected sector pairs. All ten products were public,
 SPOC-authored, 120-second cadence, and had verified `PDCSAP_FLUX` semantics.
 FITS and extracted CSV SHA-256 values are preserved in
 `data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
