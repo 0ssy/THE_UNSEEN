@@ -245,5 +245,20 @@
       "fits_ticid_verified": true,
       "fits_sector_verified": true
     }
-  ]
+  ],
+  "revalidation": {
+    "workflow_run_id": 49345953889,
+    "artifact_id": 16786073652,
+    "artifact_name": "tess-fp-eb-matched-pair-products-49345953889",
+    "artifact_zip_sha256": "d1caa1a6e6abb368aea81f2c67363602b44f2461def694ae6ee1df2e99c34dc8",
+    "validation_status": "passed",
+    "errors": [],
+    "products_verified": 10,
+    "target_manifest_sha256": "9c01c28b3abdc891ab58d574ff030ed3ad3566549de5cc83d537017fae2d8e63",
+    "reference_manifest_sha256": "f54606e9fddb9374257c824fba8c4e6bd70a951ea3040e24525f3eaabe4eb495",
+    "target_retrieval_started_at_utc": "2026-12-14T17:23:03.695355+00:00",
+    "target_retrieved_at_utc": "2026-12-14T17:23:10.793359+00:00",
+    "reference_retrieval_started_at_utc": "2026-12-14T17:23:12.638469+00:00",
+    "reference_retrieved_at_utc": "2026-12-14T17:23:17.766684+00:00"
+  }
 }
