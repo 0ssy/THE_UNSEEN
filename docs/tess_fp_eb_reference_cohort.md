@@ -22,8 +22,7 @@ at `2026-12-14T16:00:19.460589+00:00`. The raw TOI CSV SHA-256 is:
 The corresponding source-pool artifact was GitHub Actions run
 `49328857053`, artifact `16775073076`, ZIP SHA-256
 `292a479ac2d0361d83b3fd75a530bb567afa253d0fa333e2abd5f37b1b35bac2`.
-The artifact is retained for 90? No: its actual GitHub retention was 30 days and
-expires `2027-01-13T16:00:22Z`; the manifest records this limitation. The raw
+The artifact is retained for 30 days and expires `2027-01-13T16:00:22Z`; the manifest records this limitation. The raw
 TOI rows' relevant fields and source comments are also copied into the manifest
 for durable review.
 
