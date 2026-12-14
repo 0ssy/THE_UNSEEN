@@ -8,7 +8,7 @@ This tracker follows the supplied master closeout plan. An implementation milest
 
 ## Merged engineering work snapshot (2026-12-13)
 
-All implementation pull requests through #32, including PR #30, are merged into `main`. PR #14, #16, #27, and #30 reconciled project documentation; PR #15 added the target-level TESS cross-product evidence bundle; PR #20–#25 expanded the Exo.MAST/MAST archive cohort, same-search linkage workflow, multi-TCE product audit, and metadata-only reference audit from five to 11 targets. PR #26 added the expanded live-light-curve injection pilot; PR #28 completed its ten-epoch random-phase replication; PR #29 and #32 recorded both result sets. PR #31 adds a Gaia DR3 DataLink fetcher; its unit tests, including the new remote-disconnect retry regression, pass, but live retrieval still fails because ESA reports an internal database-connection HTTP 500. No real Gaia product is claimed. Merge commits preserved branch ancestry; no force-pushes or destructive conflict resolutions were used. A green workflow verifies only the tested software path and does not independently validate scientific assumptions.
+All implementation pull requests through #32, including PR #30, are merged into `main`. PR #14, #16, #27, and #30 reconciled project documentation; PR #15 added the target-level TESS cross-product evidence bundle; PR #20–#25 expanded the Exo.MAST/MAST archive cohort, same-search linkage workflow, multi-TCE product audit, and metadata-only reference audit from five to 11 targets. PR #26 added the expanded live-light-curve injection pilot; PR #28 completed its ten-epoch random-phase replication; PR #29 and #32 recorded both result sets. PR #31 is merged and adds a Gaia DR3 DataLink fetcher and evidence adapter. Its software checks pass. The live integration workflow completed with ESA explicitly reporting archive maintenance; no Gaia product was retrieved or validated, and the service state is not a source-level non-detection. Merge commits preserved branch ancestry; no force-pushes or destructive conflict resolutions were used. A green workflow verifies only the tested software path and does not independently validate scientific assumptions.
 
 | Pull request | Merged work | Evidence boundary |
 |---|---|---|
@@ -39,7 +39,7 @@ All implementation pull requests through #32, including PR #30, are merged into 
 | [#28](https://github.com/0ssy/THE_UNSEEN/pull/28) | Ten-epoch random-phase injection replication | Merged; 990 trials on the same 11 targets and 21 identical FITS/processed products: 400 exact (40.4%), 160 aliases (16.2%), 430 misses (43.4%). Random-phase replication only. |
 | [#29](https://github.com/0ssy/THE_UNSEEN/pull/29) | Record first 11-target TESS injection-recovery results | Merged; commits aggregate/per-target/per-configuration metrics, 21 FITS and processed-product hashes, and run provenance. |
 | [#30](https://github.com/0ssy/THE_UNSEEN/pull/30) | Document expanded TESS injection results | Merged; documents the 198-trial pilot, 990-trial random-phase replication, per-target variation, product hashes, and scientific limits. |
-| [#31](https://github.com/0ssy/THE_UNSEEN/pull/31) | Gaia DR3 DataLink fetcher and real-source integration | Open; unit tests and remote-disconnect retry regression pass. Live retrieval still fails with ESA DataLink HTTP 500 (`dl_auxiliary_schema.join_tap_aux` database connection). No Gaia product retrieved or validated. |
+| [#31](https://github.com/0ssy/THE_UNSEEN/pull/31) | Gaia DR3 DataLink fetcher and evidence adapter | Merged; unit tests and software checks pass. Live integration recorded ESA archive maintenance; no Gaia product retrieved or validated. This is an archive-availability result, not a source non-detection. |
 | [#32](https://github.com/0ssy/THE_UNSEEN/pull/32) | Record ten-epoch TESS phase replication results | Merged; 990-trial aggregate/per-target/per-configuration results and cross-run FITS/processed-product hash identity. |
 
 ### Verified integration checks
@@ -103,7 +103,7 @@ The ten-epoch random-phase replication completed in workflow run 49100838273 (ar
 
 The initial and replicated results are conditional on the same purposive 11-target sample, selected sectors, 120-second SPOC products, quality filter, and box-injection/BLS settings. The replication is random-phase robustness, not independent target generalization. The six added targets are known TOI/planet hosts and do not supply signal-free negative controls.
 
-The Gaia DataLink fetcher and adapter unit tests passed in PR #31, but live ESA DataLink retrieval failed twice: first with HTTP 500 due to an internal database connection error, then with a remote disconnect after bounded retries. No source product was obtained. The archive outage is an availability limitation, not a Gaia non-detection or a source-specific absence conclusion.
+The Gaia DataLink fetcher and adapter unit tests passed in merged PR #31. Its latest live integration run recorded ESA's explicit archive-maintenance response and retrieved no source product. This is an archive-availability limitation, not a Gaia non-detection or a source-specific absence conclusion.
 
 ## Next work in checklist order
 
@@ -181,9 +181,9 @@ The archive audit is metadata-only; no CSV rows, XML products, or light curves
 were downloaded by that workflow. It makes no claim about astrophysical
 absence, natural-population completeness, or detector performance.
 
-PR #31 (Gaia DR3 DataLink) remains open and unvalidated: live ESA DataLink
-retrieval has previously failed server-side, and no real Gaia product is
-counted as retrieved. Independent domain review, external reproduction,
+PR #31 (Gaia DR3 DataLink) is merged as software, but its live source
+integration remains unvalidated because ESA reported archive maintenance;
+no real Gaia product is counted as retrieved. Independent domain review, external reproduction,
 mission-calibrated likelihoods, alternative detector comparisons, clean-room
 reproduction, manuscript finalization, packaging/licensing, and archival
 release remain outstanding.
@@ -218,18 +218,33 @@ The matched-pair workflow passed for the v1.1 manifest in run
 `49340944364`, artifact `16785640248` (ZIP SHA-256
 `0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725`).
 It retrieved and verified all four FP/EB targets, all three matched reference
-targets, and nine public SPOC 120-second products. Each product passed FITS
+targets, and ten public SPOC 120-second products. Each product passed FITS
 TICID/SECTOR header checks, public-rights and SPOC-author checks, exposure
 checks, PDCSAP flux-semantics checks, and FITS/CSV hash verification. The
-MAST search-table `targetid` field was null for all nine products; FITS
+MAST search-table `targetid` field was null for all ten products; FITS
 headers independently verified exact target identity. Full product URIs and
 hashes are preserved in
 `data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
 
+The ten-product gate was revalidated after the v1.1 archive-audit provenance
+fields were frozen (run `49345953889`, artifact `16786073652`; ZIP SHA-256
+`d1caa1a6e6abb368aea81f2c67363602b44f2461def694ae6ee1df2e99c34dc8`). The
+revalidation used the current v1.1 target/reference manifest hashes and is
+recorded in the product provenance manifest.
 The product gate is complete, but this does not resolve Exo.MAST TCE-to-DV
-candidate identity or adjudicate source dispositions. Do not begin detector/
-UERE evaluation until exact TCE/XML identity checks and independent source
-review are complete.
+candidate identity or adjudicate source dispositions. A separate v1.1
+metadata-only Exo.MAST audit passed in run `49344080659`, artifact
+`16788520390` (ZIP SHA-256
+`07d575caa1d548a28b243df27893747438eef42f2867b8d26f4d19a520337b3d`):
+23 selected TCE metadata records had verified target identity; two DVT
+filename contexts matched the requested TIC/search/sector context and 21
+were different-context records. One RESFILE was DVT FITS (not comparable to
+a DVR XML filename); the other 22 were DVR XML filenames, none a literal
+match to the resolved XML filename. The two exact-context records are
+eligible for the separate CSV/XML/planet-number linkage audit, not yet for
+detector evaluation. PR #38 adds that follow-on audit. Do not begin
+detector/UERE evaluation until exact TCE/XML identity checks and independent
+source review are complete.
 
 The reference roles do not supply labels to the detector. In particular,
 TOI 1242.01 is PC/PC in the frozen ExoFOP source snapshot; that source status
