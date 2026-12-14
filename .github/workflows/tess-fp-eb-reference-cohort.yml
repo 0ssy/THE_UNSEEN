@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "data/manifests/tess_fp_eb_reference_cohort_v1_1.json"
-      - "data/manifests/tess_fp_eb_reference_cohort_v1_1.json"
       - "data/manifests/tess_fp_eb_matched_reference_targets_v1_1.json"
       - "src/unseen/tess_cohort_manifest.py"
       - "src/unseen/tess_exomast_reference_cohort.py"
