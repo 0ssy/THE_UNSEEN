@@ -71,7 +71,9 @@ def parse_csv_snapshot(payload: bytes, table_kind: str) -> list[dict]:
         tic = _pick(row, ("TIC ID", "TIC", "tid", "ticid"))
         if not tic or not re.fullmatch(r"[0-9]{1,16}", tic):
             continue
-        toi = _pick(row, ("TOI", "toi", "toidesc", "ctoi", "ctoi desc"))
+        toi = _pick(row, ("TOI", "toi", "toidesc", "ctoi", "ctoi desc", "Candidate Name"))
+        candidate_tic = _pick(row, ("Candidate TIC ID", "candidate tic"))
+        candidate_name = _pick(row, ("Candidate Name",))
         disposition = _pick(row, ("TFOPWG Disposition", "tfopwgdisp", "disposition", "Initial Community Disposition"))
         sectors = _pick(row, ("Sectors", "sectors"))
         tmag = _pick(row, ("TESS Mag", "TMag", "tmag"))
@@ -79,6 +81,8 @@ def parse_csv_snapshot(payload: bytes, table_kind: str) -> list[dict]:
             "target_id": f"TIC {tic}",
             "tic_id": tic,
             "catalogue_entry_id": toi,
+            "candidate_tic_id": candidate_tic,
+            "candidate_name": candidate_name,
             "disposition_code": disposition.upper() if disposition else None,
             "disposition_stratum": DISPOSITION_MAP.get(disposition.upper()) if disposition else None,
             "sectors_raw": sectors,
@@ -101,6 +105,8 @@ def build_candidate_pool(toi_rows: list[dict], ctoi_rows: list[dict]) -> list[di
                 "tic_id": tic,
                 "toi_entries": [],
                 "ctoi_entries": [],
+                "candidate_tic_ids_reported": [],
+                "candidate_names_reported": [],
                 "observed_sector_values_reported": [],
                 "tmag_values_reported": [],
                 "source_dispositions": [],
@@ -112,6 +118,10 @@ def build_candidate_pool(toi_rows: list[dict], ctoi_rows: list[dict]) -> list[di
                 "source_row_number": row["source_row_number"],
             }
             target["toi_entries" if kind == "toi" else "ctoi_entries"].append(entry)
+            if row.get("candidate_tic_id") and row["candidate_tic_id"] not in target["candidate_tic_ids_reported"]:
+                target["candidate_tic_ids_reported"].append(row["candidate_tic_id"])
+            if row.get("candidate_name") and row["candidate_name"] not in target["candidate_names_reported"]:
+                target["candidate_names_reported"].append(row["candidate_name"])
             if row["sectors_raw"]:
                 target["observed_sector_values_reported"].append(row["sectors_raw"])
             if row["tmag_raw"]:
