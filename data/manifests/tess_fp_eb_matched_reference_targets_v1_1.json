@@ -5,7 +5,7 @@
   "frozen_at_utc": "2026-12-14T16:53:12Z",
   "selection_protocol": {
     "purpose": "Retrieve and verify matched reference-target SPOC products for the provisional TESS FP/EB confounder cohort. These targets are reference contexts only and are not supplied as labels to the detector.",
-    "status": "frozen_pending_MAST_product_verification",
+    "status": "products_verified_pending_TCE_identity_and_independent_review",
     "source_snapshot_sha256": "0f6cd13e543180f0360e5241cc84aea0801a4bd0ef8924319de9d680a3daf8eb",
     "source_snapshot_artifact": {
       "workflow_run_id": 49328857053,
@@ -20,7 +20,18 @@
       "ExoFOP dispositions are source statements and may differ from published literature context.",
       "No missing product or TCE is interpreted as astrophysical absence.",
       "The reference cohort is purposive and not a representative sample."
-    ]
+    ],
+    "matched_pair_product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+    "matched_pair_product_artifact": {
+      "workflow_run_id": 49340944364,
+      "artifact_id": 16785640248,
+      "artifact_name": "tess-fp-eb-matched-pair-products-49340944364",
+      "artifact_zip_sha256": "0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725",
+      "validation_status": "passed",
+      "retention_days": 90,
+      "target_manifest_sha256": "10ec32817bfe4bb0adb30e12dc31b889bd2fda2e5a0679b105143e214bebd0e6",
+      "reference_manifest_sha256": "c63a2657913bbb4383302398e81d2ef844407ed36a814f7b9aee7a11008a3b5c"
+    }
   },
   "targets": [
     {
@@ -49,7 +60,16 @@
       ],
       "matched_cohort_targets": [
         "TIC 349786918"
-      ]
+      ],
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          4,
+          5
+        ]
+      }
     },
     {
       "target_id": "TIC 198212955",
@@ -78,7 +98,16 @@
       "matched_cohort_targets": [
         "TIC 233681149",
         "TIC 233503636"
-      ]
+      ],
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          14,
+          40
+        ]
+      }
     },
     {
       "target_id": "TIC 235683377",
@@ -105,7 +134,15 @@
       ],
       "matched_cohort_targets": [
         "TIC 237101326"
-      ]
+      ],
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          56
+        ]
+      }
     }
   ]
 }
