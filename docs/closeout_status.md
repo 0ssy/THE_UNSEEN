@@ -116,3 +116,26 @@ The Gaia DataLink fetcher and adapter unit tests passed in PR #31, but live ESA 
 7. Complete clean-room reproduction, legacy CLI coverage, manuscript authorship, packaging, licensing review, DOI/archive preparation, and explicit owner release authorization.
 
 Phase 3 remains partial: the TESS XML and current-schema CSV adapters each have only a single real-product integration; PR #15 adds a target-level bundle, and one real same-search candidate product-link example exists, but multi-target candidate identity is not validated. The five-target archive audit found only five exact DVT filename-context matches among 73 returned records; 68 were different search/sector contexts. The legacy CSV schema remains unsupported, Gaia remains unresolved, and common detector comparison remains open. Phase 4 remains partial: the 11-target TESS injection pilot is purposive (21 public 120-second products, 198 trials, 37.9% exact recovery) and its ten-epoch random-phase replication adds 990 trials (40.4% exact, 16.2% aliases). The six additional planet-host targets are not signal-free negative controls, and this is not natural-population completeness. Independent quiet-star controls and alternative detector comparisons remain open. Phase 5 remains partial: new-family and alternative physical/instrument-model validation plus expert-reviewed failure analysis remain open. Phase 6 has synthetic information-gain, model-misspecification, and stopping-rule experiments; mission-calibrated likelihoods and realistic observing costs remain open. Phase 7 has passing tests across Python 3.10–3.12 on PR #32 and on the Gaia fetcher/adapter unit-test job; legacy CLI coverage and full clean-room reproduction remain open. The Gaia live DataLink source integration is blocked by archive-side errors and is not counted as a real-data validation. Phase 8 documentation is updated but legacy reproduction instructions need consolidation. Phase 9 has a complete draft manuscript. Phase 10 remains blocked on authorship, packaging, archival release, and authorization. Phase 11 invitations are pending; expert review and independent reproduction have not begun.
+
+## 2026-12-14 update — frozen TESS cohort manifest gate
+
+PR #34 was merged to main as `02901db3b3a1a25521e15b1964cc8d2d6be8155b`.
+The new `unseen-validate-tess-cohort` CLI and unit tests enforce the
+preregistered target-level manifest fields, catalogue snapshot provenance,
+source references, and label-scope restrictions. In particular, a
+catalogue-quiet comparison target cannot be labelled as an astrophysical
+absence, and an explicit false-positive/nonplanetary case must include a
+catalogue identifier and disposition source.
+
+The final PR head passed the Python 3.10, 3.11, and 3.12 regression suites,
+archive audits, real-data injection pilot, Bayesian follow-up, cross-reference,
+multi-TCE linkage, and second-candidate linkage workflows. Sourcery review was
+skipped because its review limit had been reached; no Sourcery review is
+claimed. This is a structural/provenance validation tool only. It does not
+select targets, verify remote source truth, retrieve archive products, or
+supply astrophysical labels.
+
+The next TESS cohort milestone remains source-backed target selection and
+independent review, followed by archive-product retrieval and frozen
+eligibility checks. No new comparison targets are claimed as selected or
+scored by this merge.
