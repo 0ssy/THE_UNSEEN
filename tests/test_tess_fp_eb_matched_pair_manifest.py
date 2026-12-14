@@ -35,8 +35,8 @@ class TessFpEbMatchedPairManifestTests(unittest.TestCase):
         self.assertEqual(products["validation_status"], "passed")
         self.assertTrue(products["validation"]["valid"])
         self.assertEqual(products["validation"]["errors"], [])
-        self.assertEqual(products["validation"]["products_verified"], 9)
-        self.assertEqual(len(products["products"]), 9)
+        self.assertEqual(products["validation"]["products_verified"], 10)
+        self.assertEqual(len(products["products"]), 10)
         seen = set()
         for product in products["products"]:
             key = (product["role"], product["target_id"], int(product["sector"]))
