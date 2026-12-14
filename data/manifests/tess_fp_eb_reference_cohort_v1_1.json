@@ -5,7 +5,7 @@
   "frozen_at_utc": "2026-12-14T16:53:12Z",
   "selection_protocol": {
     "protocol_version": "1.1",
-    "status": "frozen_provisional_pending_reference_product_and_independent_review",
+    "status": "products_verified_pending_TCE_identity_and_independent_review",
     "basis": "Four ExoFOP-TESS TOI targets with source-reported TFOPWG FP and TESS EB dispositions, matched to existing TESS reference targets by absolute TESS-magnitude difference <= 1.0 mag and at least one sector supported by the target's public 120-second SPOC product inventory and the reference target's source-sector record. Reference-side MAST product retrieval remains a required gate.",
     "selection_method": "Purposive matched confounder cohort; not random, representative, or signal-free. Product-sector availability is a selection constraint, not an astrophysical label.",
     "labels_provided_to_audit": false,
@@ -38,6 +38,17 @@
       "artifact_name": "tess-fp-eb-selected-sector-products-49339585878",
       "artifact_zip_sha256": "382b8f1d6886a6963ff13e335b9d34611f01fabf74bb33172446d8b7d0b7d35eb9",
       "note": "The run intentionally tested the superseded sector selections. One target's selected sectors 14-16 were retrieved; other targets' available 120-second SPOC sector inventories were recorded. The run failed its old selection gate and is used only as archive-availability evidence."
+    },
+    "matched_pair_product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+    "matched_pair_product_artifact": {
+      "workflow_run_id": 49340944364,
+      "artifact_id": 16785640248,
+      "artifact_name": "tess-fp-eb-matched-pair-products-49340944364",
+      "artifact_zip_sha256": "0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725",
+      "validation_status": "passed",
+      "retention_days": 90,
+      "target_manifest_sha256": "10ec32817bfe4bb0adb30e12dc31b889bd2fda2e5a0679b105143e214bebd0e6",
+      "reference_manifest_sha256": "c63a2657913bbb4383302398e81d2ef844407ed36a814f7b9aee7a11008a3b5c"
     }
   },
   "targets": [
@@ -99,7 +110,7 @@
           "reference TOI source-sector list"
         ],
         "detector_or_uere_outputs_used": false,
-        "match_status": "pending_reference_MAST_product_verification",
+        "match_status": "matched_pair_public_SPOC_products_verified",
         "candidate_source_sector_ids": [
           1,
           2,
@@ -140,6 +151,15 @@
           88,
           89,
           90
+        ]
+      },
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          4,
+          5
         ]
       }
     },
@@ -199,7 +219,7 @@
           "reference TOI source-sector list"
         ],
         "detector_or_uere_outputs_used": false,
-        "match_status": "reference_sector_14_product_observed_in_prior_pilot",
+        "match_status": "matched_pair_public_SPOC_products_verified",
         "candidate_source_sector_ids": [
           14,
           15,
@@ -238,6 +258,14 @@
           84,
           85,
           86
+        ]
+      },
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          14
         ]
       }
     },
@@ -297,7 +325,7 @@
           "reference TOI source-sector list"
         ],
         "detector_or_uere_outputs_used": false,
-        "match_status": "pending_reference_MAST_product_verification",
+        "match_status": "matched_pair_public_SPOC_products_verified",
         "candidate_source_sector_ids": [
           14,
           15,
@@ -336,6 +364,14 @@
           83,
           84,
           86
+        ]
+      },
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          56
         ]
       }
     },
@@ -395,7 +431,7 @@
           "reference TOI source-sector list"
         ],
         "detector_or_uere_outputs_used": false,
-        "match_status": "reference_sector_40_product_observed_in_prior_pilot",
+        "match_status": "matched_pair_public_SPOC_products_verified",
         "candidate_source_sector_ids": [
           14,
           15,
@@ -430,6 +466,14 @@
           83,
           85,
           86
+        ]
+      },
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          40
         ]
       }
     }
