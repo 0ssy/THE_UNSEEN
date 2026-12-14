@@ -63,6 +63,7 @@ jobs:
           import os
           import re
           from pathlib import Path
+          from astropy.io import fits
 
           root = Path(os.environ["ROOT"])
           requested = json.loads(Path(os.environ["TARGET_MANIFEST"]).read_text())
@@ -122,6 +123,27 @@ jobs:
                       errors.append(f"{target_id}: CSV file missing: {source['path']}.")
                   elif hashlib.sha256(csv_path.read_bytes()).hexdigest() != meta.get("raw_csv_sha256"):
                       errors.append(f"{target_id}: raw CSV hash mismatch: {source['path']}.")
+                  fits_candidates = list((root / "fits").rglob(str(meta.get("product_filename") or "")))
+                  if len(fits_candidates) != 1:
+                      errors.append(f"{target_id}: expected one downloaded FITS file; found {len(fits_candidates)}.")
+                  else:
+                      fits_path = fits_candidates[0]
+                      if hashlib.sha256(fits_path.read_bytes()).hexdigest() != meta.get("fits_sha256"):
+                          errors.append(f"{target_id}: FITS hash mismatch: {fits_path.name}.")
+                      with fits.open(fits_path, memmap=True) as hdus:
+                          headers = [hdu.header for hdu in hdus]
+                          tic_values = {
+                              str(header.get("TICID")).strip()
+                              for header in headers if header.get("TICID") is not None
+                          }
+                          sector_values = {
+                              str(header.get("SECTOR")).strip()
+                              for header in headers if header.get("SECTOR") is not None
+                          }
+                      if target_digits not in tic_values:
+                          errors.append(f"{target_id}: FITS TICID headers do not verify the requested target.")
+                      if sector not in sector_values:
+                          errors.append(f"{target_id}: FITS SECTOR headers do not verify sector {sector}.")
                   products.append({
                       "sector": sector,
                       "product_filename": meta.get("product_filename"),
