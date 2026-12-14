@@ -1,0 +1,169 @@
+name: TESS FP/EB selected-sector SPOC product retrieval gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/manifests/tess_fp_eb_reference_cohort_draft.json"
+      - "src/unseen/fetch_tess_cohort.py"
+      - "tests/test_fetch_tess_cohort.py"
+      - "pyproject.toml"
+      - ".github/workflows/tess-fp-eb-selected-sector-products.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: tess-fp-eb-selected-sector-products-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  retrieve-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run cohort fetcher regression tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_fetch_tess_cohort.py" -v
+
+      - name: Retrieve public SPOC 120-second products for frozen target-sector pairs
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.fetch_tess_cohort \
+            --target-manifest data/manifests/tess_fp_eb_reference_cohort_draft.json \
+            --output-dir "$RUNNER_TEMP/tess-fp-eb-products" \
+            --max-products-per-target 20 \
+            --exptime-seconds 120
+
+      - name: Verify exact target identity, selected sectors, provenance and PDCSAP semantics
+        env:
+          ROOT: ${{ runner.temp }}/tess-fp-eb-products
+          TARGET_MANIFEST: data/manifests/tess_fp_eb_reference_cohort_draft.json
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          root = Path(os.environ["ROOT"])
+          requested = json.loads(Path(os.environ["TARGET_MANIFEST"]).read_text())
+          raw_path = root / "raw_cohort_manifest.json"
+          raw = json.loads(raw_path.read_text())
+          expected = {
+              item["target_id"]: {str(int(s)) for s in item["sector_ids"]}
+              for item in requested["targets"]
+          }
+          observations = {item["target_id"]: item for item in raw["observations"]}
+          errors = []
+          summary = {
+              "cohort_id": raw["cohort_id"],
+              "target_manifest_sha256": raw["target_manifest_sha256"],
+              "requested_target_count": len(expected),
+              "retrieved_target_count": len(observations),
+              "targets": [],
+              "unavailable_targets": raw["unavailable_targets"],
+              "download_errors": raw["download_errors"],
+          }
+
+          if len(observations) != len(expected):
+              errors.append(
+                  f"Expected all {len(expected)} targets; retrieved {len(observations)}."
+              )
+
+          for target_id, expected_sectors in expected.items():
+              observation = observations.get(target_id)
+              if observation is None:
+                  errors.append(f"{target_id}: no retrieved observation.")
+                  continue
+              seen_sectors = set()
+              products = []
+              target_digits = str(int(target_id.split()[-1]))
+              for source in observation["source_files"]:
+                  meta = source["mast_product_metadata"]
+                  sector = str(source.get("sector_id") or "")
+                  seen_sectors.add(sector)
+                  targetid = meta.get("targetid")
+                  if targetid is None or not str(int(float(targetid))) == target_digits:
+                      errors.append(f"{target_id}: MAST targetid mismatch for {meta.get('product_filename')}.")
+                  if sector not in expected_sectors:
+                      errors.append(f"{target_id}: unexpected sector {sector}.")
+                  if str(meta.get("data_rights", "")).lower() != "public":
+                      errors.append(f"{target_id}: product is not explicitly public.")
+                  if meta.get("author") != "SPOC":
+                      errors.append(f"{target_id}: product author is not SPOC.")
+                  if abs(float(meta.get("exptime_seconds") or -1) - 120.0) > 1e-6:
+                      errors.append(f"{target_id}: product exposure is not 120 seconds.")
+                  if meta.get("flux_semantics_verified") is not True or meta.get("flux_field") != "PDCSAP_FLUX":
+                      errors.append(f"{target_id}: product does not have verified PDCSAP_FLUX.")
+                  for key in ("fits_sha256", "raw_csv_sha256"):
+                      if not re.fullmatch(r"[0-9a-f]{64}", str(meta.get(key, ""))):
+                          errors.append(f"{target_id}: missing/invalid {key}.")
+                  csv_path = root / source["path"]
+                  if not csv_path.is_file():
+                      errors.append(f"{target_id}: CSV file missing: {source['path']}.")
+                  elif hashlib.sha256(csv_path.read_bytes()).hexdigest() != meta.get("raw_csv_sha256"):
+                      errors.append(f"{target_id}: raw CSV hash mismatch: {source['path']}.")
+                  products.append({
+                      "sector": sector,
+                      "product_filename": meta.get("product_filename"),
+                      "targetid": targetid,
+                      "exptime_seconds": meta.get("exptime_seconds"),
+                      "flux_field": meta.get("flux_field"),
+                      "fits_sha256": meta.get("fits_sha256"),
+                      "raw_csv_sha256": meta.get("raw_csv_sha256"),
+                  })
+              if seen_sectors != expected_sectors:
+                  errors.append(
+                      f"{target_id}: selected sectors {sorted(expected_sectors)}; "
+                      f"retrieved sectors {sorted(seen_sectors)}."
+                  )
+              summary["targets"].append({
+                  "target_id": target_id,
+                  "expected_sectors": sorted(expected_sectors, key=int),
+                  "retrieved_sectors": sorted(seen_sectors, key=int),
+                  "product_count": len(products),
+                  "products": products,
+              })
+
+          summary["valid"] = not errors
+          summary["errors"] = errors
+          summary["interpretation"] = (
+              "Archive product identity/provenance gate only. This does not verify Exo.MAST TCE-to-DV XML identity, "
+              "establish astrophysical dispositions, or authorize detector evaluation."
+          )
+          (root / "selected_sector_product_validation.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n"
+          )
+          print(json.dumps(summary, indent=2))
+          if errors:
+              raise SystemExit("Selected-sector SPOC product validation failed.")
+          PY
+
+      - name: Upload raw FITS, extracted CSVs and retrieval provenance on success or failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-fp-eb-selected-sector-products-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tess-fp-eb-products/**
+          if-no-files-found: warn
+          retention-days: 90
