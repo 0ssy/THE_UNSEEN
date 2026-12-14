@@ -1,0 +1,264 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_FP_EB_MATCHED_PAIR_PRODUCTS_V1_1_2026_12_14",
+  "validation_status": "passed",
+  "validation_scope": "Public SPOC product identity/provenance and matched-sector gate only; not TCE-to-DV XML linkage, source-disposition adjudication, detector evaluation, or astrophysical absence.",
+  "workflow": {
+    "name": "TESS FP/EB matched-pair SPOC product retrieval gate",
+    "run_id": 49340944364,
+    "artifact_id": 16785640248,
+    "artifact_name": "tess-fp-eb-matched-pair-products-49340944364",
+    "artifact_zip_sha256": "0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725",
+    "retention_days": 90
+  },
+  "target_retrieval": {
+    "manifest_path": "data/manifests/tess_fp_eb_reference_cohort_v1_1.json",
+    "manifest_sha256": "10ec32817bfe4bb0adb30e12dc31b889bd2fda2e5a0679b105143e214bebd0e6",
+    "started_at_utc": "2026-12-14T16:57:02.113762+00:00",
+    "completed_at_utc": "2026-12-14T16:59:09.898631+00:00"
+  },
+  "reference_retrieval": {
+    "manifest_path": "data/manifests/tess_fp_eb_matched_reference_targets_v1_1.json",
+    "manifest_sha256": "c63a2657913bbb4383302398e81d2ef844407ed36a814f7b9aee7a11008a3b5c",
+    "started_at_utc": "2026-12-14T16:59:11.639762+00:00",
+    "completed_at_utc": "2026-12-14T17:00:23.534718+00:00"
+  },
+  "query_defaults": {
+    "mission": "TESS",
+    "author": "SPOC",
+    "data_rights": "PUBLIC",
+    "exptime_seconds": 120,
+    "flux_field": "PDCSAP_FLUX",
+    "quality_bitmask_during_download": "none",
+    "time_system": "BTJD",
+    "lightkurve_version": "2.6.0",
+    "python_version": "3.12.16"
+  },
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "requested_target_count": 4,
+    "retrieved_target_count": 4,
+    "requested_reference_count": 3,
+    "retrieved_reference_count": 3,
+    "matched_pairs_verified": 4,
+    "products_verified": 10,
+    "verified_checks": [
+      "public data rights",
+      "SPOC author",
+      "120-second exposure",
+      "PDCSAP_FLUX column/value semantics",
+      "FITS SHA-256",
+      "extracted CSV SHA-256",
+      "FITS TICID header",
+      "FITS SECTOR header",
+      "exact target/reference selected-sector overlap",
+      "TESS magnitude difference <= 1.0"
+    ],
+    "note": "The MAST search-table targetid metadata field was null for all ten products; exact target identity was independently verified from each downloaded FITS TICID header.",
+    "target_products_verified": 5,
+    "reference_products_verified": 5
+  },
+  "matched_pairs": [
+    {
+      "target_id": "TIC 349786918",
+      "reference_target_id": "TIC 25155310",
+      "shared_sectors": [
+        4,
+        5
+      ],
+      "absolute_tmag_difference": 0.6427
+    },
+    {
+      "target_id": "TIC 233681149",
+      "reference_target_id": "TIC 198212955",
+      "shared_sectors": [
+        14
+      ],
+      "absolute_tmag_difference": 0.7943
+    },
+    {
+      "target_id": "TIC 237101326",
+      "reference_target_id": "TIC 235683377",
+      "shared_sectors": [
+        56
+      ],
+      "absolute_tmag_difference": 0.5339
+    },
+    {
+      "target_id": "TIC 233503636",
+      "reference_target_id": "TIC 198212955",
+      "shared_sectors": [
+        40
+      ],
+      "absolute_tmag_difference": 0.0074
+    }
+  ],
+  "products": [
+    {
+      "role": "fp_eb_target",
+      "target_id": "TIC 349786918",
+      "sector": 4,
+      "product_filename": "tess2018292075959-s0004-0000000349786918-0124-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2018292075959-s0004-0000000349786918-0124-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "bc96feb9b147290c6995182486caecd89ee58564b138793fd35b545c1086d838",
+      "raw_csv_sha256": "5b1aee0ff0816ddfe0b9fa22f0aafc15bc450a871201ba231f2791f88127ca60",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    },
+    {
+      "role": "fp_eb_target",
+      "target_id": "TIC 349786918",
+      "sector": 5,
+      "product_filename": "tess2018319095959-s0005-0000000349786918-0125-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2018319095959-s0005-0000000349786918-0125-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "c220ada3a9c0e33b69a6bdc9bad26b9ad79e7f5ce912f45c0f6354a6c61bcc7e",
+      "raw_csv_sha256": "c24f3ddf72a13d755bf9c503b6ebec4333e2e220971553c2e68b0fdff3d2cb90",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    },
+    {
+      "role": "fp_eb_target",
+      "target_id": "TIC 233681149",
+      "sector": 14,
+      "product_filename": "tess2019198215352-s0014-0000000233681149-0150-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2019198215352-s0014-0000000233681149-0150-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "95fcebefd7bb57d3e5214a59139f7dd9f9e114900bba932cf3cb141bd05c843d",
+      "raw_csv_sha256": "62cca6a1263212cc58b9488bbc1efa472cad43e6d7ca5158184813dc34ccc188",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    },
+    {
+      "role": "fp_eb_target",
+      "target_id": "TIC 237101326",
+      "sector": 56,
+      "product_filename": "tess2022244194134-s0056-0000000237101326-0243-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2022244194134-s0056-0000000237101326-0243-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "63678c0bc6ff766a1ef2fbe11cee57c5dc8e6629c6796fc9e3c1c4f764e02a53",
+      "raw_csv_sha256": "bd19380b4bb0aa3f8106a478de7032ac862b2000748775b9db80925861d0f3de",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    },
+    {
+      "role": "fp_eb_target",
+      "target_id": "TIC 233503636",
+      "sector": 40,
+      "product_filename": "tess2021175071901-s0040-0000000233503636-0211-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2021175071901-s0040-0000000233503636-0211-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "b66e03feee71ff0450c892d4c89ba158b47cad1618b52fb406b9388f75abd6a0",
+      "raw_csv_sha256": "19e941948f375ae6f28e7b3fa88881451f6e0388134a276bdd66d89db9b33b41",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    },
+    {
+      "role": "matched_reference",
+      "target_id": "TIC 25155310",
+      "sector": 4,
+      "product_filename": "tess2018292075959-s0004-0000000025155310-0124-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2018292075959-s0004-0000000025155310-0124-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "af42661de8ede03b0f7757a70275d924c5f14497753a7ca6f6b891e4872c95a7",
+      "raw_csv_sha256": "07d1cbb06fc0f7efbd15f5fde93ba4c7c32f3faf742d80a798a5f52151295de4",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    },
+    {
+      "role": "matched_reference",
+      "target_id": "TIC 25155310",
+      "sector": 5,
+      "product_filename": "tess2018319095959-s0005-0000000025155310-0125-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2018319095959-s0005-0000000025155310-0125-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "346931842b837f17938cb787904738b251560540df78278f38cec55a04045c1b",
+      "raw_csv_sha256": "2064aae85504a434b262e78dfeee7b946d2c6cc6bc6b98673378d653ccce6885",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    },
+    {
+      "role": "matched_reference",
+      "target_id": "TIC 198212955",
+      "sector": 14,
+      "product_filename": "tess2019198215352-s0014-0000000198212955-0150-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2019198215352-s0014-0000000198212955-0150-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "43f828ed47012eb847bf5f1870f56586589a72db94b30ee8970955956e260d9c",
+      "raw_csv_sha256": "f723cf4ff5c002fa28e023a64855100ba237c3374ae768ea77b788588ab88c4b",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    },
+    {
+      "role": "matched_reference",
+      "target_id": "TIC 198212955",
+      "sector": 40,
+      "product_filename": "tess2021175071901-s0040-0000000198212955-0211-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2021175071901-s0040-0000000198212955-0211-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "7149b73aaabf98a8a2aa2db2be3342a08eea96ff9c3dbe3650c33c142772b9cc",
+      "raw_csv_sha256": "5eee6213dece935150402be1ebdc224aff3b73f9932c06467863e078251f8b1b",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    },
+    {
+      "role": "matched_reference",
+      "target_id": "TIC 235683377",
+      "sector": 56,
+      "product_filename": "tess2022244194134-s0056-0000000235683377-0243-s_lc.fits",
+      "data_uri": "mast:TESS/product/tess2022244194134-s0056-0000000235683377-0243-s_lc.fits",
+      "author": "SPOC",
+      "data_rights": "PUBLIC",
+      "exptime_seconds": 120,
+      "flux_field": "PDCSAP_FLUX",
+      "fits_sha256": "1dac8d7785c989390bb60e7c73ce8676bdc6c5d4e31f2c06cb5eaa570251cb51",
+      "raw_csv_sha256": "94d614538dc1cf142f6cb4434f71946de666f519b958f803980d7df185736c5e",
+      "fits_ticid_verified": true,
+      "fits_sector_verified": true
+    }
+  ],
+  "revalidation": {
+    "workflow_run_id": 49345953889,
+    "artifact_id": 16786073652,
+    "artifact_name": "tess-fp-eb-matched-pair-products-49345953889",
+    "artifact_zip_sha256": "d1caa1a6e6abb368aea81f2c67363602b44f2461def694ae6ee1df2e99c34dc8",
+    "validation_status": "passed",
+    "errors": [],
+    "products_verified": 10,
+    "target_manifest_sha256": "9c01c28b3abdc891ab58d574ff030ed3ad3566549de5cc83d537017fae2d8e63",
+    "reference_manifest_sha256": "f54606e9fddb9374257c824fba8c4e6bd70a951ea3040e24525f3eaabe4eb495",
+    "target_retrieval_started_at_utc": "2026-12-14T17:23:03.695355+00:00",
+    "target_retrieved_at_utc": "2026-12-14T17:23:10.793359+00:00",
+    "reference_retrieval_started_at_utc": "2026-12-14T17:23:12.638469+00:00",
+    "reference_retrieved_at_utc": "2026-12-14T17:23:17.766684+00:00"
+  }
+}

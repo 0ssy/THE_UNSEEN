@@ -22,6 +22,7 @@ from .tess_exomast_cross_reference import (
     _response_target_ids,
 )
 from .tess_mast_dvr_product_resolver import (
+    classify_dv_resfile,
     select_dvr_product_for_obs_id,
     select_exact_dvr_product,
 )
@@ -307,6 +308,9 @@ def audit_reference_cohort(
         "tce_csv_archive_head_not_probed_count": 0,
         "resfile_exact_match_tce_record_count": 0,
         "resfile_manifest_mismatch_tce_record_count": 0,
+        "resfile_dvt_fits_not_comparable_count": 0,
+        "resfile_unknown_type_count": 0,
+        "resfile_missing_count": 0,
         "truncated_target_count": 0,
     }
     unique_dvr_xml_data_uris = set()
@@ -455,10 +459,12 @@ def audit_reference_cohort(
             tess_datetime = data_header.get("TESSDatetime")
             dv_filename = primary_header.get("dvFileName")
             resfile = primary_header.get("RESFILE")
+            resfile_kind = classify_dv_resfile(resfile)
             record["dv_metadata"] = {
                 "tess_datetime": tess_datetime,
                 "dv_filename": dv_filename,
                 "resfile": resfile,
+                "resfile_product_type": resfile_kind,
                 "dv_version": primary_header.get("DVVERSN"),
                 "processing_version": primary_header.get("PROCVER"),
                 "data_release": primary_header.get("DATA_REL"),
@@ -497,7 +503,11 @@ def audit_reference_cohort(
             else:
                 if dvt_obs_id:
                     try:
-                        exact_resfile = select_exact_dvr_product(products, resfile) if isinstance(resfile, str) and resfile else None
+                        exact_resfile = (
+                            select_exact_dvr_product(products, resfile)
+                            if resfile_kind == "dvr_xml"
+                            else None
+                        )
                         if exact_resfile and exact_resfile["status"] == "exact_product_resolved":
                             xml_selection = {
                                 **exact_resfile,
@@ -506,7 +516,9 @@ def audit_reference_cohort(
                             }
                         else:
                             xml_selection = select_dvr_product_for_obs_id(
-                                products, dvt_obs_id, preferred_filename=resfile
+                                products,
+                                dvt_obs_id,
+                                preferred_filename=resfile if resfile_kind == "dvr_xml" else None,
                             )
                         record["dvr_xml_manifest_status"] = xml_selection["status"]
                         if xml_selection.get("product"):
@@ -515,16 +527,38 @@ def audit_reference_cohort(
                                 "product_filename": product.get("productFilename"),
                                 "data_uri": product.get("dataURI"),
                                 "product_subgroup": product.get("productSubGroupDescription"),
-                                "resfile_matches_manifest": xml_selection.get("preferred_filename_matches", False),
+                                "resfile_matches_manifest": (
+                                    xml_selection.get("preferred_filename_matches", False)
+                                    if resfile_kind == "dvr_xml"
+                                    else None
+                                ),
+                                "resfile_comparison_status": (
+                                    "exact_dvr_xml_filename_match"
+                                    if resfile_kind == "dvr_xml" and xml_selection.get("preferred_filename_matches")
+                                    else "different_dvr_xml_filename_but_dvt_observation_id_resolved"
+                                    if resfile_kind == "dvr_xml"
+                                    else "not_comparable_resfile_names_dvt_fits"
+                                    if resfile_kind == "dvt_fits"
+                                    else "missing_resfile"
+                                    if resfile_kind == "missing"
+                                    else "unrecognized_resfile_product_type"
+                                ),
                             }
                             summary["dvr_xml_product_resolved_tce_record_count"] += 1
                             if isinstance(product.get("dataURI"), str):
                                 unique_dvr_xml_data_uris.add(product["dataURI"])
                                 target_xml_data_uris.add(product["dataURI"])
-                            if xml_selection.get("preferred_filename_matches"):
-                                summary["resfile_exact_match_tce_record_count"] += 1
+                            if resfile_kind == "dvr_xml":
+                                if xml_selection.get("preferred_filename_matches"):
+                                    summary["resfile_exact_match_tce_record_count"] += 1
+                                else:
+                                    summary["resfile_manifest_mismatch_tce_record_count"] += 1
+                            elif resfile_kind == "dvt_fits":
+                                summary["resfile_dvt_fits_not_comparable_count"] += 1
+                            elif resfile_kind == "missing":
+                                summary["resfile_missing_count"] += 1
                             else:
-                                summary["resfile_manifest_mismatch_tce_record_count"] += 1
+                                summary["resfile_unknown_type_count"] += 1
                     except Exception as exc:
                         record["dvr_xml_manifest_status"] = "manifest_selection_error"
                         record["dvr_xml_manifest_error"] = f"{type(exc).__name__}: {exc}"

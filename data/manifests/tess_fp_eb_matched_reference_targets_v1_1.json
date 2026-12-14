@@ -1,0 +1,155 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_FP_EB_MATCHED_REFERENCE_TARGETS_V1_1_2026_12_14",
+  "protocol_version": "1.1",
+  "frozen_at_utc": "2026-12-14T16:53:12Z",
+  "selection_protocol": {
+    "purpose": "Retrieve and verify matched reference-target SPOC products for the provisional TESS FP/EB confounder cohort. These targets are reference contexts only and are not supplied as labels to the detector.",
+    "status": "products_verified_pending_exact_TCE_XML_linkage_and_independent_review",
+    "source_snapshot_sha256": "0f6cd13e543180f0360e5241cc84aea0801a4bd0ef8924319de9d680a3daf8eb",
+    "source_snapshot_artifact": {
+      "workflow_run_id": 49328857053,
+      "artifact_id": 16775073076,
+      "artifact_name": "exofop-tess-reference-pool-49328857053",
+      "artifact_zip_sha256": "292a479ac2d0361d83b3fd75a530bb567afa253d0fa333e2abd5f37b1b35bac2"
+    },
+    "selection_rule": "Each reference target is matched to at least one frozen FP/EB target by TESS magnitude difference <= 1.0 mag and a selected sector supported by the ExoFOP TOI source-sector list. The MAST product workflow must verify exact target/sector products on both sides before any detector comparison.",
+    "detector_labels_provided": false,
+    "cautions": [
+      "Reference role does not imply that every natural signal in the light curve is known or adjudicated.",
+      "ExoFOP dispositions are source statements and may differ from published literature context.",
+      "No missing product or TCE is interpreted as astrophysical absence.",
+      "The reference cohort is purposive and not a representative sample."
+    ],
+    "matched_pair_product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+    "matched_pair_product_artifact": {
+      "workflow_run_id": 49340944364,
+      "artifact_id": 16785640248,
+      "artifact_name": "tess-fp-eb-matched-pair-products-49340944364",
+      "artifact_zip_sha256": "0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725",
+      "validation_status": "passed",
+      "retention_days": 90,
+      "target_manifest_sha256": "10ec32817bfe4bb0adb30e12dc31b889bd2fda2e5a0679b105143e214bebd0e6",
+      "reference_manifest_sha256": "c63a2657913bbb4383302398e81d2ef844407ed36a814f7b9aee7a11008a3b5c"
+    },
+    "tce_archive_audit_artifact": {
+      "workflow_run_id": 49344080659,
+      "artifact_id": 16788520390,
+      "artifact_name": "tess-fp-eb-reference-cohort-audit-49344080659",
+      "artifact_zip_sha256": "07d575caa1d548a28b243df27893747438eef42f2867b8d26f4d19a520337b3d",
+      "note": "Metadata-only archive audit; exact-context TCE CSV/DV XML linkage remains a separate gate."
+    }
+  },
+  "targets": [
+    {
+      "target_id": "TIC 25155310",
+      "role": "matched_reference",
+      "selection_rationale": "Reference target for TIC 349786918; ExoFOP TOI 114.01 lists KP/KP and Tmag 10.6103. Selected shared product sectors 4 and 5.",
+      "sector_ids": [
+        4,
+        5
+      ],
+      "tess_magnitude": 10.6103,
+      "reference_status": "source_reported_known_planet_host",
+      "source_refs": [
+        {
+          "source_type": "exofop_toi_reference",
+          "title": "ExoFOP-TESS TOI 114.01; CSV data row 15",
+          "url": "https://exofop.ipac.caltech.edu/tess/json/tois.csv",
+          "source_row_number": 15,
+          "toi_id": "114.01",
+          "tess_magnitude": 10.6103,
+          "tess_disposition": "KP",
+          "tfopwg_disposition": "KP",
+          "source_sectors": "1,2,3,4,5,6,7,8,9,10,11,12,13,27,28,29,30,31,32,33,34,36,37,38,39,61,63,64,65,66,67,68,69",
+          "source_comment": "WASP-126 b"
+        }
+      ],
+      "matched_cohort_targets": [
+        "TIC 349786918"
+      ],
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "target_id": "TIC 198212955",
+      "role": "matched_reference",
+      "selection_rationale": "Reference target for TIC 233681149 in sector 14 and TIC 233503636 in sector 40. ExoFOP TOI 1242.01 lists PC/PC and Tmag 11.598; the cohort treats this as a matched reference context, not as an independently adjudicated positive label.",
+      "sector_ids": [
+        14,
+        40
+      ],
+      "tess_magnitude": 11.598,
+      "reference_status": "source_reported_planet_candidate_reference_context",
+      "source_refs": [
+        {
+          "source_type": "exofop_toi_reference",
+          "title": "ExoFOP-TESS TOI 1242.01; CSV data row 1259",
+          "url": "https://exofop.ipac.caltech.edu/tess/json/tois.csv",
+          "source_row_number": 1259,
+          "toi_id": "1242.01",
+          "tess_magnitude": 11.598,
+          "tess_disposition": "PC",
+          "tfopwg_disposition": "PC",
+          "source_sectors": "14,15,16,17,18,19,20,21,22,23,24,25,26,40,41,48,49,50,51,52,53,54,55,56,57,58,59,73,74,75,76,77,78,79,80,81,82,83,85,86",
+          "source_comment": "L1 candidate; potential USP; 2 stars in pixel"
+        }
+      ],
+      "matched_cohort_targets": [
+        "TIC 233681149",
+        "TIC 233503636"
+      ],
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          14,
+          40
+        ]
+      }
+    },
+    {
+      "target_id": "TIC 235683377",
+      "role": "matched_reference",
+      "selection_rationale": "Reference target for TIC 237101326; ExoFOP TOI 1442.01 lists CP/CP and Tmag 12.4934, with sector 56 in its source-sector list.",
+      "sector_ids": [
+        56
+      ],
+      "tess_magnitude": 12.4934,
+      "reference_status": "source_reported_confirmed_planet_host",
+      "source_refs": [
+        {
+          "source_type": "exofop_toi_reference",
+          "title": "ExoFOP-TESS TOI 1442.01; CSV data row 1477",
+          "url": "https://exofop.ipac.caltech.edu/tess/json/tois.csv",
+          "source_row_number": 1477,
+          "toi_id": "1442.01",
+          "tess_magnitude": 12.4934,
+          "tess_disposition": "CP",
+          "tfopwg_disposition": "CP",
+          "source_sectors": "14,15,16,17,18,19,20,21,22,23,24,25,26,40,41,47,48,49,50,51,52,53,54,55,56,57,58,59,60,73,74,75,76,77,78,79,80,81,82,83,84,85,86",
+          "source_comment": "TOI-1442 b"
+        }
+      ],
+      "matched_cohort_targets": [
+        "TIC 237101326"
+      ],
+      "product_verification": {
+        "status": "verified",
+        "product_manifest": "data/manifests/tess_fp_eb_matched_pair_products_v1_1.json",
+        "workflow_run_id": 49340944364,
+        "selected_sectors": [
+          56
+        ]
+      }
+    }
+  ]
+}

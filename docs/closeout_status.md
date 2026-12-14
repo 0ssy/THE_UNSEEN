@@ -159,14 +159,17 @@ ID and found all 26 catalogue CSV endpoints available to metadata-only HEAD
 requests. These results do not validate selected-sector light curves or
 candidate identity.
 
-The audit also found a material archive-linkage limitation: only 2/26 DVT
+The audit found a material archive-linkage limitation: only 2/26 DVT
 filename contexts matched the requested TIC/search/sector context; 24/26
-belonged to different search/sector contexts. All 26 Exo.MAST RESFILE names
-differed from the resolved MAST product-manifest XML filenames. The two
-matching DVT filename contexts still do not encode the TCE planet number and
-cannot establish XML-level candidate identity. The first and fourth targets'
-matching contexts also span broader sector ranges than the frozen evaluation
-windows. Full findings are in
+belonged to different search/sector contexts. A later review corrected the
+initial RESFILE comparison: 25 RESFILE values name DVR XML files and one names
+a DVT FITS file, so the latter is not comparable to a DVR XML filename. None
+of the 25 DVR XML RESFILE strings literally matched the current MAST-resolved
+DVR XML filename, but for the two exact DVT-context matches MAST resolved the
+DVR XML by the exact DVT observation ID. This is an explicit resolution
+method, not a silent substitution. The two records still require XML-level
+`planetResults/@planetNumber` verification; the other 24 remain
+different-context records. Full corrected findings are in
 `docs/tess_fp_eb_reference_cohort_archive_audit.md`.
 
 Consequently the four-target cohort remains provisional and must not enter
@@ -184,3 +187,67 @@ counted as retrieved. Independent domain review, external reproduction,
 mission-calibrated likelihoods, alternative detector comparisons, clean-room
 reproduction, manuscript finalization, packaging/licensing, and archival
 release remain outstanding.
+
+## 2026-12-14 update — TESS FP/EB cohort v1.1 and matched-sector correction
+
+The first target-side SPOC retrieval gate exposed a selection error in the v1.0
+draft: three of the four proposed target/sector pairs had no public 120-second
+SPOC products in the proposed sectors. The retrieval did not interpret these
+archive states as non-detections. The MAST inventory recorded the actual
+target-side available sectors, and the cohort was re-frozen as v1.1 with
+product-aware shared-sector choices:
+
+- TIC 349786918: sectors 4 and 5; matched to TIC 25155310 (TOI 114.01,
+  KP/KP; Tmag difference 0.6427).
+- TIC 233681149: sector 14; matched to TIC 198212955 (TOI 1242.01,
+  PC/PC; Tmag difference 0.7943).
+- TIC 237101326: sector 56; matched to TIC 235683377 (TOI 1442.01,
+  CP/CP; Tmag difference 0.5339).
+- TIC 233503636: sector 40; matched to TIC 198212955 (TOI 1242.01,
+  PC/PC; Tmag difference 0.0074).
+
+The v1.1 cohort manifest is
+`data/manifests/tess_fp_eb_reference_cohort_v1_1.json`; matched reference
+products are defined in
+`data/manifests/tess_fp_eb_matched_reference_targets_v1_1.json`.
+The prior v1.0 draft remains in the repository as an audit trail. The frozen
+ExoFOP snapshot and target-side MAST inventory artifact hashes and run IDs are
+preserved in the v1.1 manifest.
+
+The matched-pair workflow passed for the v1.1 manifest in run
+`49340944364`, artifact `16785640248` (ZIP SHA-256
+`0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725`).
+It retrieved and verified all four FP/EB targets, all three matched reference
+targets, and ten public SPOC 120-second products. Each product passed FITS
+TICID/SECTOR header checks, public-rights and SPOC-author checks, exposure
+checks, PDCSAP flux-semantics checks, and FITS/CSV hash verification. The
+MAST search-table `targetid` field was null for all ten products; FITS
+headers independently verified exact target identity. Full product URIs and
+hashes are preserved in
+`data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
+
+The ten-product gate was revalidated after the v1.1 archive-audit provenance
+fields were frozen (run `49345953889`, artifact `16786073652`; ZIP SHA-256
+`d1caa1a6e6abb368aea81f2c67363602b44f2461def694ae6ee1df2e99c34dc8`). The
+revalidation used the current v1.1 target/reference manifest hashes and is
+recorded in the product provenance manifest.
+The product gate is complete, but this does not resolve Exo.MAST TCE-to-DV
+candidate identity or adjudicate source dispositions. A separate v1.1
+metadata-only Exo.MAST audit passed in run `49344080659`, artifact
+`16788520390` (ZIP SHA-256
+`07d575caa1d548a28b243df27893747438eef42f2867b8d26f4d19a520337b3d`):
+23 selected TCE metadata records had verified target identity; two DVT
+filename contexts matched the requested TIC/search/sector context and 21
+were different-context records. One RESFILE was DVT FITS (not comparable to
+a DVR XML filename); the other 22 were DVR XML filenames, none a literal
+match to the resolved XML filename. The two exact-context records are
+eligible for the separate CSV/XML/planet-number linkage audit, not yet for
+detector evaluation. PR #38 adds that follow-on audit. Do not begin
+detector/UERE evaluation until exact TCE/XML identity checks and independent
+source review are complete.
+
+The reference roles do not supply labels to the detector. In particular,
+TOI 1242.01 is PC/PC in the frozen ExoFOP source snapshot; that source status
+must remain visible and must not be silently upgraded to a confirmed-planet
+label. The four FP/EB targets remain purposive astrophysical confounders, not
+signal-free negative controls or a representative TESS sample.

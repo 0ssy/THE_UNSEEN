@@ -3,6 +3,7 @@
 import unittest
 
 from unseen.tess_mast_dvr_product_resolver import (
+    classify_dv_resfile,
     select_dvr_product_for_obs_id,
     select_exact_dvr_product,
 )
@@ -34,6 +35,14 @@ def _row(filename, uri=None):
 class TessMastDvrProductResolverTests(unittest.TestCase):
     def setUp(self):
         self.expected = "tess20182062045859-s0001-s0001-0000000024265684-00366_dvr.xml.gz"
+
+    def test_classifies_resfile_product_type_before_xml_comparison(self):
+        self.assertEqual(classify_dv_resfile("target_dvt.fits.gz"), "dvt_fits")
+        self.assertEqual(classify_dv_resfile("target_dvt.fits"), "dvt_fits")
+        self.assertEqual(classify_dv_resfile("target_dvr.xml.gz"), "dvr_xml")
+        self.assertEqual(classify_dv_resfile("target_dvr.xml"), "dvr_xml")
+        self.assertEqual(classify_dv_resfile(None), "missing")
+        self.assertEqual(classify_dv_resfile("other_product.fits"), "unknown")
 
     def test_selects_only_exact_filename_from_manifest(self):
         products = FakeTable([
