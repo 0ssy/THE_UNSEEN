@@ -6,7 +6,7 @@ on:
     paths:
       - "src/unseen/tess_exofop_reference_snapshot.py"
       - "tests/test_tess_exofop_reference_snapshot.py"
-      - ".github/workflows/tess-exofop-reference-snapshot.yml"
+      - ".github/workflows/tess-exomast-reference-snapshot.yml"
       - "pyproject.toml"
       - "docs/tess_exofop_reference_snapshot.md"
   workflow_dispatch:
