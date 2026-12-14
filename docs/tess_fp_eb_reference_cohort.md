@@ -15,7 +15,7 @@ draft is retained as an audit trail: its proposed shared sectors were not
 supported by public 120-second SPOC products for three of the four targets.
 The v1.1 selection uses target-side MAST product inventory and source-sector
 overlap. The matched-pair product gate has now passed for all four targets,
-all three reference targets, and all nine public 120-second SPOC products.
+all three reference targets, and all ten public 120-second SPOC products.
 This verifies product identity and provenance only; TCE-to-DV candidate
 identity, independent source review, and detector evaluation remain
 outstanding. Do not begin detector/UERE evaluation until the TCE identity
