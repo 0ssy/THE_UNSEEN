@@ -58,6 +58,8 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
             "excluded_exposure_count": 0,
             "excluded_sector_count": 0,
             "excluded_missing_provenance_count": 0,
+            "available_public_exposure_product_count": 0,
+            "available_public_exposure_sector_ids": [],
             "sector_column_used": None,
         }
     table["_search_index"] = np.arange(len(table), dtype=int)
@@ -121,9 +123,19 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
             .drop(columns=["_sector_sort"], errors="ignore")
             .reset_index(drop=True)
         )
+    available_mask = public_mask.to_numpy() & exposure_mask & provenance_mask
+    available_sector_ids = []
+    if sector_column is not None:
+        available_sector_values = pd.to_numeric(
+            table.loc[available_mask, sector_column], errors="coerce"
+        ).dropna().astype(int).unique().tolist()
+        available_sector_ids = sorted(int(value) for value in available_sector_values)
+
     counts = {
         "search_result_count": int(len(table)),
         "selected_public_exposure_sector_count": int(np.sum(selected_mask)),
+        "available_public_exposure_product_count": int(np.sum(available_mask)),
+        "available_public_exposure_sector_ids": available_sector_ids,
         "excluded_non_public_count": int(np.sum(~public_mask.to_numpy())),
         "excluded_exposure_count": int(np.sum(public_mask.to_numpy() & ~exposure_mask)),
         "excluded_sector_count": int(np.sum(
