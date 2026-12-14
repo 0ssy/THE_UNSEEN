@@ -59,7 +59,7 @@ def parse_csv_snapshot(payload: bytes, table_kind: str) -> list[dict]:
     text = payload.decode("utf-8-sig")
     sample = text[:8192]
     try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",|\\t")
+        dialect = csv.Sniffer().sniff(sample, delimiters=",|\t")
     except csv.Error:
         dialect = csv.excel
     rows = list(csv.DictReader(io.StringIO(text), dialect=dialect))
