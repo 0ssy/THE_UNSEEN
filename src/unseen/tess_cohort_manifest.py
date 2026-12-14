@@ -20,7 +20,7 @@ ALLOWED_STRATA = {
     "catalogue_quiet_comparison",
     "unresolved_or_ambiguous",
 }
-TIC_RE = re.compile(r"^TIC\\s+[0-9]{1,16}$", re.IGNORECASE)
+TIC_RE = re.compile(r"^TIC\s+[0-9]{1,16}$", re.IGNORECASE)
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
