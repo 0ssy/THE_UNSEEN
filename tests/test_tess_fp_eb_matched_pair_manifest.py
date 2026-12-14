@@ -1,7 +1,6 @@
 """Offline integrity checks for the frozen TESS FP/EB matched-pair manifests."""
 
 import json
-import re
 import unittest
 from pathlib import Path
 
