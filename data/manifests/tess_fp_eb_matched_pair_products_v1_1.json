@@ -42,7 +42,7 @@
     "requested_reference_count": 3,
     "retrieved_reference_count": 3,
     "matched_pairs_verified": 4,
-    "products_verified": 9,
+    "products_verified": 10,
     "verified_checks": [
       "public data rights",
       "SPOC author",
@@ -55,7 +55,9 @@
       "exact target/reference selected-sector overlap",
       "TESS magnitude difference <= 1.0"
     ],
-    "note": "The MAST search-table targetid metadata field was null for all nine products; exact target identity was independently verified from each downloaded FITS TICID header."
+    "note": "The MAST search-table targetid metadata field was null for all nine products; exact target identity was independently verified from each downloaded FITS TICID header.",
+    "target_products_verified": 5,
+    "reference_products_verified": 5
   },
   "matched_pairs": [
     {
