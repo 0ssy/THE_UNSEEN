@@ -1,0 +1,183 @@
+name: Gaia DR3 epoch-photometry DataLink integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/unseen/fetch_gaia_epoch_photometry.py"
+      - "src/unseen/gaia_evidence_adapter.py"
+      - "tests/test_gaia_epoch_photometry_fetcher.py"
+      - "tests/test_mission_adapters.py"
+      - "pyproject.toml"
+      - "requirements.txt"
+      - ".github/workflows/gaia-dr3-epoch-photometry-integration.yml"
+      - "docs/mission_adapters.md"
+      - "docs/gaia_dr3_epoch_photometry.md"
+      - "docs/closeout_status.md"
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  real-gaia-datalink-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run Gaia fetcher and mission-adapter regression tests
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p "test_gaia_epoch_photometry_fetcher.py" -v
+          python -m unittest discover -s tests -p "test_mission_adapters.py" -v
+
+      - name: Retrieve Gaia DR3 epoch photometry through ESA DataLink
+        id: gaia_fetch
+        env:
+          PYTHONPATH: src
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "gaia-dr3-kepler10"
+          root.mkdir(parents=True, exist_ok=True)
+          command = [
+              sys.executable, "-m", "unseen.fetch_gaia_epoch_photometry",
+              "--source-id", "2132155017099178624",
+              "--output-dir", str(root),
+          ]
+          result = subprocess.run(command, capture_output=True, text=True)
+          print(result.stdout)
+          if result.stderr:
+              print(result.stderr, file=sys.stderr)
+          status = {
+              "status": "success" if result.returncode == 0 else "archive_service_or_retrieval_error",
+              "source_id": "2132155017099178624",
+              "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+              "return_code": result.returncode,
+              "command": command,
+              "stdout": result.stdout,
+              "stderr": result.stderr,
+              "interpretation": "A retrieval error is an archive-availability state, not a source-specific non-detection or physical-absence result.",
+          }
+          (root / "gaia_datalink_fetch_status.json").write_text(
+              json.dumps(status, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          if result.returncode:
+              combined = (result.stdout + "\n" + result.stderr).casefold()
+              maintenance = (
+                  "archive down for maintenance" in combined
+                  or "restoring services" in combined
+              )
+              if maintenance:
+                  status["status"] = "archive_maintenance"
+                  status["interpretation"] = (
+                      "ESA explicitly reported archive maintenance. No Gaia product was retrieved; "
+                      "downstream evidence construction is skipped. This is not a source-level "
+                      "non-detection or evidence of physical absence."
+                  )
+                  (root / "gaia_datalink_fetch_status.json").write_text(
+                      json.dumps(status, indent=2, sort_keys=True) + "\n",
+                      encoding="utf-8",
+                  )
+                  with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                      output.write("retrieval_status=archive_maintenance\n")
+                  print("ESA Gaia Archive is under maintenance; recording external availability and skipping data-dependent stages.")
+                  raise SystemExit(0)
+              raise SystemExit(result.returncode)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("retrieval_status=success\n")
+          PY
+
+      - name: Build Gaia UERE evidence record from the retrieved product
+        if: steps.gaia_fetch.outputs.retrieval_status == 'success'
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.gaia_evidence_adapter \
+            --epoch-photometry "$RUNNER_TEMP/gaia-dr3-kepler10/gaia_dr3_epoch_photometry_2132155017099178624.csv" \
+            --source-manifest "$RUNNER_TEMP/gaia-dr3-kepler10/gaia_dr3_epoch_photometry_2132155017099178624_manifest.json" \
+            --source-id 2132155017099178624 \
+            --band G \
+            --output "$RUNNER_TEMP/gaia-dr3-kepler10/gaia_evidence_record.json"
+
+      - name: Run UERE without injecting a candidate label
+        if: steps.gaia_fetch.outputs.retrieval_status == 'success'
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.generalise_evidence \
+            --evidence "$RUNNER_TEMP/gaia-dr3-kepler10/gaia_evidence_record.json" \
+            --output "$RUNNER_TEMP/gaia-dr3-kepler10/gaia_assessment.json"
+
+      - name: Validate real Gaia evidence boundaries
+        if: steps.gaia_fetch.outputs.retrieval_status == 'success'
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "gaia-dr3-kepler10"
+          manifest = json.loads((root / "gaia_dr3_epoch_photometry_2132155017099178624_manifest.json").read_text())
+          record = json.loads((root / "gaia_evidence_record.json").read_text())
+          assessment = json.loads((root / "gaia_assessment.json").read_text())
+          case = record["observations"][0]
+          observation = case["observation"]
+          assert manifest["source_id"] == "2132155017099178624"
+          assert manifest["row_count"] > 0
+          assert manifest["band_row_counts"].get("G", 0) > 1
+          assert case["mission"] == "GAIA"
+          assert case["target_id"] == "2132155017099178624"
+          assert case["signal"] is None
+          assert observation["observed_fraction"] is None
+          assert observation["relative_sensitivity"] is None
+          assert observation["event_coverage"] is None
+          assert observation["usable_observations"] > 1
+          assert case["provenance"]["archive_retrieval_manifest"]["raw_archive_sha256"] == manifest["raw_archive_sha256"]
+          print(json.dumps({
+              "source_id": manifest["source_id"],
+              "row_count": manifest["row_count"],
+              "band_row_counts": manifest["band_row_counts"],
+              "solution_ids": manifest["solution_ids"],
+              "raw_archive_sha256": manifest["raw_archive_sha256"],
+              "csv_sha256": manifest["flattened_csv_sha256"],
+              "gaia_usable_g_rows": observation["usable_observations"],
+              "gaia_total_g_rows": observation["total_observations"],
+              "noise_semantics": case["provenance"]["metric_semantics"]["noise_level"],
+              "assessment_summary": assessment,
+              "signal": case["signal"],
+              "coverage_metrics_remain_unknown": True
+          }, indent=2))
+          PY
+
+      - name: Upload Gaia DataLink archive and evidence records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gaia-dr3-kepler10-epoch-photometry-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/gaia-dr3-kepler10/datalink_output_*.zip
+            ${{ runner.temp }}/gaia-dr3-kepler10/gaia_dr3_epoch_photometry_2132155017099178624.csv
+            ${{ runner.temp }}/gaia-dr3-kepler10/gaia_dr3_epoch_photometry_2132155017099178624_manifest.json
+            ${{ runner.temp }}/gaia-dr3-kepler10/gaia_evidence_record.json
+            ${{ runner.temp }}/gaia-dr3-kepler10/gaia_assessment.json
+            ${{ runner.temp }}/gaia-dr3-kepler10/gaia_datalink_fetch_status.json
+          if-no-files-found: warn
+          retention-days: 30
