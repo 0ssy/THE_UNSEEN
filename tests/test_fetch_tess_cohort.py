@@ -185,6 +185,8 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertEqual(counts["excluded_exposure_count"], 1)
         self.assertEqual(counts["excluded_sector_count"], 1)
         self.assertEqual(counts["excluded_missing_provenance_count"], 0)
+        self.assertEqual(counts["available_public_exposure_product_count"], 3)
+        self.assertEqual(counts["available_public_exposure_sector_ids"], [1, 2, 3])
 
     def test_frame_reads_pdcsap_flux_directly_from_fits(self):
         from astropy.io import fits

@@ -184,3 +184,43 @@ counted as retrieved. Independent domain review, external reproduction,
 mission-calibrated likelihoods, alternative detector comparisons, clean-room
 reproduction, manuscript finalization, packaging/licensing, and archival
 release remain outstanding.
+
+## 2026-12-14 update — TESS FP/EB cohort v1.1 and matched-sector correction
+
+The first target-side SPOC retrieval gate exposed a selection error in the v1.0
+draft: three of the four proposed target/sector pairs had no public 120-second
+SPOC products in the proposed sectors. The retrieval did not interpret these
+archive states as non-detections. The MAST inventory recorded the actual
+target-side available sectors, and the cohort was re-frozen as v1.1 with
+product-aware shared-sector choices:
+
+- TIC 349786918: sectors 4 and 5; matched to TIC 25155310 (TOI 114.01,
+  KP/KP; Tmag difference 0.6427).
+- TIC 233681149: sector 14; matched to TIC 198212955 (TOI 1242.01,
+  PC/PC; Tmag difference 0.7943).
+- TIC 237101326: sector 56; matched to TIC 235683377 (TOI 1442.01,
+  CP/CP; Tmag difference 0.5339).
+- TIC 233503636: sector 40; matched to TIC 198212955 (TOI 1242.01,
+  PC/PC; Tmag difference 0.0074).
+
+The v1.1 cohort manifest is
+`data/manifests/tess_fp_eb_reference_cohort_v1_1.json`; matched reference
+products are defined in
+`data/manifests/tess_fp_eb_matched_reference_targets_v1_1.json`.
+The prior v1.0 draft remains in the repository as an audit trail. The frozen
+ExoFOP snapshot and target-side MAST inventory artifact hashes and run IDs are
+preserved in the v1.1 manifest.
+
+A matched-pair workflow now retrieves public 120-second SPOC products for
+both sides and verifies target/sector FITS headers, public rights, cadence,
+SPOC author, PDCSAP flux semantics, and FITS/CSV hashes. This gate has not yet
+passed for the v1.1 manifest; reference-side MAST product retrieval remains
+pending. Do not begin detector/UERE evaluation until the exact matched-sector
+products pass, Exo.MAST TCE-to-DV context conflicts are resolved or excluded,
+and independent source review is complete.
+
+The reference roles do not supply labels to the detector. In particular,
+TOI 1242.01 is PC/PC in the frozen ExoFOP source snapshot; that source status
+must remain visible and must not be silently upgraded to a confirmed-planet
+label. The four FP/EB targets remain purposive astrophysical confounders, not
+signal-free negative controls or a representative TESS sample.
