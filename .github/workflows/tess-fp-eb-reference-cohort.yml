@@ -1,0 +1,110 @@
+name: TESS false-positive confounder cohort metadata audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/manifests/tess_fp_eb_reference_cohort_draft.json"
+      - "src/unseen/tess_cohort_manifest.py"
+      - "src/unseen/tess_exomast_reference_cohort.py"
+      - "src/unseen/tess_exomast_cross_reference.py"
+      - "src/unseen/tess_mast_dvr_product_resolver.py"
+      - "tests/test_tess_cohort_manifest.py"
+      - ".github/workflows/tess-fp-eb-reference-cohort.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Validate frozen cohort manifest structure and provenance
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p "test_tess_cohort_manifest.py" -v
+          python -m unseen.tess_cohort_manifest \
+            --manifest data/manifests/tess_fp_eb_reference_cohort_draft.json \
+            --output "$RUNNER_TEMP/tess_fp_eb_manifest_validation.json"
+
+      - name: Run metadata-only Exo.MAST and MAST product audit
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_exomast_reference_cohort \
+            --manifest data/manifests/tess_fp_eb_reference_cohort_draft.json \
+            --timeout 20 \
+            --max-tce-entries-per-target 25 \
+            --output "$RUNNER_TEMP/tess_fp_eb_reference_cohort_audit.json"
+
+      - name: Validate audit scope and archive-state semantics
+        env:
+          RESULT_PATH: ${{ runner.temp }}/tess_fp_eb_reference_cohort_audit.json
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          result = json.loads(Path(os.environ["RESULT_PATH"]).read_text())
+          assert result["target_count"] == 4
+          assert result["summary"]["target_count"] == 4
+          assert len(result["targets"]) == 4
+          allowed = {
+              "listing_unavailable_or_invalid",
+              "listing_response_unrecognized",
+              "no_tce_listed_for_selected_sectors",
+              "tce_metadata_retrieved",
+              "tce_entries_listed_metadata_unavailable_or_unverified",
+          }
+          for target in result["targets"]:
+              assert target["target_archive_status"] in allowed
+              assert target["unique_dvr_xml_product_count"] <= len(target["tce_records"])
+              for record in target["tce_records"]:
+                  if record["metadata_status"] == "retrieved_target_verified":
+                      context = record["dvt_observation_context"]
+                      if context["status"] == "same_search_context_file_match":
+                          assert context["matches_target"] is True
+                          assert context["matches_search_identifier"] is True
+                          assert context["matches_sector_range"] is True
+                      assert record["tce_csv_manifest_status"] == "not_applicable_catalogue_level_product"
+                      head = record["tce_csv_archive_head"]
+                      assert head["method"] == "HEAD"
+                      assert head["response_body_downloaded"] is False
+          print(json.dumps({
+              "cohort_id": result["cohort_id"],
+              "summary": result["summary"],
+              "target_statuses": [
+                  {"target_id": x["target_id"], "status": x["target_archive_status"]}
+                  for x in result["targets"]
+              ],
+          }, indent=2))
+          PY
+
+      - name: Upload manifest validation and metadata-only archive audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-fp-eb-reference-cohort-audit-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tess_fp_eb_manifest_validation.json
+            ${{ runner.temp }}/tess_fp_eb_reference_cohort_audit.json
+          if-no-files-found: error
+          retention-days: 90
