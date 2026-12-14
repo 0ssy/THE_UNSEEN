@@ -126,3 +126,42 @@ not a confirmed planet. A missing listing, mismatched context, or unavailable
 archive product is an archive state, not evidence of astrophysical absence.
 The audit does not evaluate THE_UNSEEN's detection performance or scientific
 accuracy.
+
+## v1.1 archive audit rerun
+
+The product-aware v1.1 manifest was audited separately on 2026-12-14 in
+workflow run `49344080659`, artifact `16788520390`, ZIP SHA-256
+`07d575caa1d548a28b243df27893747438eef42f2867b8d26f4d19a520337b3d`.
+The manifest validator passed with four targets and zero structural errors.
+
+| v1.1 audit item | Result |
+|---|---:|
+| Target listings retrieved | 4/4 |
+| Selected TCE entries overlapping the v1.1 sector windows | 23 |
+| Target-identity-verified TCE metadata records | 23/23 |
+| Unique DVR XML products resolved | 4 |
+| Exact DVT filename contexts | 2/23 |
+| Different DVT contexts | 21/23 |
+| RESFILE values classified as DVT FITS | 1 |
+| RESFILE values classified as DVR XML | 22 |
+| Literal DVR XML RESFILE filename matches | 0/22 |
+| Metadata-only TCE CSV HEAD responses available | 23/23 |
+| Unique TCE CSV URLs | 13 |
+
+The two exact DVT context records are:
+- TIC 349786918, `s0001-s0013:TCE_1`, search
+  `tess2018206190142`. RESFILE names a DVT FITS product, so it is not
+  compared with the DVR XML filename; the XML is resolved by exact DVT
+  observation ID.
+- TIC 233503636, `s0014-s0078:TCE_1`, search
+  `tess2019199201929`. RESFILE names a DVR XML with a different search
+  identifier, while the DVT observation ID resolves the XML in the exact
+  requested search/sector context.
+
+The other 21 records have different DVT filename contexts and remain
+unlinked. The 23 CSV HEAD responses prove only that the metadata endpoints
+responded; no CSV rows or XML bodies were downloaded by this archive-audit
+workflow. The separate exact-context linkage workflow downloads the two
+matching CSV/XML pairs and checks the XML planet number and measurement
+correspondence. That follow-on gate is still required before using those
+records as candidate evidence.
