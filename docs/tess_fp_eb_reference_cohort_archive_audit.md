@@ -98,7 +98,7 @@ The v1.0 audit did not authorize detector evaluation. The v1.1 cohort now
 selects target sectors supported by target-side public 120-second SPOC MAST
 inventory and matches reference targets by TESS magnitude and source-sector
 overlap. The v1.1 matched-pair product gate subsequently passed for all four
-target/reference pairs and all nine selected-sector products; durable hashes
+target/reference pairs and all ten selected-sector products; durable hashes
 and data URIs are in
 `data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`. This historical
 v1.0 audit still does not establish TCE-to-DV candidate identity or authorize
