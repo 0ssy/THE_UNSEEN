@@ -139,3 +139,48 @@ The next TESS cohort milestone remains source-backed target selection and
 independent review, followed by archive-product retrieval and frozen
 eligibility checks. No new comparison targets are claimed as selected or
 scored by this merge.
+
+## 2026-12-14 update — ExoFOP reference pool and FP/EB archive audit
+
+PR #35 was merged to main as `83031c238a9ec8ad0df893164724211735708ce4`.
+It adds reproducible ExoFOP-TESS TOI/CTOI source-snapshot tooling, a TIC-level
+reference-pool inventory, and a frozen provisional four-target FP/EB
+confounder manifest matched to existing TESS references by TESS magnitude and
+shared sectors. The source snapshot preserves retrieval time, response
+metadata, SHA-256, source row details, and distinct host/candidate TIC
+identifiers. The four targets were selected without detector, BLS,
+injection-recovery, or UERE outcomes.
+
+The manifest structural validator passed with four targets and zero
+structural errors. The metadata-only archive audit retrieved Exo.MAST listings
+for all four targets and verified target identity for 26/26 returned TCE
+metadata records. It resolved four unique DVR XML products by MAST observation
+ID and found all 26 catalogue CSV endpoints available to metadata-only HEAD
+requests. These results do not validate selected-sector light curves or
+candidate identity.
+
+The audit also found a material archive-linkage limitation: only 2/26 DVT
+filename contexts matched the requested TIC/search/sector context; 24/26
+belonged to different search/sector contexts. All 26 Exo.MAST RESFILE names
+differed from the resolved MAST product-manifest XML filenames. The two
+matching DVT filename contexts still do not encode the TCE planet number and
+cannot establish XML-level candidate identity. The first and fourth targets'
+matching contexts also span broader sector ranges than the frozen evaluation
+windows. Full findings are in
+`docs/tess_fp_eb_reference_cohort_archive_audit.md`.
+
+Consequently the four-target cohort remains provisional and must not enter
+detector evaluation. Next work is exact selected-sector MAST light-curve
+product retrieval and validation, investigation of RESFILE/product-manifest
+mismatches, XML-level TCE identity checks where justified, independent
+review of the source dispositions, and frozen evidence-packet provenance.
+The archive audit is metadata-only; no CSV rows, XML products, or light curves
+were downloaded by that workflow. It makes no claim about astrophysical
+absence, natural-population completeness, or detector performance.
+
+PR #31 (Gaia DR3 DataLink) remains open and unvalidated: live ESA DataLink
+retrieval has previously failed server-side, and no real Gaia product is
+counted as retrieved. Independent domain review, external reproduction,
+mission-calibrated likelihoods, alternative detector comparisons, clean-room
+reproduction, manuscript finalization, packaging/licensing, and archival
+release remain outstanding.
