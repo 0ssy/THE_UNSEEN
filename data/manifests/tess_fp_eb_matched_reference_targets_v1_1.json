@@ -5,7 +5,7 @@
   "frozen_at_utc": "2026-12-14T16:53:12Z",
   "selection_protocol": {
     "purpose": "Retrieve and verify matched reference-target SPOC products for the provisional TESS FP/EB confounder cohort. These targets are reference contexts only and are not supplied as labels to the detector.",
-    "status": "products_verified_pending_TCE_identity_and_independent_review",
+    "status": "products_verified_pending_exact_TCE_XML_linkage_and_independent_review",
     "source_snapshot_sha256": "0f6cd13e543180f0360e5241cc84aea0801a4bd0ef8924319de9d680a3daf8eb",
     "source_snapshot_artifact": {
       "workflow_run_id": 49328857053,
@@ -31,6 +31,13 @@
       "retention_days": 90,
       "target_manifest_sha256": "10ec32817bfe4bb0adb30e12dc31b889bd2fda2e5a0679b105143e214bebd0e6",
       "reference_manifest_sha256": "c63a2657913bbb4383302398e81d2ef844407ed36a814f7b9aee7a11008a3b5c"
+    },
+    "tce_archive_audit_artifact": {
+      "workflow_run_id": 49344080659,
+      "artifact_id": 16788520390,
+      "artifact_name": "tess-fp-eb-reference-cohort-audit-49344080659",
+      "artifact_zip_sha256": "07d575caa1d548a28b243df27893747438eef42f2867b8d26f4d19a520337b3d",
+      "note": "Metadata-only archive audit; exact-context TCE CSV/DV XML linkage remains a separate gate."
     }
   },
   "targets": [
