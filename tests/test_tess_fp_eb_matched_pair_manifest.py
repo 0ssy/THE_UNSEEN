@@ -24,20 +24,20 @@ class TessFpEbMatchedPairManifestTests(unittest.TestCase):
         self.assertEqual(len(references["targets"]), 3)
         self.assertEqual(
             targets["selection_protocol"]["status"],
-            "products_verified_pending_TCE_identity_and_independent_review",
+            "partial_exact_context_identity_verified_two_of_four_targets; two_targets_unresolved; independent_review_pending",
         )
         self.assertEqual(
             references["selection_protocol"]["status"],
-            "products_verified_pending_TCE_identity_and_independent_review",
+            "partial_exact_context_identity_verified_two_of_four_targets; two_targets_unresolved; independent_review_pending",
         )
 
-    def test_product_manifest_records_nine_verified_products(self):
+    def test_product_manifest_records_ten_verified_products(self):
         products = _load(PRODUCTS)
         self.assertEqual(products["validation_status"], "passed")
         self.assertTrue(products["validation"]["valid"])
         self.assertEqual(products["validation"]["errors"], [])
-        self.assertEqual(products["validation"]["products_verified"], 9)
-        self.assertEqual(len(products["products"]), 9)
+        self.assertEqual(products["validation"]["products_verified"], 10)
+        self.assertEqual(len(products["products"]), 10)
         seen = set()
         for product in products["products"]:
             key = (product["role"], product["target_id"], int(product["sector"]))
