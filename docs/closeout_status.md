@@ -214,13 +214,22 @@ The prior v1.0 draft remains in the repository as an audit trail. The frozen
 ExoFOP snapshot and target-side MAST inventory artifact hashes and run IDs are
 preserved in the v1.1 manifest.
 
-A matched-pair workflow now retrieves public 120-second SPOC products for
-both sides and verifies target/sector FITS headers, public rights, cadence,
-SPOC author, PDCSAP flux semantics, and FITS/CSV hashes. This gate has not yet
-passed for the v1.1 manifest; reference-side MAST product retrieval remains
-pending. Do not begin detector/UERE evaluation until the exact matched-sector
-products pass, Exo.MAST TCE-to-DV context conflicts are resolved or excluded,
-and independent source review is complete.
+The matched-pair workflow passed for the v1.1 manifest in run
+`49340944364`, artifact `16785640248` (ZIP SHA-256
+`0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725`).
+It retrieved and verified all four FP/EB targets, all three matched reference
+targets, and nine public SPOC 120-second products. Each product passed FITS
+TICID/SECTOR header checks, public-rights and SPOC-author checks, exposure
+checks, PDCSAP flux-semantics checks, and FITS/CSV hash verification. The
+MAST search-table `targetid` field was null for all nine products; FITS
+headers independently verified exact target identity. Full product URIs and
+hashes are preserved in
+`data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
+
+The product gate is complete, but this does not resolve Exo.MAST TCE-to-DV
+candidate identity or adjudicate source dispositions. Do not begin detector/
+UERE evaluation until exact TCE/XML identity checks and independent source
+review are complete.
 
 The reference roles do not supply labels to the detector. In particular,
 TOI 1242.01 is PC/PC in the frozen ExoFOP source snapshot; that source status
