@@ -37,6 +37,8 @@ class TessFpEbMatchedPairManifestTests(unittest.TestCase):
         self.assertEqual(products["validation"]["errors"], [])
         self.assertEqual(products["validation"]["products_verified"], 10)
         self.assertEqual(len(products["products"]), 10)
+        self.assertEqual(sum(item["role"] == "fp_eb_target" for item in products["products"]), 5)
+        self.assertEqual(sum(item["role"] == "matched_reference" for item in products["products"]), 5)
         seen = set()
         for product in products["products"]:
             key = (product["role"], product["target_id"], int(product["sector"]))
