@@ -6,7 +6,7 @@
   "selection_protocol": {
     "protocol_version": "1.0",
     "status": "frozen_provisional_pending_independent_review",
-    "basis": "Four ExoFOP-TESS TOI targets with source-reported TFOPWG FP and TESS EB dispositions, purposively matched to existing positive reference targets by TESS magnitude (absolute difference <= 1.0 mag) and shared sectors.",
+    "basis": "Four ExoFOP-TESS TOI targets with source-reported TFOPWG FP and TESS EB dispositions, purposively matched to existing TESS reference targets by TESS magnitude (absolute difference <= 1.0 mag) and shared sectors.",
     "selection_method": "Purposive matched confounder cohort; not random, representative, or signal-free.",
     "labels_provided_to_audit": false,
     "source_snapshot_sha256": "0f6cd13e543180f0360e5241cc84aea0801a4bd0ef8924319de9d680a3daf8eb",
