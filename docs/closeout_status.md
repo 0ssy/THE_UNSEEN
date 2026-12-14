@@ -226,6 +226,11 @@ headers independently verified exact target identity. Full product URIs and
 hashes are preserved in
 `data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
 
+The ten-product gate was revalidated after the v1.1 archive-audit provenance
+fields were frozen (run `49345953889`, artifact `16786073652`; ZIP SHA-256
+`d1caa1a6e6abb368aea81f2c67363602b44f2461def694ae6ee1df2e99c34dc8`). The
+revalidation used the current v1.1 target/reference manifest hashes and is
+recorded in the product provenance manifest.
 The product gate is complete, but this does not resolve Exo.MAST TCE-to-DV
 candidate identity or adjudicate source dispositions. A separate v1.1
 metadata-only Exo.MAST audit passed in run `49344080659`, artifact
