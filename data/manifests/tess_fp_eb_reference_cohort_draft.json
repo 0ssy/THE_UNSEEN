@@ -1,0 +1,271 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_FP_EB_REFERENCE_COHORT_DRAFT_2026_12_14",
+  "protocol_version": "1.0",
+  "frozen_at_utc": "2026-12-14T16:01:35Z",
+  "selection_protocol": {
+    "protocol_version": "1.0",
+    "status": "frozen_provisional_pending_independent_review",
+    "basis": "Four ExoFOP-TESS TOI targets with source-reported TFOPWG FP and TESS EB dispositions, purposively matched to existing TESS reference targets by TESS magnitude (absolute difference <= 1.0 mag) and shared sectors.",
+    "selection_method": "Purposive matched confounder cohort; not random, representative, or signal-free.",
+    "labels_provided_to_audit": false,
+    "source_snapshot_sha256": "0f6cd13e543180f0360e5241cc84aea0801a4bd0ef8924319de9d680a3daf8eb",
+    "matching_rule": "Select targets only from the frozen ExoFOP TOI snapshot with TFOPWG disposition FP and TESS disposition EB; match magnitude within 1.0 mag and choose common sectors with existing reference targets. No model/detector scores or light-curve outcomes used.",
+    "reference_targets_used_for_matching": [
+      "TIC 25155310",
+      "TIC 198212955",
+      "TIC 420112589"
+    ],
+    "cautions": [
+      "This is a provisional purposive confounder cohort, not a representative TESS sample.",
+      "The ExoFOP TFOPWG and TESS dispositions are source statements, not independent adjudications by this project.",
+      "EB/NEB targets are not signal-free controls; they contain astrophysical variability and test false transit-candidate interpretation.",
+      "The four targets require independent review and MAST product validation before detector evaluation.",
+      "The frozen sector subset is a matched evaluation window, not the full sector coverage reported by ExoFOP.",
+      "No missing catalogue row, TCE listing, or unavailable product is interpreted as astrophysical absence."
+    ],
+    "source_snapshot_artifact": {
+      "workflow_run_id": 49328857053,
+      "artifact_id": 16775073076,
+      "artifact_name": "exofop-tess-reference-pool-49328857053",
+      "artifact_zip_sha256": "292a479ac2d0361d83b3fd75a530bb567afa253d0fa333e2abd5f37b1b35bac2",
+      "retention_expires_at": "2027-01-13T16:00:22Z"
+    }
+  },
+  "targets": [
+    {
+      "target_id": "TIC 349786918",
+      "stratum": "explicit_false_positive_or_nonplanetary",
+      "selection_rationale": "ExoFOP reports TFOPWG FP and TESS disposition EB. The target is magnitude-matched within 1.0 mag to the existing TIC 25155310 reference target and shares the frozen sectors 1 and 2. The catalogue comment identifies a visual-binary/nearby-eclipsing-binary confounder. No detector or UERE output was used.",
+      "selected_by": "THE_UNSEEN protocol-driven purposive match; model outputs excluded",
+      "selected_at_utc": "2026-12-14T16:01:35Z",
+      "sector_ids": [
+        1,
+        2
+      ],
+      "source_refs": [
+        {
+          "source_type": "exofop_tfopwg_disposition",
+          "title": "ExoFOP-TESS TOI 2246.01; CSV data row 2351",
+          "url": "https://exofop.ipac.caltech.edu/tess/json/tois.csv",
+          "source_row_number": 2351,
+          "toi_id": "2246.01",
+          "tfopwg_disposition": "FP",
+          "tess_disposition": "EB",
+          "source_comment": "Two stars within a TESS pixel; visual binary; TFOP FP/retired as NEB."
+        }
+      ],
+      "catalogue_snapshots": [
+        {
+          "catalogue": "ExoFOP-TESS TOI table",
+          "release_or_vintage": "Snapshot retrieved 2026-12-14; HTTP Last-Modified Mon, 14 Dec 2026 13:32:57 GMT",
+          "queried_at_utc": "2026-12-14T16:00:19.460589+00:00",
+          "query_description": "Full published TOI CSV download; exact raw bytes retained as the source-snapshot workflow artifact.",
+          "snapshot_sha256": "0f6cd13e543180f0360e5241cc84aea0801a4bd0ef8924319de9d680a3daf8eb"
+        }
+      ],
+      "matched_catalogue_ids": [
+        "TOI-2246.01"
+      ],
+      "disposition_status": "TFOPWG_FP;TESS_disposition_EB",
+      "label_scope": "catalogue_disposition_only_not_independently_adjudicated",
+      "confounder_annotations": [
+        "Two stars within a TESS pixel; visual binary; TFOP FP/retired as NEB."
+      ],
+      "selection_match": {
+        "matched_reference_target_id": "TIC 25155310",
+        "candidate_tess_magnitude": 9.9676,
+        "reference_tess_magnitude": 10.6103,
+        "absolute_magnitude_difference": 0.6427,
+        "shared_sectors": [
+          1,
+          2
+        ],
+        "magnitude_caliper": 1,
+        "selection_variables": [
+          "TESS magnitude",
+          "sector overlap",
+          "catalogue disposition"
+        ],
+        "detector_or_uere_outputs_used": false
+      }
+    },
+    {
+      "target_id": "TIC 233681149",
+      "stratum": "explicit_false_positive_or_nonplanetary",
+      "selection_rationale": "ExoFOP reports TFOPWG FP and TESS disposition EB. The target is magnitude-matched within 1.0 mag to the existing TIC 198212955 reference target and shares the frozen sectors 14, 15, and 16. The catalogue comment identifies a centroid-offset/nearby-eclipsing-binary confounder. No detector or UERE output was used.",
+      "selected_by": "THE_UNSEEN protocol-driven purposive match; model outputs excluded",
+      "selected_at_utc": "2026-12-14T16:01:35Z",
+      "sector_ids": [
+        14,
+        15,
+        16
+      ],
+      "source_refs": [
+        {
+          "source_type": "exofop_tfopwg_disposition",
+          "title": "ExoFOP-TESS TOI 1340.01; CSV data row 1368",
+          "url": "https://exofop.ipac.caltech.edu/tess/json/tois.csv",
+          "source_row_number": 1368,
+          "toi_id": "1340.01",
+          "tfopwg_disposition": "FP",
+          "tess_disposition": "EB",
+          "source_comment": "Centroid offset centered on TIC 233681148; TFOP FP/NEB."
+        }
+      ],
+      "catalogue_snapshots": [
+        {
+          "catalogue": "ExoFOP-TESS TOI table",
+          "release_or_vintage": "Snapshot retrieved 2026-12-14; HTTP Last-Modified Mon, 14 Dec 2026 13:32:57 GMT",
+          "queried_at_utc": "2026-12-14T16:00:19.460589+00:00",
+          "query_description": "Full published TOI CSV download; exact raw bytes retained as the source-snapshot workflow artifact.",
+          "snapshot_sha256": "0f6cd13e543180f0360e5241cc84aea0801a4bd0ef8924319de9d680a3daf8eb"
+        }
+      ],
+      "matched_catalogue_ids": [
+        "TOI-1340.01"
+      ],
+      "disposition_status": "TFOPWG_FP;TESS_disposition_EB",
+      "label_scope": "catalogue_disposition_only_not_independently_adjudicated",
+      "confounder_annotations": [
+        "Centroid offset centered on TIC 233681148; TFOP FP/NEB."
+      ],
+      "selection_match": {
+        "matched_reference_target_id": "TIC 198212955",
+        "candidate_tess_magnitude": 10.8037,
+        "reference_tess_magnitude": 11.598,
+        "absolute_magnitude_difference": 0.7943,
+        "shared_sectors": [
+          14,
+          15,
+          16
+        ],
+        "magnitude_caliper": 1,
+        "selection_variables": [
+          "TESS magnitude",
+          "sector overlap",
+          "catalogue disposition"
+        ],
+        "detector_or_uere_outputs_used": false
+      }
+    },
+    {
+      "target_id": "TIC 237101326",
+      "stratum": "explicit_false_positive_or_nonplanetary",
+      "selection_rationale": "ExoFOP reports TFOPWG FP and TESS disposition EB. The target is magnitude-matched within 1.0 mag to the existing TIC 420112589 reference target and shares the frozen sectors 14, 15, and 16. The catalogue comment identifies a V-shaped/odd-even-depth eclipsing-binary confounder. No detector or UERE output was used.",
+      "selected_by": "THE_UNSEEN protocol-driven purposive match; model outputs excluded",
+      "selected_at_utc": "2026-12-14T16:01:35Z",
+      "sector_ids": [
+        14,
+        15,
+        16
+      ],
+      "source_refs": [
+        {
+          "source_type": "exofop_tfopwg_disposition",
+          "title": "ExoFOP-TESS TOI 4051.01; CSV data row 4190",
+          "url": "https://exofop.ipac.caltech.edu/tess/json/tois.csv",
+          "source_row_number": 4190,
+          "toi_id": "4051.01",
+          "tfopwg_disposition": "FP",
+          "tess_disposition": "EB",
+          "source_comment": "V-shaped; found in faint-star QLP search; SPOC s14-s78 shows a 6 odd/even depth difference; retired as TFOP FP/EB."
+        }
+      ],
+      "catalogue_snapshots": [
+        {
+          "catalogue": "ExoFOP-TESS TOI table",
+          "release_or_vintage": "Snapshot retrieved 2026-12-14; HTTP Last-Modified Mon, 14 Dec 2026 13:32:57 GMT",
+          "queried_at_utc": "2026-12-14T16:00:19.460589+00:00",
+          "query_description": "Full published TOI CSV download; exact raw bytes retained as the source-snapshot workflow artifact.",
+          "snapshot_sha256": "0f6cd13e543180f0360e5241cc84aea0801a4bd0ef8924319de9d680a3daf8eb"
+        }
+      ],
+      "matched_catalogue_ids": [
+        "TOI-4051.01"
+      ],
+      "disposition_status": "TFOPWG_FP;TESS_disposition_EB",
+      "label_scope": "catalogue_disposition_only_not_independently_adjudicated",
+      "confounder_annotations": [
+        "V-shaped; found in faint-star QLP search; SPOC s14-s78 shows a 6 odd/even depth difference; retired as TFOP FP/EB."
+      ],
+      "selection_match": {
+        "matched_reference_target_id": "TIC 420112589",
+        "candidate_tess_magnitude": 13.0273,
+        "reference_tess_magnitude": 12.295,
+        "absolute_magnitude_difference": 0.7323,
+        "shared_sectors": [
+          14,
+          15,
+          16
+        ],
+        "magnitude_caliper": 1,
+        "selection_variables": [
+          "TESS magnitude",
+          "sector overlap",
+          "catalogue disposition"
+        ],
+        "detector_or_uere_outputs_used": false
+      }
+    },
+    {
+      "target_id": "TIC 233503636",
+      "stratum": "explicit_false_positive_or_nonplanetary",
+      "selection_rationale": "ExoFOP reports TFOPWG FP and TESS disposition EB. The target is closely magnitude-matched to the existing TIC 198212955 reference target and shares the frozen sectors 14, 15, and 16. The catalogue comment identifies depth-aperture correlation and stellar-activity confounders. No detector or UERE output was used.",
+      "selected_by": "THE_UNSEEN protocol-driven purposive match; model outputs excluded",
+      "selected_at_utc": "2026-12-14T16:01:35Z",
+      "sector_ids": [
+        14,
+        15,
+        16
+      ],
+      "source_refs": [
+        {
+          "source_type": "exofop_tfopwg_disposition",
+          "title": "ExoFOP-TESS TOI 1871.01; CSV data row 1946",
+          "url": "https://exofop.ipac.caltech.edu/tess/json/tois.csv",
+          "source_row_number": 1946,
+          "toi_id": "1871.01",
+          "tfopwg_disposition": "FP",
+          "tess_disposition": "EB",
+          "source_comment": "Depth-aperture correlation; stellar activity; CTOI from Ethan Kruse; retired as TFOP FP/NEB."
+        }
+      ],
+      "catalogue_snapshots": [
+        {
+          "catalogue": "ExoFOP-TESS TOI table",
+          "release_or_vintage": "Snapshot retrieved 2026-12-14; HTTP Last-Modified Mon, 14 Dec 2026 13:32:57 GMT",
+          "queried_at_utc": "2026-12-14T16:00:19.460589+00:00",
+          "query_description": "Full published TOI CSV download; exact raw bytes retained as the source-snapshot workflow artifact.",
+          "snapshot_sha256": "0f6cd13e543180f0360e5241cc84aea0801a4bd0ef8924319de9d680a3daf8eb"
+        }
+      ],
+      "matched_catalogue_ids": [
+        "TOI-1871.01"
+      ],
+      "disposition_status": "TFOPWG_FP;TESS_disposition_EB",
+      "label_scope": "catalogue_disposition_only_not_independently_adjudicated",
+      "confounder_annotations": [
+        "Depth-aperture correlation; stellar activity; CTOI from Ethan Kruse; retired as TFOP FP/NEB."
+      ],
+      "selection_match": {
+        "matched_reference_target_id": "TIC 198212955",
+        "candidate_tess_magnitude": 11.5906,
+        "reference_tess_magnitude": 11.598,
+        "absolute_magnitude_difference": 0.0074,
+        "shared_sectors": [
+          14,
+          15,
+          16
+        ],
+        "magnitude_caliper": 1,
+        "selection_variables": [
+          "TESS magnitude",
+          "sector overlap",
+          "catalogue disposition"
+        ],
+        "detector_or_uere_outputs_used": false
+      }
+    }
+  ]
+}
