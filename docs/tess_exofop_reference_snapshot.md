@@ -21,7 +21,7 @@ not independently adjudicated truth.
 ## Run
 
 ```bash
-unseen-fetch-tess-exofop-reference-pool \
+python -m unseen.tess_exofop_reference_snapshot \
   --output-dir data/source_snapshots/exofop_tess_2026_12_14 \
   --timeout 30
 ```
