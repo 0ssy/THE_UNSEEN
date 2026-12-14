@@ -144,7 +144,7 @@ def validate_manifest(manifest: dict) -> list[str]:
                 errors.append(f"{prefix}: explicit false-positive cases require a source catalogue identifier")
             if not any("false" in source.get("source_type", "").lower() or
                        "disposition" in source.get("source_type", "").lower()
-                       for source in sources if isinstance(source, dict)):
+                       for source in (sources if isinstance(sources, list) else []) if isinstance(source, dict)):
                 errors.append(f"{prefix}: explicit false-positive cases require a disposition source")
 
     return errors
