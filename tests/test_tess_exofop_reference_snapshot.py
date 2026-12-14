@@ -29,6 +29,8 @@ class ExoFOPReferenceSnapshotTests(unittest.TestCase):
         rows = parse_csv_snapshot(payload, "ctoi")
         self.assertEqual(rows[0]["tic_id"], "12345")
         self.assertEqual(rows[0]["catalogue_entry_id"], "12345.01")
+        self.assertEqual(rows[0]["candidate_tic_id"], "67890")
+        self.assertEqual(rows[0]["candidate_name"], "Example candidate")
 
     def test_ignores_rows_without_a_valid_tic_identifier(self):
         payload = b"TIC ID,TOI,Disposition\nnot-a-tic,1.01,FP\n"
