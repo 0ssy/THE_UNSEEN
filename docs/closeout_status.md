@@ -159,14 +159,17 @@ ID and found all 26 catalogue CSV endpoints available to metadata-only HEAD
 requests. These results do not validate selected-sector light curves or
 candidate identity.
 
-The audit also found a material archive-linkage limitation: only 2/26 DVT
+The audit found a material archive-linkage limitation: only 2/26 DVT
 filename contexts matched the requested TIC/search/sector context; 24/26
-belonged to different search/sector contexts. All 26 Exo.MAST RESFILE names
-differed from the resolved MAST product-manifest XML filenames. The two
-matching DVT filename contexts still do not encode the TCE planet number and
-cannot establish XML-level candidate identity. The first and fourth targets'
-matching contexts also span broader sector ranges than the frozen evaluation
-windows. Full findings are in
+belonged to different search/sector contexts. A later review corrected the
+initial RESFILE comparison: 25 RESFILE values name DVR XML files and one names
+a DVT FITS file, so the latter is not comparable to a DVR XML filename. None
+of the 25 DVR XML RESFILE strings literally matched the current MAST-resolved
+DVR XML filename, but for the two exact DVT-context matches MAST resolved the
+DVR XML by the exact DVT observation ID. This is an explicit resolution
+method, not a silent substitution. The two records still require XML-level
+`planetResults/@planetNumber` verification; the other 24 remain
+different-context records. Full corrected findings are in
 `docs/tess_fp_eb_reference_cohort_archive_audit.md`.
 
 Consequently the four-target cohort remains provisional and must not enter
