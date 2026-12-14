@@ -50,3 +50,12 @@ TOI/CTOI membership and reported dispositions.
 A human reviewer must select targets independently of THE_UNSEEN scores, freeze
 the resulting manifest, review every source and disposition, and only then
 retrieve and evaluate products.
+
+## Source documentation
+
+- [ExoFOP-TESS help and download functions](https://exofop.ipac.caltech.edu/tess/help.php) describes the TOI/CTOI tables and downloadable CSV snapshots.
+- [NASA Exoplanet Archive TOI table column definitions](https://exoplanetarchive.ipac.caltech.edu/docs/API_TOI_columns.html) documents the TOI catalogue fields and disposition vocabulary.
+
+For CTOI rows, the inventory preserves both the host TIC identifier and any
+separate Candidate TIC ID / Candidate Name fields. These identifiers are not
+silently substituted for one another when grouping by host target.
