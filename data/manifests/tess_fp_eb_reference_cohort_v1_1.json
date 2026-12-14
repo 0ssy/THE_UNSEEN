@@ -5,7 +5,7 @@
   "frozen_at_utc": "2026-12-14T16:53:12Z",
   "selection_protocol": {
     "protocol_version": "1.1",
-    "status": "products_verified_pending_TCE_identity_and_independent_review",
+    "status": "products_verified_pending_exact_TCE_XML_linkage_and_independent_review",
     "basis": "Four ExoFOP-TESS TOI targets with source-reported TFOPWG FP and TESS EB dispositions, matched to existing TESS reference targets by absolute TESS-magnitude difference <= 1.0 mag and at least one sector supported by the target's public 120-second SPOC product inventory and the reference target's source-sector record. Reference-side MAST product retrieval remains a required gate.",
     "selection_method": "Purposive matched confounder cohort; not random, representative, or signal-free. Product-sector availability is a selection constraint, not an astrophysical label.",
     "labels_provided_to_audit": false,
@@ -49,6 +49,18 @@
       "retention_days": 90,
       "target_manifest_sha256": "10ec32817bfe4bb0adb30e12dc31b889bd2fda2e5a0679b105143e214bebd0e6",
       "reference_manifest_sha256": "c63a2657913bbb4383302398e81d2ef844407ed36a814f7b9aee7a11008a3b5c"
+    },
+    "tce_archive_audit_artifact": {
+      "workflow_run_id": 49344080659,
+      "artifact_id": 16788520390,
+      "artifact_name": "tess-fp-eb-reference-cohort-audit-49344080659",
+      "artifact_zip_sha256": "07d575caa1d548a28b243df27893747438eef42f2867b8d26f4d19a520337b3d",
+      "audit_version": "tess-exomast-reference-cohort-audit-0.3.0",
+      "selected_tce_entry_count": 23,
+      "target_identity_verified_count": 23,
+      "exact_dvt_context_match_count": 2,
+      "different_dvt_context_count": 21,
+      "note": "Metadata-only audit. Exact-context TCE CSV/DV XML downloads and XML planetNumber verification are handled by the follow-on linkage workflow."
     }
   },
   "targets": [
