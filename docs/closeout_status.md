@@ -227,9 +227,19 @@ hashes are preserved in
 `data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
 
 The product gate is complete, but this does not resolve Exo.MAST TCE-to-DV
-candidate identity or adjudicate source dispositions. Do not begin detector/
-UERE evaluation until exact TCE/XML identity checks and independent source
-review are complete.
+candidate identity or adjudicate source dispositions. A separate v1.1
+metadata-only Exo.MAST audit passed in run `49344080659`, artifact
+`16788520390` (ZIP SHA-256
+`07d575caa1d548a28b243df27893747438eef42f2867b8d26f4d19a520337b3d`):
+23 selected TCE metadata records had verified target identity; two DVT
+filename contexts matched the requested TIC/search/sector context and 21
+were different-context records. One RESFILE was DVT FITS (not comparable to
+a DVR XML filename); the other 22 were DVR XML filenames, none a literal
+match to the resolved XML filename. The two exact-context records are
+eligible for the separate CSV/XML/planet-number linkage audit, not yet for
+detector evaluation. PR #38 adds that follow-on audit. Do not begin
+detector/UERE evaluation until exact TCE/XML identity checks and independent
+source review are complete.
 
 The reference roles do not supply labels to the detector. In particular,
 TOI 1242.01 is PC/PC in the frozen ExoFOP source snapshot; that source status
