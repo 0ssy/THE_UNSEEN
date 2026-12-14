@@ -210,7 +210,7 @@ def run(output_dir: Path, timeout: float = 30.0) -> dict:
         ],
     }
     output_path = output_dir / "exofop_tess_reference_pool.json"
-    output_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    output_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return result
 
 
