@@ -29,7 +29,7 @@ The fetcher preserves all DataLink rows, including rows rejected by photometric 
 
 The first live Kepler-10 DataLink attempt (workflow run 49101601499) returned an ESA-side HTTP 500 with an internal database-connection error. A bounded retry run (49101898066) then ended with a remote disconnect. Neither run returned a DataLink table or an epoch-photometry file. These failures are recorded as archive-service availability errors; they are not evidence that the Gaia source lacks epoch photometry and are not non-detection labels.
 
-The fetcher retries transient request exceptions after 15 and 30 seconds. The integration workflow now writes and uploads a status JSON even when retrieval fails, so service errors and source-data availability remain distinguishable. The real-source integration gate stays open until a DataLink product is retrieved, hashed, parsed, and inspected.
+The fetcher retries transient request exceptions after 15 and 30 seconds. The integration workflow writes and uploads a status JSON even when retrieval fails, so service errors and source-data availability remain distinguishable. If ESA explicitly serves its maintenance page, the workflow records `archive_maintenance`, skips all data-dependent evidence steps, and completes the software CI job without treating the source as a non-detection. Other retrieval errors still fail the job. A successful live-source validation is only claimed when a DataLink product is actually retrieved, hashed, parsed, and inspected; an archive-maintenance outcome is not a real Gaia product validation.
 
 ## Evidence semantics and limitations
 
