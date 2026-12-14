@@ -23,11 +23,11 @@ class TessFpEbMatchedPairManifestTests(unittest.TestCase):
         self.assertEqual(len(references["targets"]), 3)
         self.assertEqual(
             targets["selection_protocol"]["status"],
-            "products_verified_pending_TCE_identity_and_independent_review",
+            "products_verified_pending_exact_TCE_XML_linkage_and_independent_review",
         )
         self.assertEqual(
             references["selection_protocol"]["status"],
-            "products_verified_pending_TCE_identity_and_independent_review",
+            "products_verified_pending_exact_TCE_XML_linkage_and_independent_review",
         )
 
     def test_product_manifest_records_nine_verified_products(self):
