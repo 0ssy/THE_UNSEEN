@@ -218,36 +218,49 @@ The matched-pair workflow passed for the v1.1 manifest in run
 `49340944364`, artifact `16785640248` (ZIP SHA-256
 `0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725`).
 It retrieved and verified all four FP/EB targets, all three matched reference
-targets, and ten public SPOC 120-second products. Each product passed FITS
+targets, and nine public SPOC 120-second products. Each product passed FITS
 TICID/SECTOR header checks, public-rights and SPOC-author checks, exposure
 checks, PDCSAP flux-semantics checks, and FITS/CSV hash verification. The
-MAST search-table `targetid` field was null for all ten products; FITS
+MAST search-table `targetid` field was null for all nine products; FITS
 headers independently verified exact target identity. Full product URIs and
 hashes are preserved in
 `data/manifests/tess_fp_eb_matched_pair_products_v1_1.json`.
 
-The ten-product gate was revalidated after the v1.1 archive-audit provenance
-fields were frozen (run `49345953889`, artifact `16786073652`; ZIP SHA-256
-`d1caa1a6e6abb368aea81f2c67363602b44f2461def694ae6ee1df2e99c34dc8`). The
-revalidation used the current v1.1 target/reference manifest hashes and is
-recorded in the product provenance manifest.
 The product gate is complete, but this does not resolve Exo.MAST TCE-to-DV
-candidate identity or adjudicate source dispositions. A separate v1.1
-metadata-only Exo.MAST audit passed in run `49344080659`, artifact
-`16788520390` (ZIP SHA-256
-`07d575caa1d548a28b243df27893747438eef42f2867b8d26f4d19a520337b3d`):
-23 selected TCE metadata records had verified target identity; two DVT
-filename contexts matched the requested TIC/search/sector context and 21
-were different-context records. One RESFILE was DVT FITS (not comparable to
-a DVR XML filename); the other 22 were DVR XML filenames, none a literal
-match to the resolved XML filename. The two exact-context records are
-eligible for the separate CSV/XML/planet-number linkage audit, not yet for
-detector evaluation. PR #38 adds that follow-on audit. Do not begin
-detector/UERE evaluation until exact TCE/XML identity checks and independent
-source review are complete.
+candidate identity or adjudicate source dispositions. Do not begin detector/
+UERE evaluation until exact TCE/XML identity checks and independent source
+review are complete.
 
 The reference roles do not supply labels to the detector. In particular,
 TOI 1242.01 is PC/PC in the frozen ExoFOP source snapshot; that source status
 must remain visible and must not be silently upgraded to a confirmed-planet
 label. The four FP/EB targets remain purposive astrophysical confounders, not
 signal-free negative controls or a representative TESS sample.
+
+## 2026-12-14 update: exact-context TCE CSV / DV XML linkage
+
+The follow-on archive-linkage audit passed its identity-context gate for two
+records (run `49346657805`, artifact `16789187658`, ZIP SHA-256
+`606ef379b88d2926147872bf97a3b014e6a05ff7ccf0c7f0ee951e4683d99a71`).
+TIC 349786918 TCE 1 and TIC 233503636 TCE 1 each matched across target TIC,
+TCE number / XML `planetNumber`, search identifier, sector range, MAST data
+URI, and downloaded XML hash; both all-transits fits converged.
+
+Both retain the strict `same_search_context_with_measurement_conflict`
+status because the duration difference exceeds the predeclared
+`1e-6 hour` tolerance. The differences are 3.718e-6 and 3.298e-6 hours;
+both pairs round identically at the CSV's five-decimal precision and are
+within three reported reference uncertainties. The tolerance and strict
+audit status were not relaxed. The diagnostic classifies both as
+precision-limited only, with zero material or unresolved measurement
+conflicts.
+
+Twenty-one different-context records were skipped: 14 for TIC 233681149 and
+7 for TIC 237101326. These are unresolved archive links, not astrophysical
+non-detections. The durable evidence is in
+`data/manifests/tess_fp_eb_exact_context_tce_linkage_v1_1.json` and
+`docs/tess_fp_eb_exact_context_tce_linkage.md`.
+
+This is partial archive-record correspondence, not planet confirmation,
+false-positive adjudication, or detector validation. Independent scientific
+review remains outstanding, and detector/UERE evaluation is not authorized.

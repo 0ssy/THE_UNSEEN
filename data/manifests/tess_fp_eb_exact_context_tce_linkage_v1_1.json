@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_FP_EB_EXACT_CONTEXT_TCE_LINKAGE_V1_1_2026_12_14",
+  "status": "partial_exact_context_identity_verified_two_of_four_targets; precision_limited_duration_discrepancies; two_targets_unresolved; independent_review_pending",
+  "workflow": {
+    "name": "TESS exact-context TCE CSV and DV XML linkage audit",
+    "run_id": 49346657805,
+    "artifact_id": 16789187658,
+    "artifact_name": "tess-fp-eb-exact-context-tce-linkage-49346657805",
+    "artifact_zip_sha256": "606ef379b88d2926147872bf97a3b014e6a05ff7ccf0c7f0ee951e4683d99a71",
+    "retention_days": 90,
+    "audit_version": "tess-tce-exact-context-cohort-linkage-0.1.0",
+    "source_archive_audit_version": "tess-exomast-reference-cohort-audit-0.4.0",
+    "source_target_manifest_sha256": "9c01c28b3abdc891ab58d574ff030ed3ad3566549de5cc83d537017fae2d8e63"
+  },
+  "summary": {
+    "exact_context_records_found": 2,
+    "records_processed": 2,
+    "different_or_unverified_context_records_skipped": 21,
+    "identity_context_gate_passed": true,
+    "all_identity_checks_passed_records": 2,
+    "strict_same_search_context_measurement_conflicts": 2,
+    "precision_limited_only_measurement_links": 2,
+    "material_or_unresolved_measurement_conflict_links": 0,
+    "supported_same_search_candidate_links_under_strict_tolerances": 0,
+    "identity_failure_records": 0,
+    "download_or_processing_errors": 0,
+    "detector_evaluation_authorized": false
+  },
+  "interpretation_limits": [
+    "The two links establish archive-record correspondence for a target TIC, TCE number, search identifier, sector range, MAST data URI, and downloaded XML hash.",
+    "Both XML planetNumber values match TCE_1 and the all-transits fits converged.",
+    "Both records retain the strict same_search_context_with_measurement_conflict status because duration differences exceed the predeclared 1e-6-hour tolerance.",
+    "The only strict mismatches are duration values that round identically at the CSV's five-decimal precision and are within three reported reference uncertainties; the descriptive precision classification does not relax thresholds or change audit status.",
+    "No ExoFOP dispositions are supplied to the evidence adapters. This is not planet confirmation, false-positive adjudication, detector evaluation, or population-completeness evidence.",
+    "Twenty-one different-context records were skipped as unresolved archive context, not interpreted as astrophysical non-detections."
+  ],
+  "unresolved_target_contexts": [
+    {
+      "target_id": "TIC 233681149",
+      "listed_tce_records": 14,
+      "exact_context_records": 0,
+      "unresolved_reason": "All 14 DVT filename contexts differ from the requested TIC/search/sector context."
+    },
+    {
+      "target_id": "TIC 237101326",
+      "listed_tce_records": 7,
+      "exact_context_records": 0,
+      "unresolved_reason": "All 7 DVT filename contexts differ from the requested TIC/search/sector context."
+    }
+  ],
+  "records": [
+    {
+      "target_id": "TIC 349786918",
+      "tce_number": 1,
+      "listing_entry": "s0001-s0013:TCE_1",
+      "xml_planet_number": 1,
+      "dvt_observation_id": "tess2018206190142-s0001-s0013-0000000349786918-00226",
+      "search_identifier": "tess2018206190142",
+      "sector_range": "s0001-s0013",
+      "exomast_resfile_product_type": "dvt_fits",
+      "resfile_comparison_status": "not_comparable_resfile_names_dvt_fits",
+      "tce_csv_filename": "tess2018206190142-s0001-s0013_dvr-tcestats.csv",
+      "tce_csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2018206190142-s0001-s0013_dvr-tcestats.csv",
+      "tce_csv_sha256": "335266f382aad96cbaed77411a523ae1fc82f46fb02c7f2247c63db4acd56add",
+      "dvr_xml_filename": "tess2018206190142-s0001-s0013-0000000349786918-00226_dvr.xml",
+      "dvr_xml_data_uri": "mast:TESS/product/tess2018206190142-s0001-s0013-0000000349786918-00226_dvr.xml",
+      "dvr_xml_sha256": "c84caba2c8d44bda22c7ca52678f39427231f656f3aa7aa9163c4ad750bfd087",
+      "linkage_audit_status": "same_search_context_with_measurement_conflict",
+      "all_identity_checks_passed": true,
+      "all_transits_fit_converged": true,
+      "duration_comparison": {
+        "csv_hours": 4.88136,
+        "xml_hours": 4.881363718407856,
+        "absolute_difference_hours": 0.0000037184078562901846,
+        "strict_tolerance_hours": 0.000001,
+        "same_at_csv_five_decimal_precision": true,
+        "within_three_reference_uncertainties": true,
+        "precision_limited_only": true,
+        "material_or_unresolved_conflict": false
+      },
+      "other_all_transits_fit_fields": "period_days, epoch_btjd, and depth_ppm passed strict comparisons."
+    },
+    {
+      "target_id": "TIC 233503636",
+      "tce_number": 1,
+      "listing_entry": "s0014-s0078:TCE_1",
+      "xml_planet_number": 1,
+      "dvt_observation_id": "tess2019199201929-s0014-s0078-0000000233503636-00929",
+      "search_identifier": "tess2019199201929",
+      "sector_range": "s0014-s0078",
+      "exomast_resfile_product_type": "dvr_xml",
+      "resfile_comparison_status": "different_dvr_xml_filename_but_dvt_observation_id_resolved",
+      "tce_csv_filename": "tess2019199201929-s0014-s0078_dvr-tcestats.csv",
+      "tce_csv_url": "https://archive.stsci.edu/missions/tess/catalogs/tce/tess2019199201929-s0014-s0078_dvr-tcestats.csv",
+      "tce_csv_sha256": "adde3a5708eec2182b9f19e3f531eacc2267232c28b3b7246c72dcda0f5c5af1",
+      "dvr_xml_filename": "tess2019199201929-s0014-s0078-0000000233503636-00929_dvr.xml",
+      "dvr_xml_data_uri": "mast:TESS/product/tess2019199201929-s0014-s0078-0000000233503636-00929_dvr.xml",
+      "dvr_xml_sha256": "362ac16fb00722e8ab5343066c35588a59a86c4456e2b0e85251cc028b20d69d",
+      "linkage_audit_status": "same_search_context_with_measurement_conflict",
+      "all_identity_checks_passed": true,
+      "all_transits_fit_converged": true,
+      "duration_comparison": {
+        "csv_hours": 2.07562,
+        "xml_hours": 2.075616701663651,
+        "absolute_difference_hours": 0.000003298336348933617,
+        "strict_tolerance_hours": 0.000001,
+        "same_at_csv_five_decimal_precision": true,
+        "within_three_reference_uncertainties": true,
+        "precision_limited_only": true,
+        "material_or_unresolved_conflict": false
+      },
+      "other_all_transits_fit_fields": "period_days, epoch_btjd, and depth_ppm passed strict comparisons."
+    }
+  ]
+}

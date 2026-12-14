@@ -2,7 +2,7 @@
 
 This file documents the three reference targets used in cohort manifest v1.1.
 They are matched contexts, not detector labels. The matched-pair retrieval workflow passed for all three reference targets
-and their five selected-sector products. Their products remain reference
+and their four selected-sector products. Their products remain reference
 contexts only and are not supplied as labels to the detector.
 
 | Reference TIC | TOI | Tmag | ExoFOP TESS / TFOPWG disposition | Matched FP/EB target(s) | Required sectors |

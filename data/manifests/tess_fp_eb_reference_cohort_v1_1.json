@@ -5,7 +5,7 @@
   "frozen_at_utc": "2026-12-14T16:53:12Z",
   "selection_protocol": {
     "protocol_version": "1.1",
-    "status": "products_verified_pending_exact_TCE_XML_linkage_and_independent_review",
+    "status": "partial_exact_context_identity_verified_two_of_four_targets; two_targets_unresolved; independent_review_pending",
     "basis": "Four ExoFOP-TESS TOI targets with source-reported TFOPWG FP and TESS EB dispositions, matched to existing TESS reference targets by absolute TESS-magnitude difference <= 1.0 mag and at least one sector supported by the target's public 120-second SPOC product inventory and the reference target's source-sector record. Reference-side MAST product retrieval remains a required gate.",
     "selection_method": "Purposive matched confounder cohort; not random, representative, or signal-free. Product-sector availability is a selection constraint, not an astrophysical label.",
     "labels_provided_to_audit": false,
@@ -50,17 +50,21 @@
       "target_manifest_sha256": "10ec32817bfe4bb0adb30e12dc31b889bd2fda2e5a0679b105143e214bebd0e6",
       "reference_manifest_sha256": "c63a2657913bbb4383302398e81d2ef844407ed36a814f7b9aee7a11008a3b5c"
     },
-    "tce_archive_audit_artifact": {
-      "workflow_run_id": 49344080659,
-      "artifact_id": 16788520390,
-      "artifact_name": "tess-fp-eb-reference-cohort-audit-49344080659",
-      "artifact_zip_sha256": "07d575caa1d548a28b243df27893747438eef42f2867b8d26f4d19a520337b3d",
-      "audit_version": "tess-exomast-reference-cohort-audit-0.3.0",
-      "selected_tce_entry_count": 23,
-      "target_identity_verified_count": 23,
-      "exact_dvt_context_match_count": 2,
-      "different_dvt_context_count": 21,
-      "note": "Metadata-only audit. Exact-context TCE CSV/DV XML downloads and XML planetNumber verification are handled by the follow-on linkage workflow."
+    "tce_linkage_manifest": "data/manifests/tess_fp_eb_exact_context_tce_linkage_v1_1.json",
+    "tce_linkage_artifact": {
+      "workflow_run_id": 49346657805,
+      "artifact_id": 16789187658,
+      "artifact_name": "tess-fp-eb-exact-context-tce-linkage-49346657805",
+      "artifact_zip_sha256": "606ef379b88d2926147872bf97a3b014e6a05ff7ccf0c7f0ee951e4683d99a71",
+      "validation_status": "identity_context_gate_passed",
+      "exact_context_records_found": 2,
+      "records_processed": 2,
+      "different_context_records_skipped": 21,
+      "strict_measurement_conflict_records": 2,
+      "precision_limited_only_records": 2,
+      "material_or_unresolved_measurement_conflict_records": 0,
+      "retention_days": 90,
+      "source_target_manifest_sha256": "9c01c28b3abdc891ab58d574ff030ed3ad3566549de5cc83d537017fae2d8e63"
     }
   },
   "targets": [
@@ -173,6 +177,24 @@
           4,
           5
         ]
+      },
+      "tce_linkage": {
+        "status": "identity_context_verified_precision_limited_duration_discrepancy",
+        "exact_tce_records": [
+          {
+            "tce_number": 1,
+            "xml_planet_number": 1,
+            "search_identifier": "tess2018206190142",
+            "sector_range": "s0001-s0013",
+            "all_identity_checks_passed": true,
+            "strict_audit_status": "same_search_context_with_measurement_conflict",
+            "duration_difference_hours": 0.0000037184078562901846,
+            "strict_tolerance_hours": 0.000001,
+            "same_at_csv_precision": true,
+            "within_three_reference_uncertainties": true
+          }
+        ],
+        "different_context_records": 0
       }
     },
     {
@@ -279,6 +301,12 @@
         "selected_sectors": [
           14
         ]
+      },
+      "tce_linkage": {
+        "status": "unresolved_different_dvt_context",
+        "exact_tce_records": [],
+        "different_context_records": 14,
+        "interpretation": "All 14 selected TCE metadata records have different DVT filename contexts; not evidence of astrophysical absence."
       }
     },
     {
@@ -385,6 +413,12 @@
         "selected_sectors": [
           56
         ]
+      },
+      "tce_linkage": {
+        "status": "unresolved_different_dvt_context",
+        "exact_tce_records": [],
+        "different_context_records": 7,
+        "interpretation": "All 7 selected TCE metadata records have different DVT filename contexts; not evidence of astrophysical absence."
       }
     },
     {
@@ -487,6 +521,24 @@
         "selected_sectors": [
           40
         ]
+      },
+      "tce_linkage": {
+        "status": "identity_context_verified_precision_limited_duration_discrepancy",
+        "exact_tce_records": [
+          {
+            "tce_number": 1,
+            "xml_planet_number": 1,
+            "search_identifier": "tess2019199201929",
+            "sector_range": "s0014-s0078",
+            "all_identity_checks_passed": true,
+            "strict_audit_status": "same_search_context_with_measurement_conflict",
+            "duration_difference_hours": 0.000003298336348933617,
+            "strict_tolerance_hours": 0.000001,
+            "same_at_csv_precision": true,
+            "within_three_reference_uncertainties": true
+          }
+        ],
+        "different_context_records": 0
       }
     }
   ]
