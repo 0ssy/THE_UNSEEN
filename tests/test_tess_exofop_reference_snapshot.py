@@ -9,10 +9,10 @@ from unseen.tess_exofop_reference_snapshot import (
 class ExoFOPReferenceSnapshotTests(unittest.TestCase):
     def test_parses_toi_dispositions_and_preserves_sectors(self):
         payload = (
-            b"TIC ID,TOI,TFOPWG Disposition,Sectors,TESS Mag\\n"
-            b"12345,101.01,FP,1;2,10.4\\n"
-            b"67890,102.01,PC,3;4,11.2\\n"
-            b"11111,103.01,CP,5,9.8\\n"
+            b"TIC ID,TOI,TFOPWG Disposition,Sectors,TESS Mag\n"
+            b"12345,101.01,FP,1;2,10.4\n"
+            b"67890,102.01,PC,3;4,11.2\n"
+            b"11111,103.01,CP,5,9.8\n"
         )
         rows = parse_csv_snapshot(payload, "toi")
         self.assertEqual(len(rows), 3)
@@ -23,25 +23,25 @@ class ExoFOPReferenceSnapshotTests(unittest.TestCase):
 
     def test_parses_pipe_delimited_community_table(self):
         payload = (
-            b"TIC ID|CTOI|Initial Community Disposition\\n"
-            b"12345|12345.01|Candidate\\n"
+            b"TIC ID|CTOI|Initial Community Disposition\n"
+            b"12345|12345.01|Candidate\n"
         )
         rows = parse_csv_snapshot(payload, "ctoi")
         self.assertEqual(rows[0]["tic_id"], "12345")
         self.assertEqual(rows[0]["catalogue_entry_id"], "12345.01")
 
     def test_ignores_rows_without_a_valid_tic_identifier(self):
-        payload = b"TIC ID,TOI,Disposition\\nnot-a-tic,1.01,FP\\n"
+        payload = b"TIC ID,TOI,Disposition\nnot-a-tic,1.01,FP\n"
         with self.assertRaises(ValueError):
             parse_csv_snapshot(payload, "toi")
 
     def test_pool_keeps_toi_and_ctoi_membership_separate(self):
         toi = parse_csv_snapshot(
-            b"TIC ID,TOI,Disposition,Sectors\\n12345,101.01,FP,1;2\\n",
+            b"TIC ID,TOI,Disposition,Sectors\n12345,101.01,FP,1;2\n",
             "toi",
         )
         ctoi = parse_csv_snapshot(
-            b"TIC ID,CTOI,Initial Community Disposition\\n12345,12345.01,Candidate\\n67890,67890.01,Candidate\\n",
+            b"TIC ID,CTOI,Initial Community Disposition\n12345,12345.01,Candidate\n67890,67890.01,Candidate\n",
             "ctoi",
         )
         pool = build_candidate_pool(toi, ctoi)
@@ -55,7 +55,7 @@ class ExoFOPReferenceSnapshotTests(unittest.TestCase):
         self.assertTrue(second["catalogue_presence"]["ctoi_table"])
 
     def test_unknown_disposition_is_not_forced_into_a_stratum(self):
-        rows = parse_csv_snapshot(b"TIC ID,TOI,Disposition\\n12345,101.01,UNKNOWN\\n", "toi")
+        rows = parse_csv_snapshot(b"TIC ID,TOI,Disposition\n12345,101.01,UNKNOWN\n", "toi")
         self.assertIsNone(rows[0]["disposition_stratum"])
 
 
