@@ -218,7 +218,7 @@ The matched-pair workflow passed for the v1.1 manifest in run
 `49340944364`, artifact `16785640248` (ZIP SHA-256
 `0bec2b1b67057d446c603044f7eed504cadbd5ec7b92e6d9657604754f2fd725`).
 It retrieved and verified all four FP/EB targets, all three matched reference
-targets, and nine public SPOC 120-second products. Each product passed FITS
+targets, and ten public SPOC 120-second products. Each product passed FITS
 TICID/SECTOR header checks, public-rights and SPOC-author checks, exposure
 checks, PDCSAP flux-semantics checks, and FITS/CSV hash verification. The
 MAST search-table `targetid` field was null for all ten products; FITS
