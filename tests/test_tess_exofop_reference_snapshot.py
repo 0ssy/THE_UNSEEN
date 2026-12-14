@@ -23,8 +23,8 @@ class ExoFOPReferenceSnapshotTests(unittest.TestCase):
 
     def test_parses_pipe_delimited_community_table(self):
         payload = (
-            b"TIC ID|CTOI|Initial Community Disposition\n"
-            b"12345|12345.01|Candidate\n"
+            b"TIC ID|Candidate TIC ID|CTOI|Candidate Name|Initial Community Disposition\n"
+            b"12345|67890|12345.01|Example candidate|Candidate\n"
         )
         rows = parse_csv_snapshot(payload, "ctoi")
         self.assertEqual(rows[0]["tic_id"], "12345")
