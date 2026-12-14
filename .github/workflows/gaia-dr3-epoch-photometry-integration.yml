@@ -82,7 +82,7 @@ jobs:
               encoding="utf-8",
           )
           if result.returncode:
-              combined = (result.stdout + "\\n" + result.stderr).casefold()
+              combined = (result.stdout + "\n" + result.stderr).casefold()
               maintenance = (
                   "archive down for maintenance" in combined
                   or "restoring services" in combined
@@ -95,16 +95,16 @@ jobs:
                       "non-detection or evidence of physical absence."
                   )
                   (root / "gaia_datalink_fetch_status.json").write_text(
-                      json.dumps(status, indent=2, sort_keys=True) + "\\n",
+                      json.dumps(status, indent=2, sort_keys=True) + "\n",
                       encoding="utf-8",
                   )
                   with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                      output.write("retrieval_status=archive_maintenance\\n")
+                      output.write("retrieval_status=archive_maintenance\n")
                   print("ESA Gaia Archive is under maintenance; recording external availability and skipping data-dependent stages.")
                   raise SystemExit(0)
               raise SystemExit(result.returncode)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("retrieval_status=success\\n")
+              output.write("retrieval_status=success\n")
           PY
 
       - name: Build Gaia UERE evidence record from the retrieved product
