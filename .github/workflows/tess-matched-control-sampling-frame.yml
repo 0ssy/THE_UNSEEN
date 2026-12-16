@@ -33,6 +33,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e .
       - name: Query MAST TIC and preserve candidate-frame provenance
+        id: build_candidate_frame
         run: |
           python -m unseen.mast_tic_sampling_frame \
             --filters-json configs/tess_l98_59_matched_control_filters.example.json \
@@ -42,10 +43,49 @@ jobs:
             --position-ra 124.5319 --position-dec -68.3130 --position-radius 5.0 \
             --exclude-tic 307210830 \
             --output-dir data/raw/mast-l98-59-matched-control-frame
-      - name: Upload source responses and candidate frame
+      - name: Download frozen-at-query-time ExoFOP TOI/CTOI snapshots
+        id: exofop
+        continue-on-error: true
+        run: |
+          python -m unseen.tess_exofop_reference_snapshot \
+            --output-dir data/raw/exofop-l98-59-candidate-frame
+      - name: Audit candidate TIC membership in ExoFOP snapshots
+        id: exofop_audit
+        if: steps.exofop.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python -m unseen.audit_tess_catalogue_membership \
+            --candidate-frame data/raw/mast-l98-59-matched-control-frame/tic_sampling_frame.csv \
+            --toi-snapshot data/raw/exofop-l98-59-candidate-frame/exofop_toi_snapshot.csv \
+            --ctoi-snapshot data/raw/exofop-l98-59-candidate-frame/exofop_ctoi_snapshot.csv \
+            --output data/raw/exofop-l98-59-candidate-frame/tic_membership_audit.json
+      - name: Audit candidate TIC membership in NASA Exoplanet Archive PSCompPars
+        id: nea_audit
+        continue-on-error: true
+        run: |
+          python -m unseen.nea_tic_membership_audit \
+            --candidate-frame data/raw/mast-l98-59-matched-control-frame/tic_sampling_frame.csv \
+            --output-dir data/raw/nea-l98-59-candidate-frame
+      - name: Record external-source outcomes
+        if: always()
+        run: |
+          {
+            echo "## TESS matched-candidate source audit"
+            echo "- MAST TIC frame: ${{ steps.build_candidate_frame.outcome || 'not-run' }}"
+            echo "- ExoFOP snapshot: ${{ steps.exofop.outcome || 'not-run' }}"
+            echo "- ExoFOP membership audit: ${{ steps.exofop_audit.outcome || 'not-run' }}"
+            echo "- NASA Exoplanet Archive membership audit: ${{ steps.nea_audit.outcome || 'not-run' }}"
+            echo ""
+            echo "A missing catalogue match is not an astrophysical negative or a quiet-star label."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload source responses and candidate-frame audits
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tess-l98-59-matched-candidate-frame
-          path: data/raw/mast-l98-59-matched-control-frame/
-          if-no-files-found: error
+          path: |
+            data/raw/mast-l98-59-matched-control-frame/
+            data/raw/exofop-l98-59-candidate-frame/
+            data/raw/nea-l98-59-candidate-frame/
+          if-no-files-found: warn
           retention-days: 90
