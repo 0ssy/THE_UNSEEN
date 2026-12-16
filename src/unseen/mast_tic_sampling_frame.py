@@ -14,6 +14,9 @@ import json
 import math
 from pathlib import Path
 import re
+import socket
+import time
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 import sys
 from urllib.request import Request, urlopen
