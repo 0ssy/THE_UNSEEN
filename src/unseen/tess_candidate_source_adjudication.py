@@ -18,7 +18,7 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def _normalize_tic(value: object) -> str:
-    match = re.fullmatch(r"(?:TIC\\s*)?([0-9]{1,16})(?:\\.0+)?", str(value or "").strip(), re.IGNORECASE)
+    match = re.fullmatch(r"(?:TIC\s*)?([0-9]{1,16})(?:\.0+)?", str(value or "").strip(), re.IGNORECASE)
     if not match:
         raise ValueError(f"Invalid TIC identifier: {value!r}")
     return str(int(match.group(1)))
