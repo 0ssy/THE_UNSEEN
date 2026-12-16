@@ -16,7 +16,7 @@ The workflow performs a count-first MAST TIC query, retains the raw count and pa
 
 ## Source adjudication
 
-The same run attempts ExoFOP TOI/CTOI, NASA Exoplanet Archive PSCompPars, and VizieR TAP membership audits against the published MAST TESS-EBs v1.0 catalogue. TESS-EBs v1.0 is a catalogue of eclipsing-binary systems found in TESS 2-minute light-curve files from Sectors 1–26; MAST reports about 4,580 systems and preserves multiple ephemeris rows for a TIC. The catalogue is not a complete EB census. A non-match is not evidence that a target is not an eclipsing binary or is astrophysically quiet.
+The same run attempts ExoFOP TOI/CTOI, NASA Exoplanet Archive PSCompPars, and VizieR catalogue membership audits against the published MAST TESS-EBs v1.0 catalogue. TESS-EBs v1.0 is a catalogue of eclipsing-binary systems found in TESS 2-minute light-curve files from Sectors 1–26; MAST reports about 4,580 systems and preserves multiple ephemeris rows for a TIC. The catalogue is not a complete EB census. A non-match is not evidence that a target is not an eclipsing binary or is astrophysically quiet.
 
 Sources: [MAST TESS-EBs HLSP](https://archive.stsci.edu/hlsp/tess-ebs), [Prša et al. 2022, DOI 10.17909/t9-9gm4-fx30](https://doi.org/10.17909/t9-9gm4-fx30).
 
