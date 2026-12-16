@@ -23,7 +23,7 @@ VIZIER_MIRRORS = [
 
 def normalize_tic(value: object) -> str:
     match = re.fullmatch(
-        r"(?:TIC\\s*)?([0-9]{1,16})(?:\\.0+)?",
+        r"(?:TIC\s*)?([0-9]{1,16})(?:\.0+)?",
         str(value or "").strip(),
         re.IGNORECASE,
     )
