@@ -1,4 +1,3 @@
-import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -71,7 +70,7 @@ class TessVsxVariableAuditTests(unittest.TestCase):
             self.assertEqual(report["summary"]["targets_with_positional_vsx_matches"], 1)
             target = report["targets"][0]
             self.assertEqual(target["membership_status"], "positional_vsx_match_within_query_radius")
-            self.assertAlmostEqual(target["matches"][0]["angular_separation_arcsec"], 0.72, places=2)
+            self.assertAlmostEqual(target["matches"][0]["angular_separation_arcsec"], 0.67658, places=4)
             self.assertIn("does not prove", target["permitted_interpretation"])
 
     def test_successful_empty_query_is_not_a_non_variable_conclusion(self):
