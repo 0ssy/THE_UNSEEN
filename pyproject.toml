@@ -52,6 +52,7 @@ unseen-audit-tess-tce-candidate-linkage = "unseen.tess_tce_candidate_linkage:mai
 unseen-audit-tess-exomast-cohort = "unseen.tess_exomast_reference_cohort:main"
 unseen-validate-tess-cohort = "unseen.tess_cohort_manifest:main"
 unseen-audit-tess-catalogue-membership = "unseen.audit_tess_catalogue_membership:main"
+unseen-build-tess-tic-sampling-frame = "unseen.mast_tic_sampling_frame:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

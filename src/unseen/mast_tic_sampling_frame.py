@@ -1,0 +1,274 @@
+"""Build a provenance-preserving TIC sampling frame from researcher-defined MAST filters.
+
+The command deliberately requires an explicit filter specification and selection
+rationale. It inventories TIC rows; it does not classify astrophysical outcomes,
+select a quiet-star control group, or run THE UNSEEN detectors.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+MAST_INVOKE_URL = "https://mast.stsci.edu/api/v0/invoke"
+USER_AGENT = "THE_UNSEEN-TIC-sampling-frame/0.1.0"
+TIC_ID_KEYS = {"id", "ticid", "tic_id", "tic"}
+
+
+def sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _normalise_key(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(value).casefold())
+
+
+def _find_tic_value(row: dict) -> str:
+    for key, value in row.items():
+        if _normalise_key(key) in {_normalise_key(x) for x in TIC_ID_KEYS}:
+            text = str(value).strip()
+            if re.fullmatch(r"[0-9]{1,16}", text):
+                return text
+            raise ValueError(f"MAST returned an invalid TIC identifier in {key!r}: {value!r}")
+    raise ValueError("MAST row did not contain a recognized TIC ID/ID column.")
+
+
+def _extract_count(response: dict) -> int:
+    if not isinstance(response, dict) or response.get("status") == "ERROR":
+        raise RuntimeError(f"MAST count query failed: {response!r}")
+    data = response.get("data")
+    if not isinstance(data, list) or not data or not isinstance(data[0], dict):
+        raise ValueError(f"MAST count response has no count row: {response!r}")
+    for key, value in data[0].items():
+        normalized = _normalise_key(key)
+        if normalized in {"countbig", "count", "countbigstar"}:
+            count = int(value)
+            if count < 0:
+                raise ValueError("MAST returned a negative row count.")
+            return count
+    raise ValueError(f"Could not identify COUNT_BIG(*) in MAST response: {data[0]!r}")
+
+
+def _extract_rows(response: dict) -> list[dict]:
+    if not isinstance(response, dict) or response.get("status") == "ERROR":
+        raise RuntimeError(f"MAST TIC rows query failed: {response!r}")
+    rows = response.get("data")
+    if not isinstance(rows, list):
+        raise ValueError(f"MAST TIC rows response has no data array: {response!r}")
+    if any(not isinstance(row, dict) for row in rows):
+        raise ValueError("MAST TIC rows response contains a non-object row.")
+    return rows
+
+
+def build_request(service: str, columns: str, filters: list[dict], page: int, pagesize: int) -> dict:
+    return {
+        "service": service,
+        "format": "json",
+        "params": {"columns": columns, "filters": filters},
+        "page": page,
+        "pagesize": pagesize,
+        "removenullcolumns": False,
+    }
+
+
+def mast_query(request_payload: dict, timeout: float = 60.0) -> tuple[dict, bytes]:
+    encoded = urlencode({"request": json.dumps(request_payload, separators=(",", ":"))}).encode("utf-8")
+    request = Request(
+        MAST_INVOKE_URL,
+        data=encoded,
+        headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT},
+        method="POST",
+    )
+    with urlopen(request, timeout=float(timeout)) as response:
+        raw = response.read()
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("MAST returned a non-JSON response.") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError("MAST response root must be a JSON object.")
+    return parsed, raw
+
+
+def validate_filters(filters: object) -> list[dict]:
+    if not isinstance(filters, list) or not filters:
+        raise ValueError("Filter specification must be a non-empty JSON array.")
+    validated = []
+    for index, item in enumerate(filters):
+        if not isinstance(item, dict) or not isinstance(item.get("paramName"), str) or not item["paramName"].strip():
+            raise ValueError(f"Filter {index} must contain a non-empty paramName.")
+        values = item.get("values", [])
+        if not isinstance(values, list):
+            raise ValueError(f"Filter {index} values must be an array.")
+        if not values and not item.get("freeText"):
+            raise ValueError(f"Filter {index} must contain values or a freeText expression.")
+        normalized = dict(item)
+        normalized.setdefault("values", [])
+        validated.append(normalized)
+    return validated
+
+
+def run(
+    filters: list[dict],
+    output_dir: Path,
+    selection_rationale: str,
+    selection_source_url: str,
+    columns: str = "*",
+    pagesize: int = 5000,
+    max_records: int = 20000,
+    timeout: float = 60.0,
+    query_fn=mast_query,
+) -> dict:
+    filters = validate_filters(filters)
+    if not selection_rationale.strip():
+        raise ValueError("An explicit selection rationale is required.")
+    if not selection_source_url.strip():
+        raise ValueError("A source URL or protocol reference is required.")
+    if not columns.strip():
+        raise ValueError("MAST columns must not be empty.")
+    if not 1 <= pagesize <= 50000:
+        raise ValueError("pagesize must be between 1 and 50000.")
+    if max_records < 1:
+        raise ValueError("max_records must be positive.")
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    started = datetime.now(timezone.utc).isoformat()
+    filter_fingerprint = sha256_bytes(json.dumps(filters, sort_keys=True, separators=(",", ":")).encode())
+    count_request = build_request("Mast.Catalogs.Filtered.Tic", "COUNT_BIG(*)", filters, 1, 1)
+    count_response, count_raw = query_fn(count_request, timeout)
+    (output_dir / "mast_count_response.json").write_bytes(count_raw)
+    expected_count = _extract_count(count_response)
+    if expected_count > max_records:
+        raise ValueError(
+            f"MAST count {expected_count} exceeds max_records={max_records}; "
+            "tighten the predeclared filters or explicitly raise the safety limit."
+        )
+
+    all_rows: list[dict] = []
+    page_records = []
+    page_count = (expected_count + pagesize - 1) // pagesize
+    for page in range(1, page_count + 1):
+        request_payload = build_request(
+            "Mast.Catalogs.Filtered.Tic.Rows", columns, filters, page, pagesize
+        )
+        response, raw = query_fn(request_payload, timeout)
+        rows = _extract_rows(response)
+        page_path = output_dir / f"mast_tic_rows_page_{page:04d}.json"
+        page_path.write_bytes(raw)
+        page_records.append({
+            "page": page,
+            "row_count": len(rows),
+            "request": request_payload,
+            "response_file": page_path.name,
+            "response_sha256": sha256_bytes(raw),
+        })
+        if len(rows) > pagesize:
+            raise ValueError(f"MAST page {page} returned more than pagesize={pagesize}.")
+        all_rows.extend(rows)
+        if not rows and len(all_rows) < expected_count:
+            raise ValueError(f"MAST returned an empty page {page} before the counted result set was complete.")
+
+    tic_ids = [_find_tic_value(row) for row in all_rows]
+    if len(tic_ids) != len(set(tic_ids)):
+        raise ValueError("MAST returned duplicate TIC identifiers across the paged result set.")
+    if len(all_rows) != expected_count:
+        raise ValueError(
+            f"MAST count/data mismatch: count query reported {expected_count}, "
+            f"but paged rows returned {len(all_rows)}."
+        )
+
+    fieldnames = list(dict.fromkeys(
+        [key for row in all_rows for key in row.keys()]
+        + ["tic_id", "selection_rationale", "selection_source_url"]
+    ))
+    csv_path = output_dir / "tic_sampling_frame.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
+        writer.writeheader()
+        for row, tic in zip(all_rows, tic_ids):
+            output_row = dict(row)
+            output_row.update({
+                "tic_id": tic,
+                "selection_rationale": selection_rationale,
+                "selection_source_url": selection_source_url,
+            })
+            writer.writerow(output_row)
+
+    finished = datetime.now(timezone.utc).isoformat()
+    manifest = {
+        "schema_version": "1.0",
+        "sampling_frame_id": "THE_UNSEEN_MAST_TIC_FILTERED_FRAME",
+        "generated_at_utc": finished,
+        "started_at_utc": started,
+        "source": {
+            "service": "Mast.Catalogs.Filtered.Tic.Rows",
+            "count_service": "Mast.Catalogs.Filtered.Tic",
+            "endpoint": MAST_INVOKE_URL,
+            "selection_source_url": selection_source_url,
+        },
+        "selection_protocol": {
+            "rationale": selection_rationale,
+            "filters": filters,
+            "filters_sha256": filter_fingerprint,
+            "columns_requested": columns,
+        },
+        "query": {
+            "count_request": count_request,
+            "count_response_sha256": sha256_bytes(count_raw),
+            "expected_row_count": expected_count,
+            "pagesize": pagesize,
+            "page_count": page_count,
+            "pages": page_records,
+        },
+        "result": {
+            "returned_row_count": len(all_rows),
+            "unique_tic_count": len(set(tic_ids)),
+            "csv_file": csv_path.name,
+            "csv_sha256": sha256_bytes(csv_path.read_bytes()),
+        },
+        "interpretation_limits": [
+            "This is a TIC sampling frame generated from researcher-supplied filters, not a scientifically adjudicated cohort.",
+            "The filter criteria and selection rationale must be justified independently of THE_UNSEEN outputs.",
+            "TIC membership does not establish TESS observation availability, usable sectors, signal presence, or signal absence.",
+            "No ExoFOP/TOI/CTOI/TCE cross-match or MAST light-curve product verification is performed by this command.",
+            "A row absent from this query is not evidence of astrophysical absence; query scope is defined only by the exact filters and TIC release served at query time.",
+        ],
+    }
+    manifest_path = output_dir / "tic_sampling_frame_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return manifest
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--filters-json", required=True, type=Path, help="JSON file containing the MAST filter array.")
+    parser.add_argument("--output-dir", required=True, type=Path)
+    parser.add_argument("--selection-rationale", required=True)
+    parser.add_argument("--selection-source-url", required=True)
+    parser.add_argument("--columns", default="*")
+    parser.add_argument("--pagesize", type=int, default=5000)
+    parser.add_argument("--max-records", type=int, default=20000)
+    parser.add_argument("--timeout", type=float, default=60.0)
+    args = parser.parse_args()
+    filters = validate_filters(json.loads(args.filters_json.read_text(encoding="utf-8")))
+    manifest = run(
+        filters=filters,
+        output_dir=args.output_dir,
+        selection_rationale=args.selection_rationale,
+        selection_source_url=args.selection_source_url,
+        columns=args.columns,
+        pagesize=args.pagesize,
+        max_records=args.max_records,
+        timeout=args.timeout,
+    )
+    print(json.dumps(manifest["result"], indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
