@@ -1,0 +1,51 @@
+name: TESS L 98-59 matched-candidate TIC sampling frame
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/unseen/mast_tic_sampling_frame.py"
+      - "configs/tess_l98_59_matched_control_filters.example.json"
+      - "docs/tess_matched_control_selection_protocol.md"
+      - ".github/workflows/tess-matched-control-sampling-frame.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tess-matched-control-sampling-frame
+  cancel-in-progress: true
+
+jobs:
+  build-candidate-frame:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install THE UNSEEN
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Query MAST TIC and preserve candidate-frame provenance
+        run: |
+          python -m unseen.mast_tic_sampling_frame \
+            --filters-json configs/tess_l98_59_matched_control_filters.example.json \
+            --selection-rationale "Predeclared TIC candidate screen matched broadly to L 98-59 stellar parameters and nearby sky field; exclude the anchor and adjudicate all catalogue and product evidence before cohort inclusion." \
+            --selection-source-url "https://heasarc.gsfc.nasa.gov/docs/tess/Target-Pixel-File-Tutorial.html; https://mast.stsci.edu/api/v0/pyex.html" \
+            --columns "ID,ra,dec,Tmag,Teff,logg,rad,mass,e_Teff,e_logg" \
+            --position-ra 124.5319 --position-dec -68.3130 --position-radius 5.0 \
+            --exclude-tic 307210830 \
+            --output-dir data/raw/mast-l98-59-matched-control-frame
+      - name: Upload source responses and candidate frame
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-l98-59-matched-candidate-frame
+          path: data/raw/mast-l98-59-matched-control-frame/
+          if-no-files-found: error
+          retention-days: 90
