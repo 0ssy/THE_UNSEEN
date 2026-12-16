@@ -24,7 +24,7 @@ def sha256_file(path: Path) -> str:
 
 
 def normalise_tic(value: str) -> str:
-    match = re.fullmatch(r"\\s*(?:TIC\\s*)?([0-9]{1,16})\\s*", str(value), re.IGNORECASE)
+    match = re.fullmatch(r"\s*(?:TIC\s*)?([0-9]{1,16})\s*", str(value), re.IGNORECASE)
     if not match:
         raise ValueError(f"Invalid TIC identifier: {value!r}")
     return match.group(1)
@@ -166,7 +166,7 @@ def main() -> None:
     args = parser.parse_args()
     report = audit_membership(args.candidate_frame, args.toi_snapshot, args.ctoi_snapshot)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report["summary"], indent=2, sort_keys=True))
 
 
