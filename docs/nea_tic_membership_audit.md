@@ -51,5 +51,5 @@ multiple discovery methods, so this is a catalogue membership cross-check,
 not a TESS-specific confirmation.
 
 When publishing, cite the NASA Exoplanet Archive PSCompPars table and its
-data-set DOI (10.26133/NEA41), and record the actual query date and returned
+data-set DOI (10.26133/NEA13), and record the actual query date and returned
 row count from the generated manifest.
