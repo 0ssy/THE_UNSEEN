@@ -180,6 +180,7 @@ jobs:
             --exofop-audit data/raw/exofop-l98-59-expanded-candidate-frame/tic_membership_audit.json \
             --nea-audit data/raw/nea-l98-59-expanded-candidate-frame/nea_membership_audit.json \
             --tess-eb-audit data/raw/tess-ebs-membership-audit/tess_eb_membership_audit.json \
+            --vsx-audit data/raw/tess-vsx-membership-audit/tess_vsx_membership_audit.json \
             --output data/raw/tess-candidate-source-adjudication/tess_candidate_source_adjudication.json
 
       - name: Record source audit outcomes
@@ -190,6 +191,7 @@ jobs:
             echo "- MAST count-first TIC frame: built if this step was reached"
             echo "- ExoFOP TOI/CTOI and NASA Exoplanet Archive results: inspect uploaded source evidence"
             echo "- MAST TESS-EBs v1.0 membership audit: inspect uploaded source evidence"
+            echo "- AAVSO VSX positional variable-star audit: inspect uploaded source evidence"
             echo "- AAVSO VSX positional variable-star audit: inspect uploaded source evidence"
             echo "- Unified per-target adjudication: generated only when all source audits share the exact candidate-frame hash"
             echo ""
@@ -206,6 +208,7 @@ jobs:
             data/raw/exofop-l98-59-expanded-candidate-frame/
             data/raw/nea-l98-59-expanded-candidate-frame/
             data/raw/tess-ebs-membership-audit/
+            data/raw/tess-vsx-membership-audit/
             data/raw/tess-vsx-membership-audit/
             data/raw/tess-candidate-source-adjudication/
           if-no-files-found: warn
