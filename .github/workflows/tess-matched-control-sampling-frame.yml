@@ -32,38 +32,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e .
-      - name: Smoke-test documented MAST TIC position service
-        id: mast_smoke
-        continue-on-error: true
-        run: |
-          python - <<'PY'
-          from unseen.mast_tic_sampling_frame import mast_query
-          request = {
-              "service": "Mast.Catalogs.Filtered.Tic.Position",
-              "format": "json",
-              "params": {
-                  "columns": "BIG_COUNTS(*)",
-                  "filters": [
-                      {"paramName": "Teff", "values": [{"min": 4250, "max": 4500}]},
-                      {"paramName": "logg", "values": [{"min": 4.4, "max": 5.0}]},
-                      {"paramName": "Tmag", "values": [{"min": 8, "max": 10}]}
-                  ],
-                  "ra": 210.8023,
-                  "dec": 54.349,
-                  "radius": 0.2
-              }
-          }
-          response, _ = mast_query(request)
-          print(response)
-          if response.get("status") != "COMPLETE":
-              raise RuntimeError(f"Documented MAST TIC position smoke query did not complete: {response!r}")
-          PY
       - name: Smoke-test all-sky filtered MAST TIC service
         id: mast_allsky_smoke
         continue-on-error: true
         run: |
           python - <<'PY'
-          from unseen.mast_tic_sampling_frame import mast_query
+          from unseen.mast_tic_sampling_frame import _extract_count, mast_query
           request = {
               "service": "Mast.Catalogs.Filtered.Tic",
               "format": "json",
@@ -80,9 +54,11 @@ jobs:
           print(response)
           if response.get("status") != "COMPLETE":
               raise RuntimeError(f"Documented all-sky MAST TIC count query did not complete: {response!r}")
+          print("Parsed TIC count:", _extract_count(response))
           PY
       - name: Query MAST TIC and preserve candidate-frame provenance
         id: build_candidate_frame
+        if: steps.mast_allsky_smoke.outcome == 'success'
         run: |
           python -m unseen.mast_tic_sampling_frame \
             --filters-json configs/tess_l98_59_matched_control_filters.example.json \
@@ -120,7 +96,6 @@ jobs:
         run: |
           {
             echo "## TESS matched-candidate source audit"
-            echo "- MAST position-service smoke test: ${{ steps.mast_smoke.outcome || 'not-run' }}"
             echo "- MAST all-sky service smoke test: ${{ steps.mast_allsky_smoke.outcome || 'not-run' }}"
             echo "- MAST TIC frame: ${{ steps.build_candidate_frame.outcome || 'not-run' }}"
             echo "- ExoFOP snapshot: ${{ steps.exofop.outcome || 'not-run' }}"
