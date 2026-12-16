@@ -110,7 +110,11 @@ def validate_query_plan(plan: Any) -> list[str]:
     if errors:
         return errors
     try:
-        datetime.fromisoformat(plan["predeclared_at_utc"].replace("Z", "+00:00"))
+        declared_at = datetime.fromisoformat(plan["predeclared_at_utc"].replace("Z", "+00:00"))
+        if declared_at.tzinfo is None or declared_at.utcoffset() is None:
+            errors.append("predeclared_at_utc must include an explicit UTC offset.")
+        elif declared_at.astimezone(timezone.utc) > datetime.now(timezone.utc):
+            errors.append("predeclared_at_utc cannot be in the future.")
     except ValueError:
         errors.append("predeclared_at_utc must be an ISO-8601 timestamp.")
     return errors
@@ -177,6 +181,10 @@ def build_sampling_frame(
         })
 
     output_dir = Path(output_dir)
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise FileExistsError(
+            f"Output directory is not empty: {output_dir}. Use a new directory for each frozen query."
+        )
     output_dir.mkdir(parents=True, exist_ok=True)
     csv_path = output_dir / "tess_tic_sampling_frame.csv"
     json_path = output_dir / "tess_tic_sampling_frame_rows.json"
@@ -199,6 +207,7 @@ def build_sampling_frame(
         "plan_id": plan["plan_id"],
         "queried_at_utc": queried_at,
         "predeclared_at_utc": plan["predeclared_at_utc"],
+        "predeclaration_timestamp_is_self_reported": True,
         "mast_service": {"count": SERVICE_COUNT, "rows": SERVICE_ROWS, "api_url": MAST_API_URL},
         "query": {"columns": columns, "filters": filters},
         "selection_rationale": plan["selection_rationale"],
