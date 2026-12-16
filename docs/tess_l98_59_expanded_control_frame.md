@@ -67,7 +67,7 @@ The workflow artifact contains the raw MAST retrieval manifest, downloaded FITS 
 
 ### Public SPOC product audit result (16 December 2026)
 
-<badge>Completed</badge>
+**Status: completed.**
 
 The frozen eight-target candidate pool has **147 verified public SPOC 120-second products across 44 sectors**. All eight targets had complete product inventories under the 100-product cap. There were no unavailable targets, download errors, truncated inventories, or FITS/CSV integrity failures. Every product passed the checks for public data rights, SPOC author, 120-second exposure, product data URI, sector identifier, FITS SHA-256, normalized CSV SHA-256, direct PDCSAP/SAP flux semantics, and preserved QUALITY column.
 
@@ -78,7 +78,7 @@ The frozen eight-target candidate pool has **147 verified public SPOC 120-second
 | 287488930 | 18 | 3, 6, 10–13, 30, 33, 36, 38–39, 63–66, 87, 90, 93 |
 | 306472525 | 21 | 27–39, 87–90, 93–96 |
 | 306574570 | 28 | 2–3, 5–10, 13, 27–33, 35–39, 87–90, 93–94, 96 |
-| 349374765 | 40 | 1, 3–11, 13, 27–31, 33–39, 61, 63–69, 87–90, 93–98 |
+| 349374765 | 40 | 1, 3–11, 13, 27–31, 33–39, 61, 63–69, 87–88, 90, 93–98 |
 | 358168697 | 4 | 36–37, 89–90 |
 | 359912590 | 1 | 90 |
 
