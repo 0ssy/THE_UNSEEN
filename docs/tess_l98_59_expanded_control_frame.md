@@ -37,3 +37,9 @@ These are source- and snapshot-scoped membership results only. In particular, 0/
 The reproducible summary of this run, including the exact candidate-frame hash, query-response hashes, source snapshot hashes, per-target membership states, and interpretation limits, is preserved at [`results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json`](../results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json).
 
 The eight TICs are 262710157, 272232401, 287488930, 306472525, 306574570, 349374765, 358168697, and 359912590. TIC 272232401 is the sole PSCompPars match and is associated with COCONUTS-2 b, discovered by imaging. It remains flagged for human review; it is not interpreted as a transit candidate.
+
+## AAVSO VSX variable-star screen
+
+The expanded candidate workflow also performs a 5-arcsecond positional cross-match against the AAVSO International Variable Star Index (VSX), VizieR table `B/vsx/vsx`. Each match retains the VSX identifier, variability flag/type, period and angular separation when supplied by the source table. A positional match is a review flag, not proof of source identity or that the variable caused a TESS signal. A non-match within 5 arcseconds is not evidence that the target is non-variable.
+
+The VSX audit is joined into the unified per-target source adjudication only when its candidate-frame SHA-256 matches the MAST, ExoFOP, PSCompPars and TESS-EB audit inputs exactly. The output records the selected VizieR mirror, match radius, and a hash of the per-target query responses. See the [AAVSO VSX catalogue](https://vsx.aavso.org/) and [VizieR B/vsx](https://vizier.cfa.harvard.edu/viz-bin/VizieR-3?-source=B/vsx/vsx).
