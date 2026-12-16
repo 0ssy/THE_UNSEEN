@@ -148,6 +148,22 @@ jobs:
             --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
             --output-dir data/raw/tess-ebs-membership-audit
 
+      - name: Audit candidate TICs against AAVSO VSX variable-star index
+        id: vsx_audit
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_vsx_variable_audit \
+            --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
+            --output-dir data/raw/tess-vsx-membership-audit \
+            --radius-arcsec 5
+
+      - name: Test VSX variable-star audit
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_tess_vsx_variable_audit.py" -v
+
       - name: Test provenance-locked source adjudication
         env:
           PYTHONPATH: src
@@ -155,7 +171,7 @@ jobs:
 
       - name: Build provenance-locked per-target source adjudication
         id: source_adjudication
-        if: steps.exofop_audit.outcome == 'success' && steps.nea_audit.outcome == 'success' && steps.tess_eb_audit.outcome == 'success'
+        if: steps.exofop_audit.outcome == 'success' && steps.nea_audit.outcome == 'success' && steps.tess_eb_audit.outcome == 'success' && steps.vsx_audit.outcome == 'success'
         env:
           PYTHONPATH: src
         run: |
@@ -174,6 +190,7 @@ jobs:
             echo "- MAST count-first TIC frame: built if this step was reached"
             echo "- ExoFOP TOI/CTOI and NASA Exoplanet Archive results: inspect uploaded source evidence"
             echo "- MAST TESS-EBs v1.0 membership audit: inspect uploaded source evidence"
+            echo "- AAVSO VSX positional variable-star audit: inspect uploaded source evidence"
             echo "- Unified per-target adjudication: generated only when all source audits share the exact candidate-frame hash"
             echo ""
             echo "This is a candidate sampling pool, not a quiet-star cohort. Catalogue non-matches are scoped to the recorded snapshots and do not prove astrophysical absence."
@@ -189,6 +206,7 @@ jobs:
             data/raw/exofop-l98-59-expanded-candidate-frame/
             data/raw/nea-l98-59-expanded-candidate-frame/
             data/raw/tess-ebs-membership-audit/
+            data/raw/tess-vsx-membership-audit/
             data/raw/tess-candidate-source-adjudication/
           if-no-files-found: warn
           retention-days: 90
