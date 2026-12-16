@@ -99,14 +99,19 @@ def mast_query(request_payload: dict, timeout: float = 60.0) -> tuple[dict, byte
 def validate_filters(filters: object) -> list[dict]:
     if not isinstance(filters, list) or not filters:
         raise ValueError("Filter specification must be a non-empty JSON array.")
+    validated = []
     for index, item in enumerate(filters):
         if not isinstance(item, dict) or not isinstance(item.get("paramName"), str) or not item["paramName"].strip():
             raise ValueError(f"Filter {index} must contain a non-empty paramName.")
-        if "values" not in item or not isinstance(item["values"], list):
-            raise ValueError(f"Filter {index} must contain a values array.")
-        if not item["values"] and not item.get("freeText"):
+        values = item.get("values", [])
+        if not isinstance(values, list):
+            raise ValueError(f"Filter {index} values must be an array.")
+        if not values and not item.get("freeText"):
             raise ValueError(f"Filter {index} must contain values or a freeText expression.")
-    return filters
+        normalized = dict(item)
+        normalized.setdefault("values", [])
+        validated.append(normalized)
+    return validated
 
 
 def run(
