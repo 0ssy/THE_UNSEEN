@@ -132,13 +132,17 @@ jobs:
             --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
             --output-dir data/raw/nea-l98-59-expanded-candidate-frame
 
+      - name: Test TESS-EBs membership audit
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_tess_eb_catalogue_membership_audit.py" -v
+
       - name: Audit candidate TICs against the MAST TESS-EBs v1.0 catalogue
         id: tess_eb_audit
         continue-on-error: true
         env:
           PYTHONPATH: src
         run: |
-          python -m unittest discover -s tests -p "test_tess_eb_catalogue_membership_audit.py" -v
           python -m unseen.tess_eb_catalogue_membership_audit \
             --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
             --output-dir data/raw/tess-ebs-membership-audit
