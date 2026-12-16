@@ -25,3 +25,9 @@ It produces a metadata-only `tess_candidate_spoc_product_availability.json` repo
 - The target-selection screen is purposive and local to L 98-59; it is not a representative stellar sample.
 
 A later cohort freeze still requires independent review of target-selection criteria, the complete relevant catalogue checks (including TCE and false-positive/variable-star sources), exact sector/product coverage, and a signed-off evidence manifest.
+
+## Exo.MAST TCE archive cross-check
+
+After public SPOC products are retrieved, the same workflow builds a target-specific sector scope from the sectors returned by MAST and queries the Exo.MAST TCE listing for each candidate. It records listing responses, exact TCE entries, target-identity checks, metadata status, DVT observation context, MAST DVR XML manifest resolution, and catalogue CSV HEAD status. It does not download TCE CSV rows or claim that a TCE is a confirmed planet.
+
+A target with no TCE entry for the selected sectors is recorded as `no_tce_listed_for_selected_sectors`. That is a source- and sector-scoped archive state only, not a quiet-star label or an astrophysical non-detection. Targets without a verified public SPOC sector scope are recorded as skipped, not absent.
