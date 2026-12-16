@@ -70,13 +70,14 @@ jobs:
             --output-dir data/raw/mast-l98-59-matched-control-frame
       - name: Download frozen-at-query-time ExoFOP TOI/CTOI snapshots
         id: exofop
+        if: steps.build_candidate_frame.outcome == 'success'
         continue-on-error: true
         run: |
           python -m unseen.tess_exofop_reference_snapshot \
             --output-dir data/raw/exofop-l98-59-candidate-frame
       - name: Audit candidate TIC membership in ExoFOP snapshots
         id: exofop_audit
-        if: steps.exofop.outcome == 'success'
+        if: steps.build_candidate_frame.outcome == 'success' && steps.exofop.outcome == 'success'
         continue-on-error: true
         run: |
           python -m unseen.audit_tess_catalogue_membership \
@@ -86,6 +87,7 @@ jobs:
             --output data/raw/exofop-l98-59-candidate-frame/tic_membership_audit.json
       - name: Audit candidate TIC membership in NASA Exoplanet Archive PSCompPars
         id: nea_audit
+        if: steps.build_candidate_frame.outcome == 'success'
         continue-on-error: true
         run: |
           python -m unseen.nea_tic_membership_audit \
