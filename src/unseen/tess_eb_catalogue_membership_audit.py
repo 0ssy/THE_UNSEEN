@@ -17,7 +17,7 @@ import re
 from typing import Any
 
 CATALOGUE_PAGE = "https://archive.stsci.edu/hlsp/tess-ebs"
-VIZIER_TABLE_PAGE = "https://vizier.cds.unistra.fr/viz-bin/VizieR-3?-source=J/ApJS/258/16"
+VIZIER_TABLE_PAGE = "https://vizier.cfa.harvard.edu/viz-bin/VizieR-3?-source=J/ApJS/258/16"
 CATALOGUE_DOI = "https://doi.org/10.17909/t9-9gm4-fx30"
 VIZIER_CATALOGUE_ID = "J/ApJS/258/16/tess-ebs"
 CATALOGUE_SCOPE = {
