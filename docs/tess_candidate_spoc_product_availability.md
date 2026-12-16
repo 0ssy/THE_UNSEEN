@@ -31,3 +31,9 @@ A later cohort freeze still requires independent review of target-selection crit
 After public SPOC products are retrieved, the same workflow builds a target-specific sector scope from the sectors returned by MAST and queries the Exo.MAST TCE listing for each candidate. It records listing responses, exact TCE entries, target-identity checks, metadata status, DVT observation context, MAST DVR XML manifest resolution, and catalogue CSV HEAD status. It does not download TCE CSV rows or claim that a TCE is a confirmed planet.
 
 A target with no TCE entry for the selected sectors is recorded as `no_tce_listed_for_selected_sectors`. That is a source- and sector-scoped archive state only, not a quiet-star label or an astrophysical non-detection. Targets without a verified public SPOC sector scope are recorded as skipped, not absent.
+
+## XML-level TCE-number correspondence
+
+For any TCE record whose target identity and DVT filename context are verified, the workflow resolves the exact DVR XML dataURI, downloads that product, and invokes the existing XML adapter with the Exo.MAST TCE number as the requested XML `planetNumber`. It then checks that the XML target, selected planet number, exact dataURI, and downloaded-file hash agree.
+
+This establishes an XML-level correspondence between the archive TCE number and the selected DV XML candidate record. It does not independently validate the signal or confirm a planet. The card retains upstream candidate statistics and marks observation coverage, calibrated sensitivity, noise, and event-window coverage as unknown when the XML does not provide them.
