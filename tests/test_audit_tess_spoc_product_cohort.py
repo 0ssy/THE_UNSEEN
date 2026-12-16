@@ -12,11 +12,15 @@ class TessSpocProductCohortAuditTests(unittest.TestCase):
         output = root / "run"
         (output / "fits").mkdir(parents=True)
         (output / "products" / "TIC_123").mkdir(parents=True)
+        candidate_frame = root / "candidate.csv"
+        candidate_frame.write_text("tic_id,ra,dec\n123,10,-20\n", encoding="utf-8")
+        candidate_hash = hashlib.sha256(candidate_frame.read_bytes()).hexdigest()
         target_manifest = root / "targets.json"
         target_manifest.write_text(json.dumps({
             "schema_version": "1.0",
             "cohort_id": "TEST-COHORT",
-            "candidate_frame_csv_sha256": "a" * 64,
+            "candidate_frame_csv": candidate_frame.name,
+            "candidate_frame_csv_sha256": candidate_hash,
             "targets": [{"target_id": "TIC 123", "selection_rationale": "test"}],
         }), encoding="utf-8")
         target_hash = hashlib.sha256(target_manifest.read_bytes()).hexdigest()
@@ -65,12 +69,12 @@ class TessSpocProductCohortAuditTests(unittest.TestCase):
         }
         raw_path = output / "raw_cohort_manifest.json"
         raw_path.write_text(json.dumps(raw), encoding="utf-8")
-        return raw_path, target_manifest, output
+        return raw_path, target_manifest, output, candidate_frame
 
     def test_verifies_public_products_and_exact_file_hashes(self):
         with tempfile.TemporaryDirectory() as tmp:
-            raw, targets, output = self._fixture(Path(tmp))
-            report = validate_spoc_product_cohort(raw, targets, output)
+            raw, targets, output, candidate = self._fixture(Path(tmp))
+            report = validate_spoc_product_cohort(raw, targets, output, candidate)
             self.assertEqual(report["audit_status"], "completed")
             self.assertEqual(report["summary"]["targets_with_verified_public_products"], 1)
             self.assertEqual(report["summary"]["downloaded_product_count"], 1)
@@ -78,7 +82,7 @@ class TessSpocProductCohortAuditTests(unittest.TestCase):
 
     def test_flags_product_cap_truncation_as_incomplete(self):
         with tempfile.TemporaryDirectory() as tmp:
-            raw, targets, output = self._fixture(Path(tmp), available_count=2, downloaded_count=1)
+            raw, targets, output, candidate = self._fixture(Path(tmp), available_count=2, downloaded_count=1)
             report = validate_spoc_product_cohort(raw, targets, output)
             self.assertEqual(report["audit_status"], "incomplete")
             self.assertFalse(report["targets"][0]["product_inventory_complete"])
@@ -90,10 +94,14 @@ class TessSpocProductCohortAuditTests(unittest.TestCase):
             output = root / "run"
             output.mkdir()
             targets = root / "targets.json"
+            candidate = root / "candidate.csv"
+            candidate.write_text("tic_id,ra,dec\n123,10,-20\n", encoding="utf-8")
+            candidate_hash = hashlib.sha256(candidate.read_bytes()).hexdigest()
             targets.write_text(json.dumps({
                 "schema_version": "1.0",
                 "cohort_id": "TEST-COHORT",
-                "candidate_frame_csv_sha256": "a" * 64,
+                "candidate_frame_csv": candidate.name,
+                "candidate_frame_csv_sha256": candidate_hash,
                 "targets": [{"target_id": "TIC 123", "selection_rationale": "test"}],
             }), encoding="utf-8")
             target_hash = hashlib.sha256(targets.read_bytes()).hexdigest()
@@ -106,7 +114,7 @@ class TessSpocProductCohortAuditTests(unittest.TestCase):
             }
             raw_path = output / "raw_cohort_manifest.json"
             raw_path.write_text(json.dumps(raw), encoding="utf-8")
-            report = validate_spoc_product_cohort(raw_path, targets, output)
+            report = validate_spoc_product_cohort(raw_path, targets, output, candidate)
             self.assertEqual(report["audit_status"], "completed_with_unavailable_targets")
             self.assertEqual(report["targets"][0]["status"], "no_matching_public_products")
             self.assertIn("not a non-detection", report["targets"][0]["permitted_interpretation"])
