@@ -4,6 +4,8 @@ THE UNSEEN is an evidence-reasoning research prototype for astronomical signal s
 
 The repository preserves the legacy synthetic V3 benchmark and model, TESS pilot and injection/recovery work, UERE, standardized mission adapters, and the newer IB1 independent benchmark. See [`docs/architecture.md`](docs/architecture.md) for component boundaries, [`docs/closeout_status.md`](docs/closeout_status.md) for ordered phase status, and [`docs/nasa_tess_operational_readiness.md`](docs/nasa_tess_operational_readiness.md) for the evidence-backed NASA/TESS use case and next validation gates.
 
+The [L 98-59 matched-candidate screen](docs/tess_matched_control_selection_protocol.md) documents a position-constrained TIC candidate frame; it is explicitly not a quiet-star label or final cohort.
+
 ## Install
 
 Python 3.10 or later is required.
@@ -131,7 +133,6 @@ python -m unseen.tess_tce_archive_inventory
 ```
 
 The command stores only directory, HTTP, preamble, and column-schema metadata under ignored `data/raw/`. Product creation and server-modification timestamps alone do not establish when an analyst first had access.
-
 
 Build a schema registry and conservative point-in-time availability audit from that metadata-only inventory:
 
@@ -284,7 +285,6 @@ python -m compileall -q src tests
 The latest GitHub Actions verification passed editable installation, compilation, all regression tests, and the IB1 stratification command on Python 3.10, 3.11, and 3.12. The five-seed IB1 analysis and the 1,000-case IB1-OOD1 synthetic stress evaluation also passed on Python 3.12. Passing tests do not establish scientific validity. New-family and alternative physical/instrument-model robustness, further real-data evaluation, mission-calibrated follow-up likelihoods and stopping thresholds, remaining legacy reproduction work, release packaging and authorship, public archival release, and independent scientific review remain open. Expert invitations have been sent, but neither reviewer has accepted. The TCE archive inventory remains metadata-only; the XML and CSV adapters now produce preliminary candidate-evidence cards from one product each, but no TCE non-detection catalogue, outcome benchmark, or mission-calibrated evaluation has been completed. No release DOI exists, and no agency endorsement is claimed.
 
 Development history is in [`CHANGELOG.md`](CHANGELOG.md). Contribution and data-handling guidance is in [`CONTRIBUTING.md`](CONTRIBUTING.md). License scope is documented in [`docs/licensing.md`](docs/licensing.md): MIT for original project software and CC BY 4.0 for four generated IB1.0 files. The notices exclude archive products, legacy model files, and private data.
-
 
 ### Separate synthetic observation-shift stress test (IB1-OOD1)
 
