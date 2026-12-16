@@ -294,3 +294,8 @@ python -m unseen.evaluate_independent_benchmark --dataset-dir data/benchmark/ood
 ```
 
 This is a synthetic out-of-generator stress test, not real-astronomy generalisation. In the 1,000-case run, accuracy was 0.996 but balanced accuracy was 0.7993 and macro F1 0.7983; UERE made zero false-absence predictions but also recovered neither of the two scoped-absence labels (recall 0/2). The label oracle and frozen UERE profile use different quality thresholds, which is documented alongside the full confusion matrix in [IB1-OOD1](docs/ib1_ood_stress.md) and [the saved results](results/independent_benchmark/ib1_ood_stress_summary.json). Do not tune the frozen profile on this test set.
+
+
+## NASA Exoplanet Archive TIC cross-check
+
+The source-backed [PSCompPars TIC membership audit](docs/tess_exoplanet_archive_membership.md) checks the frozen TIC sampling frame against the NASA Exoplanet Archive's confirmed-planet composite table. It preserves each TAP query and raw response hash. No-match status is limited to that table and is never treated as proof that a target is planet-free or quiet.
