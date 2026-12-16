@@ -294,3 +294,8 @@ python -m unseen.evaluate_independent_benchmark --dataset-dir data/benchmark/ood
 ```
 
 This is a synthetic out-of-generator stress test, not real-astronomy generalisation. In the 1,000-case run, accuracy was 0.996 but balanced accuracy was 0.7993 and macro F1 0.7983; UERE made zero false-absence predictions but also recovered neither of the two scoped-absence labels (recall 0/2). The label oracle and frozen UERE profile use different quality thresholds, which is documented alongside the full confusion matrix in [IB1-OOD1](docs/ib1_ood_stress.md) and [the saved results](results/independent_benchmark/ib1_ood_stress_summary.json). Do not tune the frozen profile on this test set.
+
+
+## Predeclared TESS TIC sampling frame
+
+Build a source-backed TIC sampling frame from an independently authored query plan using the official MAST count and data-only rows services. The builder stores the exact filters and columns, verifies count/row agreement and unique TIC IDs, hashes the query plan and outputs, and refuses to overwrite an existing result directory. It does not designate quiet stars or infer non-detections. See [the sampling-frame protocol](docs/tess_tic_sampling_frame_builder.md).
