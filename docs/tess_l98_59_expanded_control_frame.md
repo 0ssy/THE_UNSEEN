@@ -64,3 +64,24 @@ The eight TICs are now preserved in `data/manifests/tess_l98_59_expanded_candida
 The dedicated workflow `.github/workflows/tess-l98-59-expanded-spoc-product-audit.yml` retrieves current public SPOC 120-second products for every listed TIC, with a cap of 100 products per target. The validator rejects a truncated inventory, a target-manifest or candidate-frame hash mismatch, a TIC-set mismatch, missing or hash-mismatched FITS/CSV files, non-public rights, non-SPOC author metadata, incorrect exposure, or unverified flux/QUALITY semantics. An unavailable target is recorded as an archive-availability state and is not treated as an astronomical non-detection.
 
 The workflow artifact contains the raw MAST retrieval manifest, downloaded FITS files, normalized CSVs, and a per-target sector/product integrity report. A successful product audit establishes only that the queried public products and their provenance were verified; it does not establish signal absence, quiet-star status, or TCE completeness.
+
+### Public SPOC product audit result (16 December 2026)
+
+<badge>Completed</badge>
+
+The frozen eight-target candidate pool has **147 verified public SPOC 120-second products across 44 sectors**. All eight targets had complete product inventories under the 100-product cap. There were no unavailable targets, download errors, truncated inventories, or FITS/CSV integrity failures. Every product passed the checks for public data rights, SPOC author, 120-second exposure, product data URI, sector identifier, FITS SHA-256, normalized CSV SHA-256, direct PDCSAP/SAP flux semantics, and preserved QUALITY column.
+
+| TIC | Verified products | Sectors |
+|---|---:|---|
+| 262710157 | 8 | 10, 11, 12, 36–39, 90 |
+| 272232401 | 27 | 3, 4, 6, 7, 10–13, 27, 30, 33–34, 36–39, 61, 63–64, 66–67, 87–88, 90, 93–94, 97 |
+| 287488930 | 18 | 3, 6, 10–13, 30, 33, 36, 38–39, 63–66, 87, 90, 93 |
+| 306472525 | 21 | 27–39, 87–90, 93–96 |
+| 306574570 | 28 | 2–3, 5–10, 13, 27–33, 35–39, 87–90, 93–94, 96 |
+| 349374765 | 40 | 1, 3–11, 13, 27–31, 33–39, 61, 63–69, 87–90, 93–98 |
+| 358168697 | 4 | 36–37, 89–90 |
+| 359912590 | 1 | 90 |
+
+The durable summary with candidate-frame, target-manifest, raw-retrieval-manifest and artifact hashes is [`results/real_data/tess_l98_59_expanded_spoc_product_availability_2026-12-16.json`](../results/real_data/tess_l98_59_expanded_spoc_product_availability_2026-12-16.json). The full FITS/CSV evidence is in the [GitHub Actions run artifact](https://github.com/0ssy/THE_UNSEEN/actions/runs/49760065555), retained for 90 days.
+
+This result establishes current public product availability and verified product provenance for the queried scope. It does **not** establish event-window coverage, completeness of Exo.MAST TCE listings, transit recovery, detection sensitivity, quiet-star status, or absence of astrophysical signals.
