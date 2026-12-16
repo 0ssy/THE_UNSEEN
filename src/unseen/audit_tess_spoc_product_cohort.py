@@ -140,7 +140,9 @@ def validate_spoc_product_cohort(
             truncated_target_count += 1
 
         downloaded_sectors = {str(item.get("sector_id")) for item in source_files if item.get("sector_id") is not None}
-        sector_complete = downloaded_sectors == available_sectors
+        sector_complete = downloaded_sectors == available_sectors and all(
+            item.get("sector_id") is not None for item in source_files
+        )
         checks = []
         target_issues = []
         for source_file in source_files:
@@ -153,6 +155,8 @@ def validate_spoc_product_cohort(
             csv_ok = csv_path.is_file() and _sha256(csv_path) == metadata.get("raw_csv_sha256")
             fits_ok = fits_path is not None and _sha256(fits_path) == metadata.get("fits_sha256")
             public_ok = str(metadata.get("data_rights", "")).strip().casefold() == "public"
+            data_uri_ok = bool(str(metadata.get("data_uri", "")).strip())
+            sector_id_ok = source_file.get("sector_id") is not None and str(source_file.get("sector_id")).strip() not in {"", "None"}
             author_ok = str(metadata.get("author", "")).strip().upper() == "SPOC"
             try:
                 exposure_ok = math.isclose(float(metadata.get("exptime_seconds")), 120.0, rel_tol=0.0, abs_tol=1e-6)
@@ -167,6 +171,8 @@ def validate_spoc_product_cohort(
                 "csv_exists_and_sha256_matches": csv_ok,
                 "fits_exists_and_sha256_matches": fits_ok,
                 "data_rights_public": public_ok,
+                "data_uri_present": data_uri_ok,
+                "sector_id_present": sector_id_ok,
                 "author_spoc": author_ok,
                 "exposure_120_seconds": exposure_ok,
                 "flux_and_quality_semantics_verified": flux_ok,
