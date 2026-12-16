@@ -47,7 +47,7 @@ def _extract_count(response: dict) -> int:
         raise ValueError(f"MAST count response has no count row: {response!r}")
     for key, value in data[0].items():
         normalized = _normalise_key(key)
-        if normalized in {"countbig", "count", "countbigstar"}:
+        if normalized in {"countbig", "count", "countbigstar", "bigcounts"}:
             count = int(value)
             if count < 0:
                 raise ValueError("MAST returned a negative row count.")
@@ -183,8 +183,9 @@ def run(
         "Mast.Catalogs.Filtered.Tic.Position.Rows" if position is not None
         else "Mast.Catalogs.Filtered.Tic.Rows"
     )
+    count_column = "BIG_COUNTS(*)" if position is not None else "COUNT_BIG(*)"
     count_request = build_request(
-        count_service, "COUNT_BIG(*)", filters, 1, 1, position=position
+        count_service, count_column, filters, 1, 1, position=position
     )
     count_response, count_raw = query_fn(count_request, timeout)
     (output_dir / "mast_count_response.json").write_bytes(count_raw)
