@@ -15,10 +15,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: tess-l98-59-expanded-control-frame
-  cancel-in-progress: false
-
 jobs:
   build-expanded-frame:
     runs-on: ubuntu-latest
