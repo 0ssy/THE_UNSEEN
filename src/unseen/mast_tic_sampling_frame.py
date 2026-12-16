@@ -13,11 +13,12 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlencode
+from urllib.parse import quote
+import sys
 from urllib.request import Request, urlopen
 
 MAST_INVOKE_URL = "https://mast.stsci.edu/api/v0/invoke"
-USER_AGENT = "THE_UNSEEN-TIC-sampling-frame/0.1.0"
+USER_AGENT = f"python-requests/{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
 TIC_ID_KEYS = {"id", "ticid", "tic_id", "tic"}
 
 
@@ -99,12 +100,21 @@ def build_request(
     return request
 
 
+def encode_mast_request(request_payload: dict) -> bytes:
+    # Match the official MAST Python API example: quote the JSON string and
+    # submit it as the form field named "request" (not quote_plus encoding).
+    return ("request=" + quote(json.dumps(request_payload))).encode("utf-8")
+
+
 def mast_query(request_payload: dict, timeout: float = 60.0) -> tuple[dict, bytes]:
-    encoded = urlencode({"request": json.dumps(request_payload, separators=(",", ":"))}).encode("utf-8")
     request = Request(
         MAST_INVOKE_URL,
-        data=encoded,
-        headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT},
+        data=encode_mast_request(request_payload),
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "text/plain",
+            "User-Agent": USER_AGENT,
+        },
         method="POST",
     )
     with urlopen(request, timeout=float(timeout)) as response:
