@@ -192,7 +192,6 @@ jobs:
             echo "- ExoFOP TOI/CTOI and NASA Exoplanet Archive results: inspect uploaded source evidence"
             echo "- MAST TESS-EBs v1.0 membership audit: inspect uploaded source evidence"
             echo "- AAVSO VSX positional variable-star audit: inspect uploaded source evidence"
-            echo "- AAVSO VSX positional variable-star audit: inspect uploaded source evidence"
             echo "- Unified per-target adjudication: generated only when all source audits share the exact candidate-frame hash"
             echo ""
             echo "This is a candidate sampling pool, not a quiet-star cohort. Catalogue non-matches are scoped to the recorded snapshots and do not prove astrophysical absence."
@@ -208,7 +207,6 @@ jobs:
             data/raw/exofop-l98-59-expanded-candidate-frame/
             data/raw/nea-l98-59-expanded-candidate-frame/
             data/raw/tess-ebs-membership-audit/
-            data/raw/tess-vsx-membership-audit/
             data/raw/tess-vsx-membership-audit/
             data/raw/tess-candidate-source-adjudication/
           if-no-files-found: warn
