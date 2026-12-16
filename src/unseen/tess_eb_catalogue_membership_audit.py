@@ -174,34 +174,63 @@ def build_membership_report(
     }
 
 
-def fetch_vizier_catalogue(output_path: Path) -> tuple[dict[str, Any], Path]:
-    """Retrieve the complete published table through Astroquery's VizieR client."""
-    from astroquery.vizier import Vizier
+def fetch_vizier_catalogue(output_path: Path, vizier_factory=None) -> tuple[dict[str, Any], Path]:
+    """Retrieve the complete published table, trying documented VizieR mirrors.
+
+    CDS Strasbourg has reported degraded VizieR availability. The mirror order
+    is explicit and recorded so a successful retrieval is reproducible.
+    """
+    if vizier_factory is None:
+        from astroquery.vizier import Vizier
+        vizier_factory = Vizier
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    client = Vizier(columns=["**"], row_limit=-1)
-    client.TIMEOUT = 180
-    tables = client.get_catalogs(VIZIER_CATALOGUE_ID)
-    if not tables:
-        raise RuntimeError(
-            f"VizieR returned no tables for catalogue {VIZIER_CATALOGUE_ID!r}."
-        )
-    if len(tables) != 1:
-        raise RuntimeError(
-            f"VizieR returned {len(tables)} tables for the requested single-table catalogue; refusing to choose implicitly."
-        )
-    table = tables[0]
-    table.write(output_path, format="ascii.csv", overwrite=True)
-    metadata = {
-        "source_type": "VizieR catalogue service via Astroquery",
-        "catalogue_id": VIZIER_CATALOGUE_ID,
-        "retrieval_method": "astroquery.vizier.Vizier.get_catalogs",
-        "returned_table_count": len(tables),
-        "returned_row_count": len(table),
-        "returned_column_names": list(table.colnames),
-        "downloaded_size_bytes": output_path.stat().st_size,
-    }
-    return metadata, output_path
+    mirrors = [
+        "vizier.cfa.harvard.edu",
+        "vizier.idia.ac.za",
+        "vizier.nao.ac.jp",
+    ]
+    failures = []
+    for mirror in mirrors:
+        try:
+            client = vizier_factory(
+                columns=["**"],
+                row_limit=-1,
+                timeout=180,
+                vizier_server=mirror,
+            )
+            tables = client.get_catalogs(VIZIER_CATALOGUE_ID)
+            if not tables:
+                failures.append({"mirror": mirror, "error": "No tables returned."})
+                continue
+            if len(tables) != 1:
+                raise RuntimeError(
+                    f"VizieR returned {len(tables)} tables for the requested single-table catalogue; refusing to choose implicitly."
+                )
+            table = tables[0]
+            table.write(output_path, format="ascii.csv", overwrite=True)
+            metadata = {
+                "source_type": "VizieR catalogue service via Astroquery",
+                "catalogue_id": VIZIER_CATALOGUE_ID,
+                "retrieval_method": "astroquery.vizier.Vizier.get_catalogs",
+                "vizier_server": mirror,
+                "mirror_attempt_order": mirrors,
+                "returned_table_count": len(tables),
+                "returned_row_count": len(table),
+                "returned_column_names": list(table.colnames),
+                "downloaded_size_bytes": output_path.stat().st_size,
+            }
+            return metadata, output_path
+        except Exception as exc:
+            failures.append({
+                "mirror": mirror,
+                "error_type": type(exc).__name__,
+                "error": str(exc),
+            })
+    raise RuntimeError(
+        "All configured VizieR mirrors failed for "
+        f"{VIZIER_CATALOGUE_ID!r}: {json.dumps(failures, sort_keys=True)}"
+    )
 
 
 def run_audit(
