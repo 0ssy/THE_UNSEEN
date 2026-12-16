@@ -58,8 +58,12 @@ python -m unseen.mast_tic_sampling_frame \
 The position arguments must be supplied together. `--exclude-tic` can be
 repeated to remove known anchor targets from the written candidate frame; the
 raw MAST responses remain preserved and the manifest records all exclusions.
-The command uses `Mast.Catalogs.Filtered.Tic.Position` for the count and
-`Mast.Catalogs.Filtered.Tic.Position.Rows` for the paged data. See the
+For a position-constrained search, the command uses the standard
+`Mast.Catalogs.Filtered.Tic` count and `Mast.Catalogs.Filtered.Tic.Rows`
+data-only services. It adds a conservative RA/Dec bounding box to the TIC
+filters, then applies an exact spherical angular-distance filter locally.
+This avoids relying on the separate position-filtered endpoint while retaining
+a reproducible cone selection. See the
 [official MAST Python API examples](https://mast.stsci.edu/api/v0/pyex.html).
 
 ## General all-sky reproduction
