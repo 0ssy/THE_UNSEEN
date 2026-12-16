@@ -79,6 +79,7 @@ jobs:
           assert len(rows) == manifest["result"]["written_row_count"]
           ids = [row["tic_id"] for row in rows]
           assert len(ids) == len(set(ids)), "duplicate TIC identifiers in frame"
+          assert ids == sorted(ids, key=int), "candidate frame is not sorted by numeric TIC ID"
           assert "307210830" not in ids, "anchor TIC was not excluded"
           for row in rows:
               separation = angular_separation_degrees(
@@ -147,6 +148,19 @@ jobs:
             --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
             --output-dir data/raw/tess-ebs-membership-audit
 
+      - name: Build provenance-locked per-target source adjudication
+        id: source_adjudication
+        if: steps.exofop_audit.outcome == 'success' && steps.nea_audit.outcome == 'success' && steps.tess_eb_audit.outcome == 'success'
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_candidate_source_adjudication \
+            --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
+            --exofop-audit data/raw/exofop-l98-59-expanded-candidate-frame/tic_membership_audit.json \
+            --nea-audit data/raw/nea-l98-59-expanded-candidate-frame/nea_membership_audit.json \
+            --tess-eb-audit data/raw/tess-ebs-membership-audit/tess_eb_membership_audit.json \
+            --output data/raw/tess-candidate-source-adjudication/tess_candidate_source_adjudication.json
+
       - name: Record source audit outcomes
         if: always()
         run: |
@@ -155,6 +169,7 @@ jobs:
             echo "- MAST count-first TIC frame: built if this step was reached"
             echo "- ExoFOP TOI/CTOI and NASA Exoplanet Archive results: inspect uploaded source evidence"
             echo "- MAST TESS-EBs v1.0 membership audit: inspect uploaded source evidence"
+            echo "- Unified per-target adjudication: generated only when all source audits share the exact candidate-frame hash"
             echo ""
             echo "This is a candidate sampling pool, not a quiet-star cohort. Catalogue non-matches are scoped to the recorded snapshots and do not prove astrophysical absence."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -169,5 +184,6 @@ jobs:
             data/raw/exofop-l98-59-expanded-candidate-frame/
             data/raw/nea-l98-59-expanded-candidate-frame/
             data/raw/tess-ebs-membership-audit/
+            data/raw/tess-candidate-source-adjudication/
           if-no-files-found: warn
           retention-days: 90
