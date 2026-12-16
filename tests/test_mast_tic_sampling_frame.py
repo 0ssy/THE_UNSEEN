@@ -2,6 +2,8 @@ import csv
 import json
 import tempfile
 import unittest
+from io import BytesIO
+from unittest.mock import patch
 from urllib.parse import parse_qs
 from pathlib import Path
 
@@ -12,6 +14,7 @@ from unseen.mast_tic_sampling_frame import (
     encode_mast_request,
     angular_separation_degrees,
     position_bbox_filters,
+    mast_query,
     run,
     validate_filters,
     validate_position,
@@ -19,6 +22,27 @@ from unseen.mast_tic_sampling_frame import (
 
 
 class MastTicSamplingFrameTests(unittest.TestCase):
+    def test_mast_query_retries_transient_timeout_with_bounded_backoff(self):
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                return False
+
+            def read(self):
+                return b'{"status":"COMPLETE","data":[]}'
+
+        with patch(
+            "unseen.mast_tic_sampling_frame.urlopen",
+            side_effect=[TimeoutError("temporary MAST timeout"), FakeResponse()],
+        ) as mocked_urlopen, patch("unseen.mast_tic_sampling_frame.time.sleep") as mocked_sleep:
+            parsed, raw = mast_query({"service": "Mast.Catalogs.Filtered.Tic"}, timeout=1)
+        self.assertEqual(parsed["status"], "COMPLETE")
+        self.assertEqual(raw, b'{"status":"COMPLETE","data":[]}')
+        self.assertEqual(mocked_urlopen.call_count, 2)
+        mocked_sleep.assert_called_once_with(2.0)
+
     def test_validates_researcher_supplied_filters(self):
         self.assertEqual(
             validate_filters([{"paramName": "Tmag", "values": [{"min": 8, "max": 10}]}])[0]["paramName"],
