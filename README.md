@@ -308,4 +308,4 @@ Cross-check the frozen frame against the NASA Exoplanet Archive PSCompPars confi
 The two TICs retained by the L 98-59 matched-parameter screen have a separate [public SPOC product and Exo.MAST TCE availability audit](docs/tess_candidate_spoc_product_availability.md). It records exact public 120-second SPOC product URIs, sector metadata, FITS/CSV hashes, and source-scoped TCE listing states without interpreting missing products as astrophysical non-detections.
 
 
-A broader [10-degree L 98-59 matched-parameter candidate pool](docs/tess_l98_59_expanded_control_frame.md) preserves the original stellar filters while increasing the candidate pool before detector outputs are examined. It remains a candidate pool, not a quiet-star cohort.
+A broader [10-degree L 98-59 matched-parameter candidate pool](docs/tess_l98_59_expanded_control_frame.md) preserves the original stellar filters while increasing the candidate pool before detector outputs are examined. It includes source-scoped ExoFOP, PSCompPars and TESS-EBs v1.0 checks; it remains a candidate pool, not a quiet-star cohort.
