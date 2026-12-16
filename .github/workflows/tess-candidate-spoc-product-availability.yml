@@ -1,0 +1,747 @@
+name: TESS candidate target public SPOC product availability audit
+
+on:
+  push:
+    branches:
+      - research/tess-candidate-spoc-availability-audit-v2
+  pull_request:
+    paths:
+      - ".github/workflows/tess-candidate-spoc-product-availability.yml"
+      - "data/manifests/tess_l98_59_matched_tic_archive_audit.v1.json"
+      - "src/unseen/fetch_tess_cohort.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-public-spoc-products:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install THE UNSEEN
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run fetcher regression tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_fetch_tess_cohort.py" -v
+
+      - name: Query MAST and download public 120-second SPOC products
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.fetch_tess_cohort \
+            --target-manifest data/manifests/tess_l98_59_matched_tic_archive_audit.v1.json \
+            --output-dir "$RUNNER_TEMP/tess-candidate-spoc/raw" \
+            --author SPOC \
+            --exptime-seconds 120 \
+            --max-products-per-target 50
+
+      - name: Validate exact product provenance and build availability report
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+          from astropy.io import fits
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          raw_path = root / "raw_cohort_manifest.json"
+          data = json.loads(raw_path.read_text(encoding="utf-8"))
+          expected = {"TIC 306472525", "TIC 306574570"}
+          states = {}
+          errors = []
+          targets = []
+
+          def normalized_id(value):
+              text = str(value or "").strip()
+              match = re.fullmatch(r"(?:TIC\\s*)?([0-9]{1,16})(?:\\.0+)?", text, re.IGNORECASE)
+              return str(int(match.group(1))) if match else text
+
+          for group, state in (
+              ("observations", "public_spoc_products_retrieved"),
+              ("unavailable_targets", "no_matching_public_spoc_products"),
+              ("download_errors", "archive_query_or_download_error"),
+          ):
+              for item in data[group]:
+                  tic = item["target_id"]
+                  if tic in states:
+                      errors.append(f"{tic}: appears in more than one result state")
+                  states[tic] = state
+                  if group == "download_errors":
+                      errors.append(f"{tic}: {item.get('error_type')}: {item.get('error')}")
+                  products = []
+                  if group == "observations":
+                      counts = item.get("selection_counts", {})
+                      available_count = int(counts.get("available_public_exposure_product_count", 0))
+                      requested_tic = normalized_id(tic.split()[-1])
+                      for source in item.get("source_files", []):
+                          meta = source.get("mast_product_metadata", {})
+                          filename = meta.get("product_filename")
+                          uri = meta.get("data_uri")
+                          if not filename or not uri or not str(uri).startswith("mast:TESS/product/"):
+                              errors.append(f"{tic}: missing exact MAST product filename/dataURI")
+                          elif str(uri).rsplit("/", 1)[-1] != str(filename):
+                              errors.append(f"{tic}: MAST dataURI filename differs from productFilename")
+                          if str(meta.get("author", "")).upper() != "SPOC":
+                              errors.append(f"{tic}: selected product is not SPOC")
+                          if str(meta.get("data_rights", "")).lower() != "public":
+                              errors.append(f"{tic}: selected product is not public")
+                          try:
+                              exposure = float(meta.get("exptime_seconds") or 0)
+                          except (TypeError, ValueError):
+                              exposure = 0
+                          if abs(exposure - 120.0) > 1e-6:
+                              errors.append(f"{tic}: selected product is not 120-second cadence")
+                          sector_value = meta.get("sequence_number") or meta.get("sector")
+                          try:
+                              sector = str(int(float(sector_value)))
+                          except (TypeError, ValueError, OverflowError):
+                              sector = ""
+                              errors.append(f"{tic}: selected product has no valid sector identifier")
+                          targetid = meta.get("targetid")
+                          if targetid is not None and normalized_id(targetid) != requested_tic:
+                              errors.append(f"{tic}: MAST targetid metadata does not match requested TIC")
+                          for key in ("fits_sha256", "raw_csv_sha256"):
+                              if not re.fullmatch(r"[0-9a-f]{64}", str(meta.get(key, ""))):
+                                  errors.append(f"{tic}: invalid or missing {key}")
+
+                          csv_path = root / source.get("path", "")
+                          if not csv_path.is_file():
+                              errors.append(f"{tic}: downloaded CSV is missing: {source.get('path')}")
+                          elif hashlib.sha256(csv_path.read_bytes()).hexdigest() != meta.get("raw_csv_sha256"):
+                              errors.append(f"{tic}: downloaded CSV hash mismatch: {csv_path.name}")
+
+                          fits_candidates = list((root / "fits").rglob(str(filename or "")))
+                          if len(fits_candidates) != 1:
+                              errors.append(f"{tic}: expected exactly one downloaded FITS file for {filename}; found {len(fits_candidates)}")
+                              fits_flux_columns = []
+                          else:
+                              fits_path = fits_candidates[0]
+                              if hashlib.sha256(fits_path.read_bytes()).hexdigest() != meta.get("fits_sha256"):
+                                  errors.append(f"{tic}: downloaded FITS hash mismatch: {fits_path.name}")
+                              with fits.open(fits_path, memmap=True) as hdus:
+                                  headers = [hdu.header for hdu in hdus]
+                                  tic_values = {normalized_id(h.get("TICID")) for h in headers if h.get("TICID") is not None}
+                                  sector_values = {normalized_id(h.get("SECTOR")) for h in headers if h.get("SECTOR") is not None}
+                                  fits_flux_columns = {
+                                      str(name).upper()
+                                      for hdu in hdus
+                                      for name in (getattr(getattr(getattr(hdu, "data", None), "dtype", None), "names", None) or [])
+                                  }
+                              if requested_tic not in tic_values:
+                                  errors.append(f"{tic}: FITS TICID header does not verify requested target")
+                              if sector and sector not in sector_values:
+                                  errors.append(f"{tic}: FITS SECTOR header does not verify sector {sector}")
+                              if "PDCSAP_FLUX" not in fits_flux_columns:
+                                  errors.append(f"{tic}: FITS file lacks PDCSAP_FLUX despite the metadata claim")
+
+                          if meta.get("flux_semantics_verified") is not True or meta.get("flux_field") != "PDCSAP_FLUX":
+                              errors.append(f"{tic}: product lacks verified PDCSAP_FLUX")
+                          products.append({
+                              "product_filename": filename,
+                              "data_uri": uri,
+                              "obsid": meta.get("obsid"),
+                              "sector_id": int(sector) if sector else None,
+                              "exptime_seconds": exposure,
+                              "author": meta.get("author"),
+                              "data_rights": meta.get("data_rights"),
+                              "fits_sha256": meta.get("fits_sha256"),
+                              "processed_csv_sha256": meta.get("raw_csv_sha256"),
+                              "flux_field": meta.get("flux_field"),
+                              "flux_semantics_verified": meta.get("flux_semantics_verified"),
+                              "fits_header_tic_verified": bool(sector and requested_tic in (tic_values if len(fits_candidates) == 1 else set())),
+                              "fits_header_sector_verified": bool(sector and sector in (sector_values if len(fits_candidates) == 1 else set())),
+                          })
+                      cap = int(data["query_defaults"]["max_products_per_target"])
+                      inventory_complete = available_count <= cap and len(products) == available_count
+                      targets.append({
+                          "target_id": tic,
+                          "availability_state": state,
+                          "available_public_120s_spoc_product_count": available_count,
+                          "available_sector_ids_from_mast_search": counts.get("available_public_exposure_sector_ids", []),
+                          "downloaded_product_count": len(products),
+                          "product_inventory_complete_within_query_scope": inventory_complete,
+                          "product_cap": cap,
+                          "products": products,
+                          "interpretation": "Product availability only; this does not establish a quiet star, a non-detection, or astrophysical absence."
+                      })
+                  else:
+                      targets.append({
+                          "target_id": tic,
+                          "availability_state": state,
+                          "selection_counts": item.get("selection_counts"),
+                          "interpretation": item.get("interpretation", "No matching public product in the requested MAST search scope; not an astrophysical non-detection.")
+                      })
+          missing = expected - set(states)
+          extra = set(states) - expected
+          if missing:
+              errors.append(f"Missing target result states: {sorted(missing)}")
+          if extra:
+              errors.append(f"Unexpected target result states: {sorted(extra)}")
+          report = {
+              "schema_version": "1.0",
+              "source_manifest_sha256": data["target_manifest_sha256"],
+              "retrieval_started_at_utc": data["retrieval_started_at_utc"],
+              "retrieved_at_utc": data["retrieved_at_utc"],
+              "query_scope": data["query_defaults"],
+              "target_results": targets,
+              "summary": {
+                  "requested_target_count": len(expected),
+                  "retrieved_target_count": sum(t["availability_state"] == "public_spoc_products_retrieved" for t in targets),
+                  "no_matching_public_product_count": sum(t["availability_state"] == "no_matching_public_spoc_products" for t in targets),
+                  "download_error_count": sum(t["availability_state"] == "archive_query_or_download_error" for t in targets),
+                  "downloaded_product_count": sum(t.get("downloaded_product_count", 0) for t in targets),
+                  "complete_product_inventories": sum(t.get("product_inventory_complete_within_query_scope", False) for t in targets),
+                  "verified_pdcsap_fits_count": sum(
+                      p.get("flux_field") == "PDCSAP_FLUX" and p.get("fits_header_tic_verified") and p.get("fits_header_sector_verified")
+                      for t in targets for p in t.get("products", [])
+                  ),
+              },
+              "interpretation_limits": [
+                  "This is a current MAST archive-availability snapshot, not a historical availability record.",
+                  "Only public SPOC 120-second light-curve products are queried; other cadences, authors, data products, and observing modes are outside scope.",
+                  "The product cap is 50 per target. A target exceeding the cap has an incomplete downloaded product inventory even though MAST's returned sector list is recorded.",
+                  "A missing product or a failed download is an archive availability state, not evidence of no astronomical signal.",
+                  "PDCSAP_FLUX is checked against the actual FITS binary-table column, and downloaded FITS/CSV bytes are re-hashed; this workflow does not evaluate detections, non-detections, quietness, or detector performance."
+              ],
+              "errors": errors
+          }
+          output = root / "tess_candidate_spoc_product_availability.json"
+          output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print(json.dumps(report["summary"], indent=2))
+          if errors:
+              raise SystemExit("\n".join(errors))
+          PY
+
+      - name: Cross-check Exo.MAST TCE listings for every product-backed sector
+        env:
+          PYTHONPATH: src
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from unseen.tess_exomast_reference_cohort import audit_reference_cohort
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          raw = json.loads((root / "raw_cohort_manifest.json").read_text(encoding="utf-8"))
+          availability = json.loads((root / "tess_candidate_spoc_product_availability.json").read_text(encoding="utf-8"))
+          targets = []
+          skipped = []
+          for observation in raw["observations"]:
+              sectors = sorted({
+                  int(value) for value in
+                  observation.get("selection_counts", {}).get("available_public_exposure_sector_ids", [])
+              })
+              if sectors:
+                  targets.append({"target_id": observation["target_id"], "sector_ids": sectors})
+              else:
+                  skipped.append({
+                      "target_id": observation["target_id"],
+                      "status": "no_product_backed_sector_scope",
+                      "interpretation": "No public 120-second SPOC sector was available to define the TCE listing query scope; this is not a non-detection."
+                  })
+          for item in raw["unavailable_targets"]:
+              skipped.append({
+                  "target_id": item["target_id"],
+                  "status": "no_matching_public_spoc_products",
+                  "interpretation": "No matching public SPOC product in the recorded MAST query scope; no Exo.MAST sector query was run and no astrophysical absence is inferred."
+              })
+          for item in raw["download_errors"]:
+              skipped.append({
+                  "target_id": item["target_id"],
+                  "status": "product_retrieval_error",
+                  "interpretation": "TCE listing was not queried because public SPOC sector coverage could not be established."
+              })
+          manifest = {
+              "schema_version": "1.0",
+              "cohort_id": "THE_UNSEEN_TESS_L98_59_MATCHED_TIC_EXOMAST_AUDIT_V1",
+              "selection_protocol": {
+                  "source_manifest_sha256": raw["target_manifest_sha256"],
+                  "product_availability_report_sha256": hashlib.sha256(
+                      (root / "tess_candidate_spoc_product_availability.json").read_bytes()
+                  ).hexdigest(),
+                  "sector_scope": "all sector IDs returned by the MAST public SPOC 120-second product search for each target",
+                  "interpretation": "Archive TCE listing audit only; no listed TCE is not a physical absence or non-detection."
+              },
+              "targets": targets
+          }
+          manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
+          manifest_path = root / "tess_exomast_candidate_cohort_manifest.json"
+          manifest_path.write_bytes(manifest_bytes)
+          if targets:
+              manifest["_manifest_sha256"] = hashlib.sha256(manifest_bytes).hexdigest()
+              result = audit_reference_cohort(
+                  manifest,
+                  timeout=30.0,
+                  max_tce_entries_per_target=50
+              )
+              listing_failures = [
+                  item["target_id"] for item in result["targets"]
+                  if item.get("listing_status") != "retrieved"
+              ]
+              metadata_unverified = [
+                  {
+                      "target_id": item["target_id"],
+                      "listing_entry": record.get("listing_entry"),
+                      "metadata_status": record.get("metadata_status")
+                  }
+                  for item in result["targets"]
+                  for record in item.get("tce_records", [])
+                  if record.get("metadata_status") != "retrieved_target_verified"
+              ]
+              truncated_targets = [
+                  item["target_id"] for item in result["targets"]
+                  if item.get("selected_tce_entries_truncated") is True
+              ]
+              audit_errors = []
+              if listing_failures:
+                  audit_errors.append("At least one product-backed target did not return a verifiable Exo.MAST TCE listing.")
+              if metadata_unverified:
+                  audit_errors.append("At least one listed TCE record did not return target-verified metadata.")
+              if truncated_targets:
+                  audit_errors.append("At least one target's TCE listing exceeded the configured per-target cap.")
+              report = {
+                  "schema_version": "1.0",
+                  "audit_status": "queried",
+                  "audit": result,
+                  "skipped_targets": skipped,
+                  "listing_failures": listing_failures,
+                  "metadata_unverified": metadata_unverified,
+                  "truncated_targets": truncated_targets,
+                  "audit_errors": audit_errors,
+                  "interpretation_limits": [
+                      "A TCE listing is an upstream pipeline record, not a confirmed planet.",
+                      "No TCE listed for selected sectors is an archive-listing state, not evidence of physical absence or a non-detection.",
+                      "TCE listing, metadata, CSV HEAD, and DVR product-manifest results are separate evidence states.",
+                      "The target sample is purposive and is not a representative or mission-wide sample."
+                  ]
+              }
+              (root / "tess_exomast_candidate_cohort_audit.json").write_text(
+                  json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
+                  encoding="utf-8"
+              )
+              print(json.dumps({
+                  "target_count": result["target_count"],
+                  "summary": result["summary"],
+                  "target_statuses": [
+                      {
+                          "target_id": item["target_id"],
+                          "listing_status": item["listing_status"],
+                          "tce_entry_count": len(item.get("selected_tce_entries", [])),
+                          "archive_status": item["target_archive_status"]
+                      }
+                      for item in result["targets"]
+                  ],
+                  "listing_failures": listing_failures,
+                  "metadata_unverified_count": len(metadata_unverified),
+                  "truncated_targets": truncated_targets,
+                  "audit_errors": audit_errors,
+                  "skipped_targets": skipped
+              }, indent=2))
+              if audit_errors:
+                  raise SystemExit("\\n".join(audit_errors))
+          else:
+              report = {
+                  "schema_version": "1.0",
+                  "audit_status": "not_run_no_product_backed_sector_scope",
+                  "skipped_targets": skipped,
+                  "interpretation": "No TCE listing query was possible because no target had verified public SPOC sector coverage."
+              }
+              (root / "tess_exomast_candidate_cohort_audit.json").write_text(
+                  json.dumps(report, indent=2, sort_keys=True) + "\n",
+                  encoding="utf-8"
+              )
+              print(json.dumps(report, indent=2))
+          PY
+
+      - name: Download exact DVR XML and verify TCE number against XML
+        env:
+          PYTHONPATH: src
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+          from urllib.parse import parse_qs, urlparse
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          audit_path = root / "tess_exomast_candidate_cohort_audit.json"
+          audit = json.loads(audit_path.read_text(encoding="utf-8"))
+          if audit.get("audit_status") != "queried":
+              raise SystemExit("No product-backed sector scope was available for the Exo.MAST audit.")
+          verified_records = []
+          skipped_records = []
+          for target in audit.get("audit", {}).get("targets", []):
+              for record in target.get("tce_records", []):
+                  product = record.get("dvr_xml_product")
+                  if not product:
+                      continue
+                  context = record.get("dvt_observation_context", {})
+                  if (
+                      record.get("metadata_status") != "retrieved_target_verified"
+                      or context.get("status") != "same_search_context_file_match"
+                  ):
+                      skipped_records.append({
+                          "target_id": target["target_id"],
+                          "listing_entry": record.get("listing_entry"),
+                          "reason": "DVT observation file context was not exact; no XML candidate identity claim made."
+                      })
+                      continue
+                  tce_number = int(record["tce_number"])
+                  data_uri = product.get("data_uri")
+                  if not isinstance(data_uri, str) or not data_uri.startswith("mast:TESS/product/"):
+                      raise SystemExit("Exo.MAST-linked DVR XML did not provide an exact MAST dataURI.")
+                  slug = target["target_id"].replace(" ", "_")
+                  xml_path = root / f"tce_dvr_{slug}_tce{tce_number}.xml"
+                  card_path = root / f"tce_dvr_{slug}_tce{tce_number}_evidence_card.json"
+                  manifest_path = root / f"tce_dvr_{slug}_tce{tce_number}_download_manifest.json"
+                  subprocess.run([
+                      sys.executable, "-m", "unseen.download_tess_dvr_product",
+                      "--data-uri", data_uri,
+                      "--xml-output", str(xml_path),
+                      "--planet-number", str(tce_number),
+                      "--card-output", str(card_path),
+                      "--manifest-output", str(manifest_path),
+                  ], check=True)
+                  card = json.loads(card_path.read_text(encoding="utf-8"))
+                  manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                  case = card["evidence_case"]
+                  provenance = case["provenance"]
+                  selected = provenance["selected_tce"]
+                  source_uri = parse_qs(urlparse(provenance.get("source_url", "")).query).get("uri", [""])[0]
+                  checks = {
+                      "target_id_matches": case.get("target_id") == target["target_id"],
+                      "xml_planet_number_matches_tce_number": int(selected.get("planet_number", 0)) == tce_number,
+                      "candidate_present_is_upstream": case.get("signal", {}).get("candidate_present") is True,
+                      "independent_validation_not_claimed": case.get("signal", {}).get("independent_validation") is False,
+                      "exact_data_uri_matches": manifest.get("mast_data_uri") == data_uri == source_uri,
+                      "downloaded_xml_hash_matches_card": manifest.get("file_sha256") == provenance.get("product_file_sha256"),
+                  }
+                  if not all(checks.values()):
+                      raise SystemExit("XML-level TCE linkage check failed: " + json.dumps(checks, sort_keys=True))
+                  verified_records.append({
+                      "target_id": target["target_id"],
+                      "listing_entry": record["listing_entry"],
+                      "tce_number": tce_number,
+                      "dvr_product_filename": product.get("product_filename"),
+                      "mast_data_uri": data_uri,
+                      "xml_sha256": manifest["file_sha256"],
+                      "xml_planet_number": selected.get("planet_number"),
+                      "all_transits_fit_full_convergence": selected.get("all_transits_fit_full_convergence"),
+                      "period_days": case.get("signal", {}).get("period_days"),
+                      "duration_hours": case.get("signal", {}).get("duration_hours"),
+                      "detection_statistic": case.get("signal", {}).get("detection_statistic"),
+                      "signal_status": card.get("assessment", {}).get("signal_status"),
+                      "observation_quality": card.get("assessment", {}).get("observation_quality"),
+                      "checks": checks,
+                      "scientific_scope": "XML-level TCE number correspondence only; not planet confirmation or independent validation."
+                  })
+          report = {
+              "schema_version": "1.0",
+              "verified_tce_xml_count": len(verified_records),
+              "verified_records": verified_records,
+              "skipped_records": skipped_records,
+              "interpretation_limits": [
+                  "The XML is an upstream SPOC DV product associated with a TCE; it is not a confirmed planet.",
+                  "The selected XML planetNumber is checked against the Exo.MAST TCE number, but the pipeline result is not independent validation.",
+                  "Observation completeness, calibrated sensitivity, noise, and event-window coverage remain unknown from this XML alone.",
+                  "No TCE listing or unavailable DVR XML is an archive state, not an astrophysical non-detection."
+              ]
+          }
+          (root / "tess_candidate_tce_xml_linkage.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8"
+          )
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Compare TCE statistics CSV with Exo.MAST and DVR XML
+        env:
+          PYTHONPATH: src
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from unseen.tess_tce_csv_adapter import build_tce_csv_evidence, UnsupportedTceCsvSchemaError
+          from unseen.tess_tce_candidate_linkage import audit_tess_tce_candidate_linkage
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          exomast = json.loads((root / "tess_exomast_candidate_cohort_audit.json").read_text(encoding="utf-8"))
+          xml_report = json.loads((root / "tess_candidate_tce_xml_linkage.json").read_text(encoding="utf-8"))
+          verified_xml = {
+              (item["target_id"], int(item["tce_number"])): item
+              for item in xml_report.get("verified_records", [])
+          }
+          outcomes = []
+          for target in exomast.get("audit", {}).get("targets", []):
+              for record in target.get("tce_records", []):
+                  request = record.get("tce_linkage_metadata", {}).get("request", {})
+                  tic_id = str(request.get("tic_id", ""))
+                  tce_number = int(request.get("tce_number", 0) or 0)
+                  key = (target["target_id"], tce_number)
+                  head = record.get("tce_csv_archive_head", {})
+                  if key not in verified_xml:
+                      outcomes.append({
+                          "target_id": target["target_id"],
+                          "tce_number": tce_number,
+                          "status": "not_run_xml_linkage_not_verified",
+                          "interpretation": "The upstream TCE did not pass the exact XML linkage gate; no CSV-to-XML candidate link is claimed."
+                      })
+                      continue
+                  if head.get("status") != "available" or not head.get("url"):
+                      outcomes.append({
+                          "target_id": target["target_id"],
+                          "tce_number": tce_number,
+                          "status": "tce_csv_archive_unavailable_or_unverified",
+                          "archive_head_status": head.get("status"),
+                          "interpretation": "The TCE statistics CSV endpoint was not verified as available; no CSV-to-XML candidate link is claimed."
+                      })
+                      continue
+
+                  csv_path = root / f"tce_stats_{tic_id}_tce{tce_number}.csv"
+                  request_obj = Request(
+                      head["url"],
+                      headers={"User-Agent": "THE_UNSEEN-TCE-candidate-linkage-audit/1.0"}
+                  )
+                  with urlopen(request_obj, timeout=120) as response:
+                      if int(response.status) != 200:
+                          raise RuntimeError(f"TCE CSV download returned HTTP {response.status}")
+                      with csv_path.open("wb") as output:
+                          while True:
+                              chunk = response.read(1024 * 1024)
+                              if not chunk:
+                                  break
+                              output.write(chunk)
+                  csv_bytes = csv_path.read_bytes()
+                  csv_sha256 = hashlib.sha256(csv_bytes).hexdigest()
+                  expected_size = head.get("content_length")
+                  if expected_size and int(expected_size) != len(csv_bytes):
+                      raise RuntimeError(
+                          f"TCE CSV size mismatch: HEAD={expected_size}, downloaded={len(csv_bytes)}"
+                      )
+
+                  try:
+                      csv_card = build_tce_csv_evidence(
+                          csv_path,
+                          tic_id=tic_id,
+                          tce_number=tce_number,
+                          source_url=head["url"]
+                      )
+                  except UnsupportedTceCsvSchemaError as exc:
+                      outcomes.append({
+                          "target_id": target["target_id"],
+                          "tce_number": tce_number,
+                          "status": "unsupported_or_unrecognized_tce_csv_schema",
+                          "source_url": head["url"],
+                          "downloaded_size_bytes": len(csv_bytes),
+                          "downloaded_sha256": csv_sha256,
+                          "schema_error": str(exc),
+                          "interpretation": "The CSV row was not mapped because no reviewed schema mapping applied; no field aliases were guessed."
+                      })
+                      continue
+
+                  slug = target["target_id"].replace(" ", "_")
+                  xml_card_path = root / f"tce_dvr_{slug}_tce{tce_number}_evidence_card.json"
+                  xml_manifest_path = root / f"tce_dvr_{slug}_tce{tce_number}_download_manifest.json"
+                  if not xml_card_path.is_file() or not xml_manifest_path.is_file():
+                      outcomes.append({
+                          "target_id": target["target_id"],
+                          "tce_number": tce_number,
+                          "status": "xml_card_or_manifest_missing",
+                          "downloaded_sha256": csv_sha256
+                      })
+                      continue
+                  xml_card = json.loads(xml_card_path.read_text(encoding="utf-8"))
+                  xml_download_manifest = json.loads(xml_manifest_path.read_text(encoding="utf-8"))
+                  linkage_metadata = record["tce_linkage_metadata"]
+                  exomast_audit = {
+                      "archive_query_status": (
+                          "listed_metadata_retrieved"
+                          if record.get("metadata_status") == "retrieved_target_verified"
+                          else record.get("metadata_status")
+                      ),
+                      "archive_target_identity_verified": record.get("target_identity_verified") is True,
+                      "request": linkage_metadata["request"],
+                      "listing_query": linkage_metadata["listing_query"],
+                      "tce_metadata": linkage_metadata["tce_metadata"]
+                  }
+                  product = record["dvr_xml_product"]
+                  mast_resolution = {
+                      "status": record.get("dvr_xml_manifest_status"),
+                      "product": {
+                          "productFilename": product.get("product_filename"),
+                          "dataURI": product.get("data_uri")
+                      }
+                  }
+                  csv_card_path = root / f"tce_csv_card_{tic_id}_tce{tce_number}.json"
+                  csv_card_path.write_text(
+                      json.dumps(csv_card, indent=2, sort_keys=True) + "\n",
+                      encoding="utf-8"
+                  )
+                  linkage = audit_tess_tce_candidate_linkage(
+                      csv_card,
+                      xml_card,
+                      exomast_audit,
+                      mast_resolution,
+                      xml_download_manifest
+                  )
+                  linkage_path = root / f"tce_candidate_linkage_{tic_id}_tce{tce_number}.json"
+                  linkage_path.write_text(
+                      json.dumps(linkage, indent=2, sort_keys=True, allow_nan=False) + "\n",
+                      encoding="utf-8"
+                  )
+                  outcomes.append({
+                      "target_id": target["target_id"],
+                      "tce_number": tce_number,
+                      "status": linkage["status"],
+                      "csv_schema_id": csv_card["adapter"]["schema_id"],
+                      "csv_size_bytes": len(csv_bytes),
+                      "csv_sha256": csv_sha256,
+                      "csv_source_sha256": csv_card["evidence_case"]["provenance"]["source_file_sha256"],
+                      "identity_checks": linkage["identity_checks"],
+                      "fit_comparisons": linkage["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"],
+                      "candidate_metric_comparisons": linkage["candidate_metric_comparisons_csv_vs_xml_tps_candidate"],
+                      "exomast_comparisons": linkage["measurement_comparisons_csv_vs_exomast_dv_header"],
+                      "linkage_report": linkage_path.name,
+                      "interpretation": "Same-search TCE product-record linkage only; not independent astrophysical validation."
+                  })
+          report = {
+              "schema_version": "1.0",
+              "outcomes": outcomes,
+              "supported_same_search_candidate_link_count": sum(
+                  item.get("status") == "supported_same_search_candidate_link" for item in outcomes
+              ),
+              "interpretation_limits": [
+                  "TCE CSV records are upstream pipeline detections, not confirmed planets.",
+                  "The CSV adapter maps only a reviewed schema fingerprint; unsupported or unknown schemas are not guessed.",
+                  "A supported same-search candidate link establishes product-record correspondence, not independent astrophysical validation.",
+                  "No observation completeness, calibrated sensitivity, noise, or event-window coverage is inferred from these TCE products."
+              ]
+          }
+          (root / "tess_candidate_tce_csv_xml_linkage.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
+              encoding="utf-8"
+          )
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Probe official TCE CSV description and exact 129-column product header
+        id: tce_schema_probe
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from unseen.probe_tess_tce_csv_schema import SAMPLE_PRODUCTS, build_schema_probe
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          audit = json.loads((root / "tess_exomast_candidate_cohort_audit.json").read_text(encoding="utf-8"))
+          records = [
+              record
+              for target in audit.get("audit", {}).get("targets", [])
+              for record in target.get("tce_records", [])
+              if record.get("tce_csv_archive_head", {}).get("status") == "available"
+              and record.get("tce_csv_archive_head", {}).get("url")
+          ]
+          if not records:
+              report = {
+                  "status": "not_run_no_verified_tce_csv_url",
+                  "candidate_rows_read": False,
+                  "candidate_rows_saved": False
+              }
+              (root / "tce_csv_schema_probe").mkdir(exist_ok=True)
+              (root / "tce_csv_schema_probe" / "candidate_schema_comparison.json").write_text(
+                  json.dumps(report, indent=2) + "\n", encoding="utf-8"
+              )
+              print(json.dumps(report, indent=2))
+              raise SystemExit(0)
+          record = records[0]
+          url = record["tce_csv_archive_head"]["url"]
+          products = tuple(SAMPLE_PRODUCTS) + ({
+              "archive_area": "current-candidate-tce-product",
+              "url": url
+          },)
+          report, report_path = build_schema_probe(
+              root / "tce_csv_schema_probe",
+              products=products
+          )
+          current = next(item for item in report["products"] if item["archive_area"] == "current")
+          candidate = next(item for item in report["products"] if item["archive_area"] == "current-candidate-tce-product")
+          current_columns = current["columns"]
+          candidate_columns = candidate["columns"]
+          comparison = {
+              "status": "completed",
+              "candidate_product_url": url,
+              "candidate_product_filename": candidate["filename"],
+              "candidate_column_count": len(candidate_columns),
+              "candidate_header_sha256": candidate["columns_sha256"],
+              "current_reviewed_column_count": len(current_columns),
+              "current_reviewed_header_sha256": current["columns_sha256"],
+              "same_ordered_columns": candidate_columns == current_columns,
+              "columns_added_in_candidate": [name for name in candidate_columns if name not in current_columns],
+              "columns_missing_from_candidate": [name for name in current_columns if name not in candidate_columns],
+              "official_description_sha256": report["schema_description"]["sha256"],
+              "official_description_local_path": report["schema_description"]["local_path"],
+              "schema_probe_report": str(report_path),
+              "candidate_rows_read": False,
+              "candidate_rows_saved": False,
+              "interpretation": "Header and official description metadata only. No field mapping is authorized by this probe alone."
+          }
+          (root / "tce_csv_schema_probe" / "candidate_schema_comparison.json").write_text(
+              json.dumps(comparison, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8"
+          )
+          print(json.dumps(comparison, indent=2))
+          PY
+
+      - name: Upload MAST product availability evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-candidate-spoc-product-availability-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tess-candidate-spoc/raw/raw_cohort_manifest.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_spoc_product_availability.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_exomast_candidate_cohort_manifest.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_exomast_candidate_cohort_audit.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_tce_xml_linkage.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_tce_csv_xml_linkage.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_csv_card_*.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_candidate_linkage_*.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_csv_schema_probe/
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*.xml
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*_evidence_card.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*_download_manifest.json
+          if-no-files-found: warn
+          retention-days: 90

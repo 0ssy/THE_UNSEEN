@@ -20,7 +20,7 @@ COLUMNS = [
     "tce_model_snr", "tce_max_mult_ev", "tce_max_sngle_ev",
     "tce_num_transits", "tce_sectors", "sectors", "boot_fap",
     "tce_robstat", "tce_dicco_mra", "tce_dicco_mdec", "tce_dicco_msky",
-    "tce_ditco_mra", "tce_ditco_mdec", "tce_ditco_msky",
+    "tce_ditco_mra", "tce_ditco_mdec", "tce_ditco_msky", "tce_ditco_jra",
 ]
 HEADER = ",".join(COLUMNS)
 HEADER_SHA256 = hashlib.sha256(HEADER.encode("utf-8")).hexdigest()
@@ -77,6 +77,7 @@ class TessTceCsvAdapterTests(unittest.TestCase):
                 "column_count": len(COLUMNS),
                 "required_columns": COLUMNS[:14],
                 "field_mapping": _mapping(),
+                "unmapped_columns": ["tce_ditco_jra"],
             }],
         }
         self.registry_path.write_text(json.dumps(registry), encoding="utf-8")
@@ -104,6 +105,7 @@ class TessTceCsvAdapterTests(unittest.TestCase):
             "tce_ditco_mra": "0.4",
             "tce_ditco_mdec": "0.5",
             "tce_ditco_msky": "0.6",
+            "tce_ditco_jra": "raw-unreviewed-centroid-value",
         }
         self._write_rows([self.row])
 
@@ -143,9 +145,24 @@ class TessTceCsvAdapterTests(unittest.TestCase):
         self.assertEqual(result["assessment"]["signal_status"], "signal_detected")
         self.assertEqual(result["assessment"]["observation_quality"], "not_assessed")
         self.assertEqual(result["adapter"]["schema_id"], "test-current-schema")
+        self.assertEqual(result["adapter"]["adapter_version"], "uere-tess-tce-csv-adapter-v0.2.0")
         self.assertFalse(result["adapter"]["full_raw_csv_row_saved"])
         self.assertEqual(case["provenance"]["archive_product_preamble"]["created_date"], "2021-05-12")
         self.assertEqual(case["provenance"]["selected_row_index_zero_based"], 0)
+
+    def test_unmapped_columns_are_preserved_raw_and_not_interpreted(self):
+        result = build_tce_csv_evidence(
+            self.csv_path,
+            tce_id="123456789-1",
+            registry_path=self.registry_path,
+        )
+        provenance = result["evidence_case"]["provenance"]
+        self.assertEqual(provenance["unmapped_source_columns"], ["tce_ditco_jra"])
+        self.assertEqual(
+            provenance["unmapped_source_fields"],
+            {"tce_ditco_jra": "raw-unreviewed-centroid-value"},
+        )
+        self.assertIn("not interpreted", " ".join(result["evidence_case"]["observation"]["measurement_notes"]).lower())
 
     def test_nonconverged_fit_values_are_not_promoted_to_standardized_signal_fields(self):
         row = dict(self.row)

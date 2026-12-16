@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.0.0",
+  "registry_version": "1.1.0",
   "mission": "TESS",
   "product_type": "SPOC TCE statistics CSV",
   "source_description": {
@@ -176,6 +176,189 @@
         "last_modified_http": "Wed, 12 Dec 2018 21:09:46 GMT"
       },
       "reason": "The archived 2018 header is materially different. The retrieved official TCE_csv_description.txt documents the current field names and mappings, not a complete version-matched semantic mapping for this legacy schema. The adapter must reject it rather than infer aliases from similar-looking names."
+    },
+    {
+      "schema_id": "tess-tce-current-129col-core-123-reviewed",
+      "status": "supported",
+      "header_sha256": "a40cdcb64c995f9528fe1b04720c05d21298b0d4b2c82a35eea51cc604428e69",
+      "column_count": 129,
+      "sample_product": {
+        "filename": "tess2018206190142-s0001-s0096_dvr-tcestats.csv",
+        "archive_area": "current",
+        "last_modified_http": "Wed, 03 Jun 2026 05:50:36 GMT",
+        "content_length_bytes": 37303567
+      },
+      "required_columns": [
+        "tceid",
+        "ticid",
+        "tce_plnt_num",
+        "tce_period",
+        "tce_time0bt",
+        "tce_duration",
+        "tce_depth",
+        "tce_depth_err",
+        "tce_full_conv",
+        "tce_model_snr",
+        "tce_max_mult_ev",
+        "tce_num_transits",
+        "tce_sectors",
+        "sectors"
+      ],
+      "field_mapping": {
+        "tce_id": {
+          "column": "tceid",
+          "source": "TICID plus extension; preserve as archive identifier",
+          "unit": "identifier"
+        },
+        "target_id": {
+          "column": "ticid",
+          "source": "TIC ID for TESS",
+          "unit": "identifier"
+        },
+        "tce_number": {
+          "column": "tce_plnt_num",
+          "source": "planetResults/planetNumber",
+          "unit": "integer"
+        },
+        "period_days": {
+          "column": "tce_period",
+          "source": "allTransitsFit/modelParameters/orbitalPeriodDays",
+          "unit": "days",
+          "interpretation": "DV all-transits fitted period; not the raw TPS search ephemeris"
+        },
+        "epoch_btjd": {
+          "column": "tce_time0bt",
+          "source": "allTransitsFit/modelParameters/transitEpochBtjd",
+          "unit": "BTJD (TDB)",
+          "interpretation": "DV all-transits fitted epoch"
+        },
+        "duration_hours": {
+          "column": "tce_duration",
+          "source": "allTransitsFit/modelParameters/transitDurationHours",
+          "unit": "hours",
+          "interpretation": "DV all-transits fitted duration"
+        },
+        "depth_ppm": {
+          "column": "tce_depth",
+          "source": "allTransitsFit/modelParameters/transitDepthPpm",
+          "unit": "ppm"
+        },
+        "depth_uncertainty_ppm": {
+          "column": "tce_depth_err",
+          "source": "allTransitsFit/modelParameters/transitDepthPpm uncertainty",
+          "unit": "ppm"
+        },
+        "fit_converged": {
+          "column": "tce_full_conv",
+          "source": "allTransitsFit/fullConvergence",
+          "unit": "boolean"
+        },
+        "fit_snr": {
+          "column": "tce_model_snr",
+          "source": "allTransitsFit/modelFitSnr",
+          "unit": "dimensionless"
+        },
+        "maximum_mes": {
+          "column": "tce_max_mult_ev",
+          "source": "planetCandidate/maxMultipleEventSigma",
+          "unit": "dimensionless"
+        },
+        "maximum_ses": {
+          "column": "tce_max_sngle_ev",
+          "source": "planetCandidate/maxSingleEventSigma",
+          "unit": "dimensionless"
+        },
+        "observed_transit_count": {
+          "column": "tce_num_transits",
+          "source": "planetCandidate/observedTransitCount",
+          "unit": "count"
+        },
+        "observed_sectors": {
+          "column": "tce_sectors",
+          "source": "dvTargetResults/sectorsObserved",
+          "unit": "sector list as supplied"
+        },
+        "delivery_sectors": {
+          "column": "sectors",
+          "source": "TCE CSV delivery-sector field",
+          "unit": "sector list as supplied"
+        },
+        "bootstrap_significance": {
+          "column": "boot_fap",
+          "source": "bootstrapResults/significance",
+          "unit": "probability-like source statistic; raw value retained"
+        },
+        "robust_statistic": {
+          "column": "tce_robstat",
+          "source": "planetCandidate/robustStatistic",
+          "unit": "dimensionless"
+        },
+        "centroid_ra_offset_arcsec": {
+          "column": "tce_dicco_mra",
+          "source": "msControlCentroidOffsets/meanRaOffset",
+          "unit": "arcsec"
+        },
+        "centroid_dec_offset_arcsec": {
+          "column": "tce_dicco_mdec",
+          "source": "msControlCentroidOffsets/meanDecOffset",
+          "unit": "arcsec"
+        },
+        "centroid_sky_offset_arcsec": {
+          "column": "tce_dicco_msky",
+          "source": "msControlCentroidOffsets/meanSkyOffset",
+          "unit": "arcsec"
+        },
+        "tic_centroid_ra_offset_arcsec": {
+          "column": "tce_ditco_mra",
+          "source": "msTicCentroidOffsets/meanRaOffset",
+          "unit": "arcsec"
+        },
+        "tic_centroid_dec_offset_arcsec": {
+          "column": "tce_ditco_mdec",
+          "source": "msTicCentroidOffsets/meanDecOffset",
+          "unit": "arcsec"
+        },
+        "tic_centroid_sky_offset_arcsec": {
+          "column": "tce_ditco_msky",
+          "source": "msTicCentroidOffsets/meanSkyOffset",
+          "unit": "arcsec"
+        }
+      },
+      "semantic_notes": [
+        "tce_period, tce_time0bt, tce_duration, and tce_depth are mapped by the official description to allTransitsFit model parameters; they are not silently relabelled as the raw TPS search ephemeris.",
+        "tce_max_mult_ev is the maximum multiple-event statistic (MES). tce_model_snr is a distinct fitted-model SNR field.",
+        "tce_num_transits is observedTransitCount; it is a count, not a cadence coverage fraction or transit-window completeness estimate.",
+        "tce_sectors and sectors are retained separately; delivery sectors are not assumed to equal sectors observed for the target.",
+        "Fitted period, epoch, duration, and depth are used in standardized signal fields only when tce_full_conv is true. Depth additionally requires finite non-negative depth and finite positive uncertainty.",
+        "This 129-column archive variant contains all 123 named columns from the reviewed current schema plus six appended tce_ditco_j* columns.",
+        "Only the original 123 fields are semantically mapped. The six additional columns named with the tce_ditco_j* prefix are not defined in the retrieved official TCE_csv_description.txt and are retained raw without interpretation."
+      ],
+      "unmapped_columns": [
+        "tce_ditco_jra",
+        "tce_ditco_jra_err",
+        "tce_ditco_jdec",
+        "tce_ditco_jdec_err",
+        "tce_ditco_jsky",
+        "tce_ditco_jsky_err"
+      ],
+      "unmapped_columns_note": "These six columns are present in the 129-column product header but are absent from the retrieved official TCE_csv_description.txt (last modified 2021-01-05). They are preserved as raw row values only and are not interpreted or mapped.",
+      "review_evidence": {
+        "comparison_reference_schema_id": "tess-tce-current-2021-sector1",
+        "reference_header_sha256": "687f88ba5da170db6f6341673ad45d385f82678413174ed49126e8a7912aa0c5",
+        "reference_column_count": 123,
+        "reference_columns_missing_from_candidate": [],
+        "reference_columns_preserved_in_order": true,
+        "added_columns": [
+          "tce_ditco_jra",
+          "tce_ditco_jra_err",
+          "tce_ditco_jdec",
+          "tce_ditco_jdec_err",
+          "tce_ditco_jsky",
+          "tce_ditco_jsky_err"
+        ],
+        "official_description_sha256": "ea9cc7d78173b3e7fdd3d88441e23049efa2be0999b6c953d99b103ea23fd301",
+        "mapping_scope": "The same 123 previously reviewed named fields are mapped by exact column name. The six additional fields remain unmapped and are retained raw only."
+      }
     }
   ],
   "interpretation_boundaries": {
