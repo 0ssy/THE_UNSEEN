@@ -52,6 +52,7 @@ class MastTicSamplingFrameTests(unittest.TestCase):
 
     def test_extracts_count_and_rows(self):
         self.assertEqual(_extract_count({"status": "COMPLETE", "data": [{"COUNT_BIG(*)": 42}]}), 42)
+        self.assertEqual(_extract_count({"status": "COMPLETE", "data": [{"BIG_COUNTS(*)": 17}]}), 17)
         self.assertEqual(_extract_rows({"status": "COMPLETE", "data": [{"ID": 123}]}), [{"ID": 123}])
         with self.assertRaises(ValueError):
             _extract_count({"status": "COMPLETE", "data": [{"wrong": 42}]})
