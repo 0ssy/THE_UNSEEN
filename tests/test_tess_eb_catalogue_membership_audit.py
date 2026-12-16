@@ -6,6 +6,7 @@ from unseen.tess_eb_catalogue_membership_audit import (
     build_membership_report,
     normalize_tic,
     read_candidate_tics,
+    run_audit,
 )
 
 
@@ -43,6 +44,48 @@ class TestTessEBCatalogueMembershipAudit(unittest.TestCase):
         self.assertIn("does not establish", report["targets"][1]["permitted_interpretation"])
         self.assertEqual(report["source"]["catalogue_scope"]["sectors"], [1, 26])
         self.assertEqual(report["catalogue_row_count"], 2)
+
+
+    def test_full_download_and_membership_flow_with_mocked_mast(self):
+        class FakeObservations:
+            @staticmethod
+            def query_criteria(**criteria):
+                return [{
+                    "obs_collection": "HLSP",
+                    "obs_id": "TESS-EBs",
+                    "provenance_name": "tess-ebs",
+                }]
+
+            @staticmethod
+            def get_product_list(observations):
+                return [{
+                    "productFilename": "hlsp_tess-ebs_tess_lcf-ffi_s0001-s0026_tess_v1.0_cat.csv",
+                    "dataURI": "mast:HLSP/tess-ebs/catalog.csv",
+                    "dataRights": "PUBLIC",
+                    "productType": "CATALOG",
+                    "obs_collection": "HLSP",
+                    "project": "TESS",
+                    "size": 123,
+                }]
+
+            @staticmethod
+            def download_file(data_uri, local_path):
+                Path(local_path).write_text(
+                    "tess_id,signal_id,period,epoch\\n123,1,0.5,100.0\\n",
+                    encoding="utf-8",
+                )
+                return ("COMPLETE", None, None)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            candidate = root / "frame.csv"
+            candidate.write_text("tic_id,ra\\n123,1\\n456,2\\n", encoding="utf-8")
+            result = run_audit(candidate, root / "out", observations_client=FakeObservations)
+            self.assertEqual(result["audit_status"], "completed")
+            self.assertEqual(result["matched_candidate_count"], 1)
+            self.assertEqual(result["targets"][0]["matched_signal_count"], 1)
+            self.assertEqual(result["targets"][1]["membership_status"], "no_matching_entry_in_tess_ebs_v1_0")
+            self.assertEqual(result["source"]["observation_metadata"]["provenance_name"], "tess-ebs")
 
 
 if __name__ == "__main__":
