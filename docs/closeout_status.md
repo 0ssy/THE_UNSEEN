@@ -301,16 +301,20 @@ non-controversial PSCompPars row membership only. A non-match is not evidence
 of no planet, no signal, or a quiet star. The Python 3.10, 3.11, and 3.12
 regression suites passed.
 
-The next implementation branch adds MAST position-filtered TIC sampling and
-an L 98-59 (TIC 307210830) matched-candidate screen. The proposed screen uses
-a 5-degree cone around the reference target and broad stellar-parameter
-intervals (Teff 3200–3700 K, logg 4.6–5.3, Tmag 8.4–10.4); it excludes the
-anchor TIC from the written candidate frame while preserving raw query
-responses. The anchor metadata and TESS Sectors 2/5 are documented by the
-NASA TESS Science Support Center TPF tutorial. This is only a candidate-frame
-protocol. It has not yet been executed against live MAST data, and a nearby
-TIC is not guaranteed to share a camera, CCD, sector, cadence, or usable
-product.
+The next implementation branch adds position-constrained TIC sampling through
+the standard MAST filtered TIC count and data-only services. It applies a
+conservative RA/Dec bounding box and then an exact spherical cone filter
+locally. The separate MAST position-filtered endpoint returned a generic
+request error during a documented-example smoke test, while the standard
+all-sky filtered TIC service passed its smoke test (count response parsed as
+946). The L 98-59 (TIC 307210830) matched-candidate screen uses a 5-degree cone
+and broad stellar-parameter intervals (Teff 3200–3700 K, logg 4.6–5.3,
+Tmag 8.4–10.4); it excludes the anchor TIC from the written candidate frame
+while preserving raw query responses. The anchor metadata and TESS Sectors
+2/5 are documented by the NASA TESS Science Support Center TPF tutorial.
+The final candidate-frame query has not yet completed successfully. This is
+only a candidate-frame protocol; a nearby TIC is not guaranteed to share a
+camera, CCD, sector, cadence, or usable product.
 
 **Current scientific state:** no new quiet-star comparison targets have been
 selected, verified, or scored by these catalogue tools. The next gates remain
