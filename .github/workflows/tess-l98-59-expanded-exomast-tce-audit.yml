@@ -6,7 +6,9 @@ on:
     paths:
       - "data/manifests/tess_l98_59_expanded_exomast_tce_cohort_2026-12-16.json"
       - "src/unseen/validate_tess_exomast_sector_manifest.py"
+      - "src/unseen/tess_tce_candidate_linkage_cohort.py"
       - "tests/test_validate_tess_exomast_sector_manifest.py"
+      - "tests/test_tess_tce_candidate_linkage_cohort.py"
       - ".github/workflows/tess-l98-59-expanded-exomast-tce-audit.yml"
   workflow_dispatch:
 
@@ -16,7 +18,7 @@ permissions:
 jobs:
   exomast-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -32,6 +34,7 @@ jobs:
           PYTHONPATH: src
         run: |
           python -m unittest discover -s tests -p "test_validate_tess_exomast_sector_manifest.py" -v
+          python -m unittest discover -s tests -p "test_tess_tce_candidate_linkage_cohort.py" -v
           python -m unseen.validate_tess_exomast_sector_manifest \
             --candidate-frame data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv \
             --spoc-target-manifest data/manifests/tess_l98_59_expanded_spoc_product_cohort_2026-12-16.json \
@@ -102,4 +105,47 @@ jobs:
           name: tess-l98-59-expanded-exomast-tce-audit-${{ github.run_id }}
           path: ${{ runner.temp }}/tess_l98_59_expanded_exomast_tce_audit.json
           if-no-files-found: error
+          retention-days: 90
+      - name: Download and compare exact-context TCE CSV and DVR XML products
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_tce_candidate_linkage_cohort \
+            --audit "$RUNNER_TEMP/tess_l98_59_expanded_exomast_tce_audit.json" \
+            --output-dir "$RUNNER_TEMP/tess_l98_59_exact_context_linkage"
+      - name: Validate exact-context linkage accounting
+        env:
+          SUMMARY_PATH: ${{ runner.temp }}/tess_l98_59_exact_context_linkage/candidate_linkage_summary.json
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          summary = json.loads(Path(os.environ["SUMMARY_PATH"]).read_text())
+          assert summary["exact_context_records_found"] > 0
+          assert summary["records_processed"] == summary["exact_context_records_found"]
+          assert summary["download_or_processing_errors"] == 0
+          assert summary["identity_failure_records"] == 0
+          assert summary["identity_context_gate_passed"] is True
+          assert summary["detector_evaluation_authorized"] is False
+          print(json.dumps({
+              key: summary[key] for key in (
+                  "exact_context_records_found",
+                  "records_processed",
+                  "skipped_different_or_unverified_context_records",
+                  "supported_same_search_candidate_links",
+                  "same_search_context_with_measurement_conflict",
+                  "precision_limited_only_measurement_links",
+                  "material_or_unresolved_measurement_conflict_links",
+                  "identity_context_gate_passed",
+                  "detector_evaluation_authorized",
+              )
+          }, indent=2))
+          PY
+      - name: Upload exact-context linkage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-l98-59-exact-context-linkage-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess_l98_59_exact_context_linkage/
+          if-no-files-found: warn
           retention-days: 90
