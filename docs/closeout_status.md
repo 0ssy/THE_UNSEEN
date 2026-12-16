@@ -1,7 +1,7 @@
 # THE UNSEEN closeout status
 
 **Document type:** Project closeout tracker  
-**Status date:** 2026-12-13
+**Status date:** 2026-12-16
 
 This tracker follows the supplied master closeout plan. An implementation milestone is not treated as scientific validation or release acceptance.
 
@@ -279,3 +279,44 @@ non-detections. The durable evidence is in
 This is partial archive-record correspondence, not planet confirmation,
 false-positive adjudication, or detector validation. Independent scientific
 review remains outstanding, and detector/UERE evaluation is not authorized.
+
+
+## 2026-12-16 update — source-scoped catalogue membership and matched-candidate frame
+
+PR #39 is merged. It adds a source-scoped ExoFOP TOI/CTOI membership audit
+with snapshot hashes, source row references, duplicate-TIC checks, and an
+explicit `no_matching_entry_in_these_two_exofop_snapshots` status. A missing
+entry is not labelled an astrophysical negative or a quiet star.
+
+PR #42 is merged as `5a860f0f0abf92cc757ed5ad07c2e80857dabf50`. It adds a
+count-first, paged MAST TIC sampling-frame builder, safety limits, raw query
+response retention, request/query provenance, SHA-256 hashes, and regression
+tests. The Python 3.10, 3.11, and 3.12 regression suites passed. It does not
+choose default stellar cuts or create quiet-star labels.
+
+PR #44 is merged as `fc99ed45376943a6f863cd19def7fd7ba2e1bce1`. It adds a
+count-first NASA Exoplanet Archive PSCompPars TAP snapshot and TIC membership
+audit, retaining exact ADQL and response hashes. The audit records
+non-controversial PSCompPars row membership only. A non-match is not evidence
+of no planet, no signal, or a quiet star. The Python 3.10, 3.11, and 3.12
+regression suites passed.
+
+The next implementation branch adds MAST position-filtered TIC sampling and
+an L 98-59 (TIC 307210830) matched-candidate screen. The proposed screen uses
+a 5-degree cone around the reference target and broad stellar-parameter
+intervals (Teff 3200–3700 K, logg 4.6–5.3, Tmag 8.4–10.4); it excludes the
+anchor TIC from the written candidate frame while preserving raw query
+responses. The anchor metadata and TESS Sectors 2/5 are documented by the
+NASA TESS Science Support Center TPF tutorial. This is only a candidate-frame
+protocol. It has not yet been executed against live MAST data, and a nearby
+TIC is not guaranteed to share a camera, CCD, sector, cadence, or usable
+product.
+
+**Current scientific state:** no new quiet-star comparison targets have been
+selected, verified, or scored by these catalogue tools. The next gates remain
+TOI/CTOI and confirmed-planet membership review, TCE/DV and false-positive/
+eclipsing-binary checks, exact public SPOC product verification, target-level
+injection-recovery, and independent selection review. Even after those gates,
+a catalogue non-match or a pipeline non-detection is scoped evidence, not
+proof of physical absence. Detector comparisons must wait until the target
+manifest and products are frozen.
