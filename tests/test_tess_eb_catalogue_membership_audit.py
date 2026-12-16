@@ -4,6 +4,7 @@ from pathlib import Path
 
 from unseen.tess_eb_catalogue_membership_audit import (
     build_membership_report,
+    fetch_vizier_catalogue,
     normalize_tic,
     read_candidate_tics,
     run_audit,
@@ -51,6 +52,44 @@ class TestTessEBCatalogueMembershipAudit(unittest.TestCase):
         self.assertEqual(report["source"]["catalogue_scope"]["sectors"], [1, 26])
         self.assertEqual(report["catalogue_row_count"], 2)
 
+
+    def test_vizier_retrieval_falls_back_to_documented_mirror(self):
+        attempts = []
+
+        class FakeTable:
+            colnames = ["TIC", "signal_id"]
+
+            def __len__(self):
+                return 1
+
+            def write(self, path, format, overwrite):
+                Path(path).write_text(
+                    "TIC,signal_id\\n123,1\\n",
+                    encoding="utf-8",
+                )
+
+        class FakeClient:
+            def __init__(self, mirror):
+                self.mirror = mirror
+
+            def get_catalogs(self, catalogue_id):
+                if self.mirror == "vizier.cfa.harvard.edu":
+                    raise OSError("simulated mirror outage")
+                self.assert_catalogue = catalogue_id
+                return [FakeTable()]
+
+        def factory(**kwargs):
+            attempts.append(kwargs["vizier_server"])
+            return FakeClient(kwargs["vizier_server"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "catalogue.csv"
+            metadata, path = fetch_vizier_catalogue(output, vizier_factory=factory)
+            self.assertEqual(path, output)
+            self.assertEqual(attempts, ["vizier.cfa.harvard.edu", "vizier.idia.ac.za"])
+            self.assertEqual(metadata["vizier_server"], "vizier.idia.ac.za")
+            self.assertEqual(metadata["returned_row_count"], 1)
+            self.assertIn("123,1", output.read_text(encoding="utf-8"))
 
     def test_full_download_and_membership_flow_with_mocked_vizier_tap(self):
         def fake_catalogue_fetcher(output_path):
