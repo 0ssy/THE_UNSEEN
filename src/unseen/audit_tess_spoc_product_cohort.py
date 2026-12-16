@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import csv
 from datetime import datetime, timezone
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,7 @@ def validate_spoc_product_cohort(
     raw_manifest_path: Path,
     target_manifest_path: Path,
     output_dir: Path,
+    candidate_frame_path: Path,
 ) -> dict[str, Any]:
     raw = _read_json(raw_manifest_path)
     targets_manifest = _read_json(target_manifest_path)
@@ -45,6 +48,27 @@ def validate_spoc_product_cohort(
         raise ValueError("Every target-manifest row must contain a non-empty target_id.")
     if len(target_ids) != len(set(target_ids)):
         raise ValueError("Target manifest contains duplicate target IDs.")
+    candidate_frame_hash = _sha256(candidate_frame_path)
+    if candidate_frame_hash != targets_manifest.get("candidate_frame_csv_sha256"):
+        raise ValueError("Candidate-frame CSV bytes do not match the target manifest SHA-256.")
+    with candidate_frame_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if not reader.fieldnames or "tic_id" not in reader.fieldnames:
+            raise ValueError("Candidate-frame CSV must include the tic_id column.")
+        frame_tics = []
+        for row in reader:
+            match = re.fullmatch(r"(?:TIC\s*)?([0-9]{1,16})(?:\.0+)?", str(row.get("tic_id") or "").strip(), re.IGNORECASE)
+            if not match:
+                raise ValueError(f"Invalid TIC identifier in candidate frame: {row.get('tic_id')!r}")
+            frame_tics.append(str(int(match.group(1))))
+    manifest_tics = []
+    for target_id in target_ids:
+        match = re.fullmatch(r"(?:TIC\s*)?([0-9]{1,16})", target_id, re.IGNORECASE)
+        if not match:
+            raise ValueError(f"Invalid target_id in target manifest: {target_id!r}")
+        manifest_tics.append(str(int(match.group(1))))
+    if len(frame_tics) != len(set(frame_tics)) or set(frame_tics) != set(manifest_tics):
+        raise ValueError("Candidate-frame CSV TIC set does not exactly match the target manifest.")
     expected = set(target_ids)
 
     observations = {item.get("target_id"): item for item in raw.get("observations", [])}
@@ -204,7 +228,8 @@ def validate_spoc_product_cohort(
         "target_manifest": {
             "path": str(target_manifest_path),
             "sha256": target_manifest_hash,
-            "candidate_frame_csv_sha256": targets_manifest.get("candidate_frame_csv_sha256"),
+            "candidate_frame_csv_path": str(candidate_frame_path),
+            "candidate_frame_csv_sha256": candidate_frame_hash,
             "candidate_frame_evidence_record": targets_manifest.get("candidate_frame_evidence_record"),
             "target_count": len(target_ids),
             "target_ids": target_ids,
@@ -247,6 +272,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw-manifest", required=True, type=Path)
     parser.add_argument("--target-manifest", required=True, type=Path)
+    parser.add_argument("--candidate-frame", required=True, type=Path)
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
@@ -254,6 +280,7 @@ def main() -> None:
         args.raw_manifest,
         args.target_manifest,
         args.output_dir,
+        args.candidate_frame,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
