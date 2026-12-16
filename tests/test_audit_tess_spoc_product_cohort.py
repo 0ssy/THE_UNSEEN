@@ -83,7 +83,7 @@ class TessSpocProductCohortAuditTests(unittest.TestCase):
     def test_flags_product_cap_truncation_as_incomplete(self):
         with tempfile.TemporaryDirectory() as tmp:
             raw, targets, output, candidate = self._fixture(Path(tmp), available_count=2, downloaded_count=1)
-            report = validate_spoc_product_cohort(raw, targets, output)
+            report = validate_spoc_product_cohort(raw, targets, output, candidate)
             self.assertEqual(report["audit_status"], "incomplete")
             self.assertFalse(report["targets"][0]["product_inventory_complete"])
             self.assertEqual(report["summary"]["truncated_target_count"], 1)
@@ -121,10 +121,10 @@ class TessSpocProductCohortAuditTests(unittest.TestCase):
 
     def test_rejects_target_manifest_byte_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
-            raw, targets, output = self._fixture(Path(tmp))
+            raw, targets, output, candidate = self._fixture(Path(tmp))
             targets.write_text(targets.read_text(encoding="utf-8") + " ", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "exact target-manifest bytes"):
-                validate_spoc_product_cohort(raw, targets, output)
+                validate_spoc_product_cohort(raw, targets, output, candidate)
 
 
 if __name__ == "__main__":
