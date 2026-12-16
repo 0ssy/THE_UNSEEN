@@ -148,6 +148,11 @@ jobs:
             --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
             --output-dir data/raw/tess-ebs-membership-audit
 
+      - name: Test provenance-locked source adjudication
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_tess_candidate_source_adjudication.py" -v
+
       - name: Build provenance-locked per-target source adjudication
         id: source_adjudication
         if: steps.exofop_audit.outcome == 'success' && steps.nea_audit.outcome == 'success' && steps.tess_eb_audit.outcome == 'success'
