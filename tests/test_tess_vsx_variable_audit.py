@@ -74,6 +74,24 @@ class TessVsxVariableAuditTests(unittest.TestCase):
             self.assertAlmostEqual(target["matches"][0]["angular_separation_arcsec"], 0.72, places=2)
             self.assertIn("does not prove", target["permitted_interpretation"])
 
+    def test_successful_empty_query_is_not_a_non_variable_conclusion(self):
+        class EmptyClient:
+            def query_region(self, coordinate, radius, catalog):
+                return []
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            frame = root / "frame.csv"
+            frame.write_text("tic_id,ra,dec\\n123,10,-20\\n", encoding="utf-8")
+            report = run_audit(
+                frame,
+                root / "out",
+                vizier_factory=lambda **kwargs: EmptyClient(),
+            )
+            target = report["targets"][0]
+            self.assertEqual(target["membership_status"], "no_vsx_entry_within_query_radius")
+            self.assertIn("not evidence", target["permitted_interpretation"])
+
     def test_rejects_invalid_or_out_of_range_match_radius(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
