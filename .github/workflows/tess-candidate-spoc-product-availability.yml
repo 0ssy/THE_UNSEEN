@@ -168,6 +168,123 @@ jobs:
               raise SystemExit("\n".join(errors))
           PY
 
+      - name: Cross-check Exo.MAST TCE listings for every product-backed sector
+        env:
+          PYTHONPATH: src
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from unseen.tess_exomast_reference_cohort import audit_reference_cohort
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          raw = json.loads((root / "raw_cohort_manifest.json").read_text(encoding="utf-8"))
+          availability = json.loads((root / "tess_candidate_spoc_product_availability.json").read_text(encoding="utf-8"))
+          targets = []
+          skipped = []
+          for observation in raw["observations"]:
+              sectors = sorted({
+                  int(value) for value in
+                  observation.get("selection_counts", {}).get("available_public_exposure_sector_ids", [])
+              })
+              if sectors:
+                  targets.append({"target_id": observation["target_id"], "sector_ids": sectors})
+              else:
+                  skipped.append({
+                      "target_id": observation["target_id"],
+                      "status": "no_product_backed_sector_scope",
+                      "interpretation": "No public 120-second SPOC sector was available to define the TCE listing query scope; this is not a non-detection."
+                  })
+          for item in raw["unavailable_targets"]:
+              skipped.append({
+                  "target_id": item["target_id"],
+                  "status": "no_matching_public_spoc_products",
+                  "interpretation": "No matching public SPOC product in the recorded MAST query scope; no Exo.MAST sector query was run and no astrophysical absence is inferred."
+              })
+          for item in raw["download_errors"]:
+              skipped.append({
+                  "target_id": item["target_id"],
+                  "status": "product_retrieval_error",
+                  "interpretation": "TCE listing was not queried because public SPOC sector coverage could not be established."
+              })
+          manifest = {
+              "schema_version": "1.0",
+              "cohort_id": "THE_UNSEEN_TESS_L98_59_MATCHED_TIC_EXOMAST_AUDIT_V1",
+              "selection_protocol": {
+                  "source_manifest_sha256": raw["target_manifest_sha256"],
+                  "product_availability_report_sha256": hashlib.sha256(
+                      (root / "tess_candidate_spoc_product_availability.json").read_bytes()
+                  ).hexdigest(),
+                  "sector_scope": "all sector IDs returned by the MAST public SPOC 120-second product search for each target",
+                  "interpretation": "Archive TCE listing audit only; no listed TCE is not a physical absence or non-detection."
+              },
+              "targets": targets
+          }
+          manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
+          manifest_path = root / "tess_exomast_candidate_cohort_manifest.json"
+          manifest_path.write_bytes(manifest_bytes)
+          if targets:
+              manifest["_manifest_sha256"] = hashlib.sha256(manifest_bytes).hexdigest()
+              result = audit_reference_cohort(
+                  manifest,
+                  timeout=30.0,
+                  max_tce_entries_per_target=50
+              )
+              listing_failures = [
+                  item["target_id"] for item in result["targets"]
+                  if item.get("listing_status") != "retrieved"
+              ]
+              report = {
+                  "schema_version": "1.0",
+                  "audit_status": "queried",
+                  "audit": result,
+                  "skipped_targets": skipped,
+                  "listing_failures": listing_failures,
+                  "interpretation_limits": [
+                      "A TCE listing is an upstream pipeline record, not a confirmed planet.",
+                      "No TCE listed for selected sectors is an archive-listing state, not evidence of physical absence or a non-detection.",
+                      "TCE listing, metadata, CSV HEAD, and DVR product-manifest results are separate evidence states.",
+                      "The target sample is purposive and is not a representative or mission-wide sample."
+                  ]
+              }
+              (root / "tess_exomast_candidate_cohort_audit.json").write_text(
+                  json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
+                  encoding="utf-8"
+              )
+              print(json.dumps({
+                  "target_count": result["target_count"],
+                  "summary": result["summary"],
+                  "target_statuses": [
+                      {
+                          "target_id": item["target_id"],
+                          "listing_status": item["listing_status"],
+                          "tce_entry_count": len(item.get("selected_tce_entries", [])),
+                          "archive_status": item["target_archive_status"]
+                      }
+                      for item in result["targets"]
+                  ],
+                  "listing_failures": listing_failures,
+                  "skipped_targets": skipped
+              }, indent=2))
+              if listing_failures:
+                  raise SystemExit("At least one product-backed target did not return a verifiable Exo.MAST TCE listing.")
+          else:
+              report = {
+                  "schema_version": "1.0",
+                  "audit_status": "not_run_no_product_backed_sector_scope",
+                  "skipped_targets": skipped,
+                  "interpretation": "No TCE listing query was possible because no target had verified public SPOC sector coverage."
+              }
+              (root / "tess_exomast_candidate_cohort_audit.json").write_text(
+                  json.dumps(report, indent=2, sort_keys=True) + "\n",
+                  encoding="utf-8"
+              )
+              print(json.dumps(report, indent=2))
+          PY
+
       - name: Upload MAST product availability evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -176,5 +293,7 @@ jobs:
           path: |
             ${{ runner.temp }}/tess-candidate-spoc/raw/raw_cohort_manifest.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_spoc_product_availability.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_exomast_candidate_cohort_manifest.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_exomast_candidate_cohort_audit.json
           if-no-files-found: warn
           retention-days: 90
