@@ -299,12 +299,36 @@ jobs:
                   item["target_id"] for item in result["targets"]
                   if item.get("listing_status") != "retrieved"
               ]
+              metadata_unverified = [
+                  {
+                      "target_id": item["target_id"],
+                      "listing_entry": record.get("listing_entry"),
+                      "metadata_status": record.get("metadata_status")
+                  }
+                  for item in result["targets"]
+                  for record in item.get("tce_records", [])
+                  if record.get("metadata_status") != "retrieved_target_verified"
+              ]
+              truncated_targets = [
+                  item["target_id"] for item in result["targets"]
+                  if item.get("selected_tce_entries_truncated") is True
+              ]
+              audit_errors = []
+              if listing_failures:
+                  audit_errors.append("At least one product-backed target did not return a verifiable Exo.MAST TCE listing.")
+              if metadata_unverified:
+                  audit_errors.append("At least one listed TCE record did not return target-verified metadata.")
+              if truncated_targets:
+                  audit_errors.append("At least one target's TCE listing exceeded the configured per-target cap.")
               report = {
                   "schema_version": "1.0",
                   "audit_status": "queried",
                   "audit": result,
                   "skipped_targets": skipped,
                   "listing_failures": listing_failures,
+                  "metadata_unverified": metadata_unverified,
+                  "truncated_targets": truncated_targets,
+                  "audit_errors": audit_errors,
                   "interpretation_limits": [
                       "A TCE listing is an upstream pipeline record, not a confirmed planet.",
                       "No TCE listed for selected sectors is an archive-listing state, not evidence of physical absence or a non-detection.",
@@ -329,10 +353,13 @@ jobs:
                       for item in result["targets"]
                   ],
                   "listing_failures": listing_failures,
+                  "metadata_unverified_count": len(metadata_unverified),
+                  "truncated_targets": truncated_targets,
+                  "audit_errors": audit_errors,
                   "skipped_targets": skipped
               }, indent=2))
-              if listing_failures:
-                  raise SystemExit("At least one product-backed target did not return a verifiable Exo.MAST TCE listing.")
+              if audit_errors:
+                  raise SystemExit("\\n".join(audit_errors))
           else:
               report = {
                   "schema_version": "1.0",
