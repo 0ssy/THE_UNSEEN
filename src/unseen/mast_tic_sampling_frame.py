@@ -54,9 +54,8 @@ def _extract_count(response: dict) -> int:
             if count < 0:
                 raise ValueError("MAST returned a negative row count.")
             return count
-    # Some MAST filtered-catalogue count responses rename the sole aggregate
-    # column to Column1; accept that only when the row contains exactly one field.
-    if len(data[0]) == 1:
+    # The filtered TIC count service returns its aggregate under Column1.
+    if len(data[0]) == 1 and _normalise_key(next(iter(data[0]))) == "column1":
         try:
             count = int(next(iter(data[0].values())))
         except (TypeError, ValueError) as exc:
