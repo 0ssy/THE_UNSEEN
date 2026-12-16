@@ -20,7 +20,7 @@ COLUMNS = [
     "tce_model_snr", "tce_max_mult_ev", "tce_max_sngle_ev",
     "tce_num_transits", "tce_sectors", "sectors", "boot_fap",
     "tce_robstat", "tce_dicco_mra", "tce_dicco_mdec", "tce_dicco_msky",
-    "tce_ditco_mra", "tce_ditco_mdec", "tce_ditco_msky",
+    "tce_ditco_mra", "tce_ditco_mdec", "tce_ditco_msky", "tce_ditco_jra",
 ]
 HEADER = ",".join(COLUMNS)
 HEADER_SHA256 = hashlib.sha256(HEADER.encode("utf-8")).hexdigest()
