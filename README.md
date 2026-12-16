@@ -4,6 +4,10 @@ THE UNSEEN is an evidence-reasoning research prototype for astronomical signal s
 
 The repository preserves the legacy synthetic V3 benchmark and model, TESS pilot and injection/recovery work, UERE, standardized mission adapters, and the newer IB1 independent benchmark. See [`docs/architecture.md`](docs/architecture.md) for component boundaries, [`docs/closeout_status.md`](docs/closeout_status.md) for ordered phase status, and [`docs/nasa_tess_operational_readiness.md`](docs/nasa_tess_operational_readiness.md) for the evidence-backed NASA/TESS use case and next validation gates.
 
+
+
+The [L 98-59 matched-candidate screen](docs/tess_matched_control_selection_protocol.md) documents a position-constrained TIC candidate frame; it is explicitly not a quiet-star label or final cohort.
+
 ## Install
 
 Python 3.10 or later is required.
