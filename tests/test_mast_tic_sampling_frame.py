@@ -118,7 +118,7 @@ class MastTicSamplingFrameTests(unittest.TestCase):
                 "Mast.Catalogs.Filtered.Tic.Rows",
             ])
             self.assertEqual([call["page"] for call in calls[1:]], [1, 2])
-            self.assertEqual(manifest["result"]["returned_row_count"], 4)
+            self.assertEqual(manifest["result"]["returned_row_count"], 3)
             self.assertEqual(len(manifest["result"]["csv_sha256"]), 64)
             with (Path(directory) / "tic_sampling_frame.csv").open(encoding="utf-8", newline="") as handle:
                 rows = list(csv.DictReader(handle))
@@ -173,7 +173,7 @@ class MastTicSamplingFrameTests(unittest.TestCase):
                 "Mast.Catalogs.Filtered.Tic",
                 "Mast.Catalogs.Filtered.Tic.Rows",
             ])
-            self.assertEqual(manifest["result"]["returned_row_count"], 3)
+            self.assertEqual(manifest["result"]["returned_row_count"], 4)
             self.assertEqual(manifest["result"]["within_position_cone_row_count"], 3)
             self.assertEqual(manifest["result"]["outside_position_cone_row_count"], 1)
             self.assertEqual(manifest["result"]["written_row_count"], 2)
