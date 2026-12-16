@@ -29,7 +29,9 @@ Source: [NASA TESS Science Support Center — Target Pixel File Tutorial](https:
 
 ## Candidate-screen criteria
 
-The proposed screen uses the MAST position-filtered TIC service:
+The proposed screen uses the standard MAST filtered TIC count and data-only
+services with a conservative RA/Dec bounding box. The downloaded rows are then
+filtered by exact spherical angular separation:
 
 - Center: RA 124.5319 deg, Dec -68.3130 deg.
 - Search radius: 5.0 deg.
@@ -45,9 +47,12 @@ same TESS camera or CCD, nor that it was observed in the same sectors.
 
 The filters are stored in
 `configs/tess_l98_59_matched_control_filters.example.json`. MAST's official
-documentation recommends a count-only query before the data-only retrieval
-and documents both the position-filtered count and rows services:
+documentation demonstrates count-only filtered TIC queries followed by the
+data-only rows service:
 [MAST TIC filtered-search examples](https://mast.stsci.edu/api/v0/pyex.html).
+The RA/Dec bounding box is deliberately conservative; the final 5-degree
+spherical cone is applied to the returned coordinates and recorded in the
+manifest.
 
 ## Required downstream eligibility gates
 
