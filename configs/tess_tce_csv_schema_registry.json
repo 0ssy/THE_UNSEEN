@@ -331,7 +331,7 @@
         "tce_sectors and sectors are retained separately; delivery sectors are not assumed to equal sectors observed for the target.",
         "Fitted period, epoch, duration, and depth are used in standardized signal fields only when tce_full_conv is true. Depth additionally requires finite non-negative depth and finite positive uncertainty.",
         "This 129-column archive variant contains all 123 named columns from the reviewed current schema plus six appended tce_ditco_j* columns.",
-        "Only the original 123 fields are semantically mapped. The six additional centroid-related columns are not defined in the retrieved official TCE_csv_description.txt and are retained raw without interpretation."
+        "Only the original 123 fields are semantically mapped. The six additional columns named with the tce_ditco_j* prefix are not defined in the retrieved official TCE_csv_description.txt and are retained raw without interpretation."
       ],
       "unmapped_columns": [
         "tce_ditco_jra",
