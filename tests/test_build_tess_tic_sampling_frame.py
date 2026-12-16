@@ -16,7 +16,7 @@ def valid_plan():
     return {
         "schema_version": "1.0",
         "plan_id": "TESS-KD-MDWARF-PILOT-v1",
-        "predeclared_at_utc": "2026-12-16T08:00:00Z",
+        "predeclared_at_utc": "2026-12-15T08:00:00Z",
         "selection_rationale": "Predeclared stellar-parameter stratum for archive-availability and evidence-quality assessment.",
         "selection_protocol": "Apply the supplied TIC Teff, logg, and Tmag bounds; do not inspect detector outputs before freezing this frame.",
         "columns": ["ID", "ra", "dec", "Tmag", "Teff", "logg", "rad"],
@@ -43,6 +43,13 @@ class TessTicSamplingFrameTests(unittest.TestCase):
         plan = valid_plan()
         plan["columns"] = ["ra", "dec"]
         self.assertTrue(any("TIC identifier" in error for error in validate_query_plan(plan)))
+
+    def test_rejects_naive_or_future_predeclaration_timestamps(self):
+        plan = valid_plan()
+        plan["predeclared_at_utc"] = "2026-12-15T08:00:00"
+        self.assertTrue(any("UTC offset" in error for error in validate_query_plan(plan)))
+        plan["predeclared_at_utc"] = "2999-01-01T00:00:00Z"
+        self.assertTrue(any("future" in error for error in validate_query_plan(plan)))
 
     def test_rejects_query_exceeding_predeclared_cap_before_rows_download(self):
         calls = []
@@ -92,6 +99,19 @@ class TessTicSamplingFrameTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaisesRegex(ValueError, "potentially truncated"):
                 build_sampling_frame(valid_plan(), Path(directory), service_request=request)
+
+    def test_refuses_to_overwrite_nonempty_output_directory(self):
+        rows = FakeTable([{"ID": 12345}])
+
+        def request(service, params):
+            return FakeTable([{"COUNT_BIG(*)": 1}]) if service == SERVICE_COUNT else rows
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "existing.txt").write_text("preserve", encoding="utf-8")
+            with self.assertRaisesRegex(FileExistsError, "not empty"):
+                build_sampling_frame(valid_plan(), root, service_request=request)
+            self.assertEqual((root / "existing.txt").read_text(encoding="utf-8"), "preserve")
 
     def test_rejects_duplicate_tic_ids_from_archive(self):
         duplicate_rows = FakeTable([{"ID": 12345}, {"ID": 12345}])
