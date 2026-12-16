@@ -15,6 +15,12 @@ class TestTessEBCatalogueMembershipAudit(unittest.TestCase):
         self.assertEqual(normalize_tic(" TIC 000123 "), "123")
         self.assertEqual(normalize_tic("123.0"), "123")
 
+    def test_reads_tic_ids_from_tic_id_column(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "frame.csv"
+            path.write_text("tic_id,ra\\n123,1\\n456,2\\n", encoding="utf-8")
+            self.assertEqual(read_candidate_tics(path), ["123", "456"])
+
     def test_rejects_invalid_tic(self):
         with self.assertRaises(ValueError):
             normalize_tic("TOI 123")
@@ -71,7 +77,7 @@ class TestTessEBCatalogueMembershipAudit(unittest.TestCase):
             @staticmethod
             def download_file(data_uri, local_path):
                 Path(local_path).write_text(
-                    "tess_id,signal_id,period,epoch\\n123,1,0.5,100.0\\n",
+                    "tess_id,signal_id,period,epoch\n123,1,0.5,100.0\n",
                     encoding="utf-8",
                 )
                 return ("COMPLETE", None, None)
@@ -79,7 +85,7 @@ class TestTessEBCatalogueMembershipAudit(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             candidate = root / "frame.csv"
-            candidate.write_text("tic_id,ra\\n123,1\\n456,2\\n", encoding="utf-8")
+            candidate.write_text("tic_id,ra\n123,1\n456,2\n", encoding="utf-8")
             result = run_audit(candidate, root / "out", observations_client=FakeObservations)
             self.assertEqual(result["audit_status"], "completed")
             self.assertEqual(result["matched_candidate_count"], 1)
