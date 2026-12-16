@@ -81,7 +81,7 @@ class TessVsxVariableAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             frame = root / "frame.csv"
-            frame.write_text("tic_id,ra,dec\\n123,10,-20\\n", encoding="utf-8")
+            frame.write_text("tic_id,ra,dec\n123,10,-20\n", encoding="utf-8")
             report = run_audit(
                 frame,
                 root / "out",
