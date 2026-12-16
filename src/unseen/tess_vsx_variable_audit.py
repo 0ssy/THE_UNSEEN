@@ -12,7 +12,7 @@ import re
 from typing import Any
 
 VSX_CATALOGUE_ID = "B/vsx/vsx"
-VSX_CATALOGUE_PAGE = "https://vizier.idia.ac.za/viz-bin/VizieR-3?-source=B/vsx"
+VSX_CATALOGUE_PAGE = "https://vsx.aavso.org/"
 VSX_TABLE_PAGE = "https://vizier.cfa.harvard.edu/viz-bin/VizieR-3?-source=B/vsx/vsx"
 VIZIER_MIRRORS = [
     "vizier.cfa.harvard.edu",
@@ -228,6 +228,7 @@ def build_vsx_audit(
             "catalogue_id": VSX_CATALOGUE_ID,
             "catalogue_page": VSX_CATALOGUE_PAGE,
             "table_page": VSX_TABLE_PAGE,
+            "catalogue_release": "VizieR B/vsx/vsx page reported Version 2026-10-18 when inspected 2026-12-16",
             "retrieval_method": "Astroquery VizieR positional cone queries",
             "mirror_order": VIZIER_MIRRORS,
             "retrieved_at_utc": retrieved_at_utc,
