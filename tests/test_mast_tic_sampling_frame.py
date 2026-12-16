@@ -34,17 +34,26 @@ class MastTicSamplingFrameTests(unittest.TestCase):
     def test_validates_position_and_builds_position_request(self):
         position = validate_position({"ra": 124.5319, "dec": -68.313, "radius": 5})
         self.assertEqual(position, {"ra": 124.5319, "dec": -68.313, "radius": 5.0})
+        filters = position_bbox_filters(position)
+        self.assertEqual([item["paramName"] for item in filters], ["ra", "dec"])
+        self.assertAlmostEqual(filters[0]["values"][0]["min"], 110.9, places=0)
+        self.assertAlmostEqual(filters[1]["values"][0]["min"], -73.313)
         request = build_request(
-            "Mast.Catalogs.Filtered.Tic.Position",
+            "Mast.Catalogs.Filtered.Tic",
             "COUNT_BIG(*)",
-            [{"paramName": "Teff", "values": [{"min": 3200, "max": 3700}]}],
-            1,
-            1,
-            position=position,
+            filters,
         )
-        self.assertEqual(request["params"]["ra"], 124.5319)
-        self.assertEqual(request["params"]["dec"], -68.313)
-        self.assertEqual(request["params"]["radius"], 5.0)
+        self.assertNotIn("ra", request["params"])
+        self.assertNotIn("radius", request["params"])
+        self.assertAlmostEqual(
+            angular_separation_degrees(124.5319, -68.313, 124.5319, -68.313),
+            0.0,
+            places=10,
+        )
+        self.assertGreater(
+            angular_separation_degrees(124.5319, -68.313, 150.0, -68.3),
+            5.0,
+        )
         with self.assertRaises(ValueError):
             validate_position({"ra": 360, "dec": 0, "radius": 1})
         with self.assertRaises(ValueError):
@@ -60,6 +69,7 @@ class MastTicSamplingFrameTests(unittest.TestCase):
     def test_extracts_count_and_rows(self):
         self.assertEqual(_extract_count({"status": "COMPLETE", "data": [{"COUNT_BIG(*)": 42}]}), 42)
         self.assertEqual(_extract_count({"status": "COMPLETE", "data": [{"BIG_COUNTS(*)": 17}]}), 17)
+        self.assertEqual(_extract_count({"status": "COMPLETE", "data": [{"Column1": 23}]}), 23)
         self.assertEqual(_extract_rows({"status": "COMPLETE", "data": [{"ID": 123}]}), [{"ID": 123}])
         with self.assertRaises(ValueError):
             _extract_count({"status": "COMPLETE", "data": [{"wrong": 42}]})
@@ -117,21 +127,26 @@ class MastTicSamplingFrameTests(unittest.TestCase):
 
         def fake_query(request, timeout):
             calls.append(request)
-            if request["service"] == "Mast.Catalogs.Filtered.Tic.Position":
+            if request["service"] == "Mast.Catalogs.Filtered.Tic":
                 self.assertNotIn("page", request)
                 self.assertNotIn("pagesize", request)
                 self.assertNotIn("removenullcolumns", request)
-                self.assertEqual(request["params"]["columns"], "BIG_COUNTS(*)")
-                payload = {"status": "COMPLETE", "data": [{"BIG_COUNTS(*)": 3}]}
+                self.assertEqual(request["params"]["columns"], "COUNT_BIG(*)")
+                self.assertEqual(
+                    {item["paramName"] for item in request["params"]["filters"]},
+                    {"Teff", "ra", "dec"},
+                )
+                payload = {"status": "COMPLETE", "data": [{"Column1": 3}]}
             else:
-                self.assertEqual(request["service"], "Mast.Catalogs.Filtered.Tic.Position.Rows")
-                self.assertEqual(request["params"]["radius"], 5.0)
+                self.assertEqual(request["service"], "Mast.Catalogs.Filtered.Tic.Rows")
+                self.assertEqual(request["page"], 1)
+                self.assertEqual(request["pagesize"], 5000)
                 payload = {
                     "status": "COMPLETE",
                     "data": [
-                        {"ID": 1001, "Tmag": 9.2},
-                        {"ID": 307210830, "Tmag": 9.41},
-                        {"ID": 1002, "Tmag": 9.7},
+                        {"ID": 1001, "ra": 124.6, "dec": -68.3, "Tmag": 9.2},
+                        {"ID": 307210830, "ra": 124.5319, "dec": -68.313, "Tmag": 9.41},
+                        {"ID": 1002, "ra": 150.0, "dec": -68.3, "Tmag": 9.7},
                     ],
                 }
             return payload, json.dumps(payload, sort_keys=True).encode()
@@ -148,17 +163,19 @@ class MastTicSamplingFrameTests(unittest.TestCase):
                 query_fn=fake_query,
             )
             self.assertEqual([call["service"] for call in calls], [
-                "Mast.Catalogs.Filtered.Tic.Position",
-                "Mast.Catalogs.Filtered.Tic.Position.Rows",
+                "Mast.Catalogs.Filtered.Tic",
+                "Mast.Catalogs.Filtered.Tic.Rows",
             ])
             self.assertEqual(manifest["result"]["returned_row_count"], 3)
-            self.assertEqual(manifest["result"]["written_row_count"], 2)
+            self.assertEqual(manifest["result"]["within_position_cone_row_count"], 2)
+            self.assertEqual(manifest["result"]["outside_position_cone_row_count"], 1)
+            self.assertEqual(manifest["result"]["written_row_count"], 1)
             self.assertEqual(manifest["result"]["excluded_row_count"], 1)
             self.assertEqual(manifest["result"]["excluded_tic_ids"], ["307210830"])
             self.assertEqual(manifest["selection_protocol"]["position"]["radius"], 5.0)
             with (Path(directory) / "tic_sampling_frame.csv").open(encoding="utf-8", newline="") as handle:
                 rows = list(csv.DictReader(handle))
-            self.assertEqual([row["tic_id"] for row in rows], ["1001", "1002"])
+            self.assertEqual([row["tic_id"] for row in rows], ["1001"])
 
     def test_refuses_invalid_excluded_tic(self):
         with tempfile.TemporaryDirectory() as directory:
