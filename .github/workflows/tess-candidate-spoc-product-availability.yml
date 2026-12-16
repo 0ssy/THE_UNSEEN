@@ -70,10 +70,9 @@ jobs:
           targets = []
 
           def normalized_id(value):
-              try:
-                  return str(int(float(value)))
-              except (TypeError, ValueError, OverflowError):
-                  return str(value or "").strip()
+              text = str(value or "").strip()
+              match = re.fullmatch(r"(?:TIC\\s*)?([0-9]{1,16})(?:\\.0+)?", text, re.IGNORECASE)
+              return str(int(match.group(1))) if match else text
 
           for group, state in (
               ("observations", "public_spoc_products_retrieved"),
