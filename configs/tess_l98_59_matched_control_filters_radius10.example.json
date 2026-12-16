@@ -1,0 +1,29 @@
+[
+  {
+    "paramName": "Teff",
+    "values": [
+      {
+        "min": 3200,
+        "max": 3700
+      }
+    ]
+  },
+  {
+    "paramName": "logg",
+    "values": [
+      {
+        "min": 4.6,
+        "max": 5.3
+      }
+    ]
+  },
+  {
+    "paramName": "Tmag",
+    "values": [
+      {
+        "min": 8.4,
+        "max": 10.4
+      }
+    ]
+  }
+]

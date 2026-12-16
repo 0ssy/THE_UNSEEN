@@ -1,0 +1,39 @@
+# Expanded L 98-59 matched-parameter TESS candidate pool
+
+## Why this expansion exists
+
+The initial 5-degree cone, using the same stellar-parameter filters, produced only two TICs after excluding the L 98-59 anchor. Subsequent archive checks found a TCE record for one of those targets. The pool is therefore too small to freeze as a comparison cohort.
+
+This expansion changes only the spatial radius from 5 to 10 degrees. It preserves the original filters:
+
+- Effective temperature: 3200–3700 K
+- Surface gravity: 4.6–5.3
+- TESS magnitude: 8.4–10.4
+- Centre: RA 124.5319°, Dec −68.3130°
+- Excluded anchor: TIC 307210830
+
+The workflow performs a count-first MAST TIC query, retains the raw count and paged-row responses, checks count/row agreement and duplicate TIC identifiers, applies an exact spherical cone filter, and hashes the resulting CSV and query responses.
+
+## Source adjudication
+
+The same run attempts ExoFOP TOI/CTOI, NASA Exoplanet Archive PSCompPars, and VizieR catalogue membership audits against the published MAST TESS-EBs v1.0 catalogue. TESS-EBs v1.0 is a catalogue of eclipsing-binary systems found in TESS 2-minute light-curve files from Sectors 1–26; MAST reports about 4,580 systems and preserves multiple ephemeris rows for a TIC. The catalogue is not a complete EB census. A non-match is not evidence that a target is not an eclipsing binary or is astrophysically quiet.
+
+Sources: [MAST TESS-EBs HLSP](https://archive.stsci.edu/hlsp/tess-ebs), [Prša et al. 2022, DOI 10.17909/t9-9gm4-fx30](https://doi.org/10.17909/t9-9gm4-fx30).
+
+The next stages must check Exo.MAST TCE listings, broader false-positive and variability sources, exact public SPOC products and sector coverage. Only after those checks and independent selection review may any subset be frozen as a comparison cohort.
+
+## Reproduction
+
+The workflow is `.github/workflows/tess-l98-59-expanded-control-frame.yml`. The fixed radius and filter values are committed in the workflow and config so the query plan is reproducible. Raw MAST responses, source snapshots, and audit outputs are uploaded as a GitHub Actions artifact.
+
+## First expanded-frame source audit (16 December 2026)
+
+The count-first MAST query returned 13 TIC rows. Nine fell inside the exact 10-degree spherical cone; the L 98-59 anchor was excluded, leaving eight unique candidate TICs. The frozen frame is sorted by numeric TIC ID to avoid changes in the output hash caused only by MAST row-order variation.
+
+The retrieved ExoFOP TOI and CTOI snapshots contained no matching rows for these eight TICs. The NASA Exoplanet Archive PSCompPars snapshot contained one TIC match, TIC 272232401, associated with COCONUTS-2 b. Its discovery method is listed as imaging, so this is a known catalogue association, not a TESS transit confirmation. The retrieved TESS-EBs v1.0 table contained 4,584 signal rows for 4,578 unique TICs and no matches among the eight candidates.
+
+These are source- and snapshot-scoped membership results only. In particular, 0/8 TESS-EBs matches does not establish that the candidates are EB-free: the v1.0 catalogue covers only 2-minute TESS light curves from Sectors 1–26 and is not a complete EB census. The workflow now creates a unified per-target adjudication report only when all three source audits refer to the exact same candidate-frame SHA-256. It assigns no quiet-star or astrophysical-absence labels.
+
+The reproducible summary of this run, including the exact candidate-frame hash, query-response hashes, source snapshot hashes, per-target membership states, and interpretation limits, is preserved at [`results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json`](../results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json).
+
+The eight TICs are 262710157, 272232401, 287488930, 306472525, 306574570, 349374765, 358168697, and 359912590. TIC 272232401 is the sole PSCompPars match and is associated with COCONUTS-2 b, discovered by imaging. It remains flagged for human review; it is not interpreted as a transit candidate.

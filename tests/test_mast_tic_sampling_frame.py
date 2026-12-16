@@ -142,7 +142,7 @@ class MastTicSamplingFrameTests(unittest.TestCase):
                     {item["paramName"] for item in request["params"]["filters"]},
                     {"Teff", "ra", "dec"},
                 )
-                payload = {"status": "COMPLETE", "data": [{"Column1": 3}]}
+                payload = {"status": "COMPLETE", "data": [{"Column1": 4}]}
             else:
                 self.assertEqual(request["service"], "Mast.Catalogs.Filtered.Tic.Rows")
                 self.assertEqual(request["page"], 1)
@@ -150,9 +150,10 @@ class MastTicSamplingFrameTests(unittest.TestCase):
                 payload = {
                     "status": "COMPLETE",
                     "data": [
-                        {"ID": 1001, "ra": 124.6, "dec": -68.3, "Tmag": 9.2},
+                        {"ID": 1002, "ra": 124.5, "dec": -68.3, "Tmag": 9.7},
                         {"ID": 307210830, "ra": 124.5319, "dec": -68.313, "Tmag": 9.41},
-                        {"ID": 1002, "ra": 150.0, "dec": -68.3, "Tmag": 9.7},
+                        {"ID": 1001, "ra": 124.6, "dec": -68.3, "Tmag": 9.2},
+                        {"ID": 1003, "ra": 150.0, "dec": -68.3, "Tmag": 9.8},
                     ],
                 }
             return payload, json.dumps(payload, sort_keys=True).encode()
@@ -172,16 +173,17 @@ class MastTicSamplingFrameTests(unittest.TestCase):
                 "Mast.Catalogs.Filtered.Tic",
                 "Mast.Catalogs.Filtered.Tic.Rows",
             ])
-            self.assertEqual(manifest["result"]["returned_row_count"], 3)
-            self.assertEqual(manifest["result"]["within_position_cone_row_count"], 2)
+            self.assertEqual(manifest["result"]["returned_row_count"], 4)
+            self.assertEqual(manifest["result"]["within_position_cone_row_count"], 3)
             self.assertEqual(manifest["result"]["outside_position_cone_row_count"], 1)
-            self.assertEqual(manifest["result"]["written_row_count"], 1)
+            self.assertEqual(manifest["result"]["written_row_count"], 2)
             self.assertEqual(manifest["result"]["excluded_row_count"], 1)
             self.assertEqual(manifest["result"]["excluded_tic_ids"], ["307210830"])
             self.assertEqual(manifest["selection_protocol"]["position"]["radius"], 5.0)
             with (Path(directory) / "tic_sampling_frame.csv").open(encoding="utf-8", newline="") as handle:
                 rows = list(csv.DictReader(handle))
-            self.assertEqual([row["tic_id"] for row in rows], ["1001"])
+            self.assertEqual([row["tic_id"] for row in rows], ["1001", "1002"])
+            self.assertEqual(manifest["result"]["output_ordering"], "ascending_numeric_tic_id")
 
     def test_refuses_invalid_excluded_tic(self):
         with tempfile.TemporaryDirectory() as directory:

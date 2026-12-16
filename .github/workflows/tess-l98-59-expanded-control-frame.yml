@@ -1,0 +1,194 @@
+name: TESS L 98-59 expanded matched-parameter candidate frame
+
+on:
+  push:
+    branches:
+      - research/tess-expanded-frame-post-pr49
+  pull_request:
+    branches: [main]
+    paths:
+      - "configs/tess_l98_59_matched_control_filters_radius10.example.json"
+      - "docs/tess_l98_59_expanded_control_frame.md"
+      - ".github/workflows/tess-l98-59-expanded-control-frame.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-expanded-frame:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install THE UNSEEN
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run MAST TIC sampling-frame regression tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_mast_tic_sampling_frame.py" -v
+
+      - name: Build 10-degree candidate sampling frame from count-first MAST TIC query
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.mast_tic_sampling_frame \
+            --filters-json configs/tess_l98_59_matched_control_filters_radius10.example.json \
+            --selection-rationale "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen." \
+            --selection-source-url "https://heasarc.gsfc.nasa.gov/docs/tess/Target-Pixel-File-Tutorial.html; https://mast.stsci.edu/api/v0/pyex.html" \
+            --columns "ID,ra,dec,Tmag,Teff,logg,rad,mass,e_Teff,e_logg" \
+            --position-ra 124.5319 --position-dec -68.3130 --position-radius 10.0 \
+            --exclude-tic 307210830 \
+            --output-dir data/raw/mast-l98-59-expanded-matched-control-frame
+
+      - name: Validate frozen query, cone membership, and output hashes
+        env:
+          FRAME_DIR: data/raw/mast-l98-59-expanded-matched-control-frame
+          PYTHONPATH: src
+        run: |
+          python - <<'PY'
+          import csv
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from unseen.mast_tic_sampling_frame import angular_separation_degrees
+
+          root = Path(os.environ["FRAME_DIR"])
+          manifest = json.loads((root / "tic_sampling_frame_manifest.json").read_text())
+          frame_path = root / "tic_sampling_frame.csv"
+          with frame_path.open(encoding="utf-8", newline="") as handle:
+              rows = list(csv.DictReader(handle))
+          protocol = manifest["selection_protocol"]
+          position = protocol["position"]
+          assert position["ra"] == 124.5319
+          assert position["dec"] == -68.313
+          assert position["radius"] == 10.0
+          assert "307210830" in protocol["excluded_tic_ids"]
+          assert len(rows) == manifest["result"]["written_row_count"]
+          ids = [row["tic_id"] for row in rows]
+          assert len(ids) == len(set(ids)), "duplicate TIC identifiers in frame"
+          assert ids == sorted(ids, key=int), "candidate frame is not sorted by numeric TIC ID"
+          assert "307210830" not in ids, "anchor TIC was not excluded"
+          for row in rows:
+              separation = angular_separation_degrees(
+                  position["ra"], position["dec"], float(row["ra"]), float(row["dec"])
+              )
+              assert separation <= 10.0 + 1e-8, (row["tic_id"], separation)
+          assert hashlib.sha256(frame_path.read_bytes()).hexdigest() == manifest["result"]["csv_sha256"]
+          assert hashlib.sha256((root / "mast_count_response.json").read_bytes()).hexdigest() == manifest["query"]["count_response_sha256"]
+          assert manifest["query"]["expected_row_count"] == manifest["result"]["returned_row_count"]
+          print(json.dumps({
+              "sampling_frame_id": manifest["sampling_frame_id"],
+              "generated_at_utc": manifest["generated_at_utc"],
+              "counted_raw_rows": manifest["query"]["expected_row_count"],
+              "rows_inside_10_degree_cone": manifest["result"]["within_position_cone_row_count"],
+              "excluded_anchor_count": manifest["result"]["excluded_row_count"],
+              "written_candidate_count": len(rows),
+              "tic_ids": ids,
+              "frame_sha256": manifest["result"]["csv_sha256"]
+          }, indent=2))
+          PY
+
+      - name: Download ExoFOP TOI and CTOI snapshots
+        id: exofop
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_exofop_reference_snapshot \
+            --output-dir data/raw/exofop-l98-59-expanded-candidate-frame
+
+      - name: Audit expanded frame against ExoFOP snapshots
+        id: exofop_audit
+        if: steps.exofop.outcome == 'success'
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.audit_tess_catalogue_membership \
+            --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
+            --toi-snapshot data/raw/exofop-l98-59-expanded-candidate-frame/exofop_toi_snapshot.csv \
+            --ctoi-snapshot data/raw/exofop-l98-59-expanded-candidate-frame/exofop_ctoi_snapshot.csv \
+            --output data/raw/exofop-l98-59-expanded-candidate-frame/tic_membership_audit.json
+
+      - name: Audit expanded frame against NASA Exoplanet Archive PSCompPars
+        id: nea_audit
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.nea_tic_membership_audit \
+            --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
+            --output-dir data/raw/nea-l98-59-expanded-candidate-frame
+
+      - name: Test TESS-EBs membership audit
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_tess_eb_catalogue_membership_audit.py" -v
+
+      - name: Audit candidate TICs against the VizieR catalogue mirror of TESS-EBs v1.0
+        id: tess_eb_audit
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_eb_catalogue_membership_audit \
+            --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
+            --output-dir data/raw/tess-ebs-membership-audit
+
+      - name: Test provenance-locked source adjudication
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_tess_candidate_source_adjudication.py" -v
+
+      - name: Build provenance-locked per-target source adjudication
+        id: source_adjudication
+        if: steps.exofop_audit.outcome == 'success' && steps.nea_audit.outcome == 'success' && steps.tess_eb_audit.outcome == 'success'
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_candidate_source_adjudication \
+            --candidate-frame data/raw/mast-l98-59-expanded-matched-control-frame/tic_sampling_frame.csv \
+            --exofop-audit data/raw/exofop-l98-59-expanded-candidate-frame/tic_membership_audit.json \
+            --nea-audit data/raw/nea-l98-59-expanded-candidate-frame/nea_membership_audit.json \
+            --tess-eb-audit data/raw/tess-ebs-membership-audit/tess_eb_membership_audit.json \
+            --output data/raw/tess-candidate-source-adjudication/tess_candidate_source_adjudication.json
+
+      - name: Record source audit outcomes
+        if: always()
+        run: |
+          {
+            echo "## Expanded TESS candidate-pool source audit"
+            echo "- MAST count-first TIC frame: built if this step was reached"
+            echo "- ExoFOP TOI/CTOI and NASA Exoplanet Archive results: inspect uploaded source evidence"
+            echo "- MAST TESS-EBs v1.0 membership audit: inspect uploaded source evidence"
+            echo "- Unified per-target adjudication: generated only when all source audits share the exact candidate-frame hash"
+            echo ""
+            echo "This is a candidate sampling pool, not a quiet-star cohort. Catalogue non-matches are scoped to the recorded snapshots and do not prove astrophysical absence."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload expanded frame and source evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-l98-59-expanded-matched-candidate-frame
+          path: |
+            data/raw/mast-l98-59-expanded-matched-control-frame/
+            data/raw/exofop-l98-59-expanded-candidate-frame/
+            data/raw/nea-l98-59-expanded-candidate-frame/
+            data/raw/tess-ebs-membership-audit/
+            data/raw/tess-candidate-source-adjudication/
+          if-no-files-found: warn
+          retention-days: 90

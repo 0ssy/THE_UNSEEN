@@ -1,0 +1,141 @@
+{
+  "schema_version": "1.0",
+  "audit_id": "THE_UNSEEN_TESS_L98_59_EXPANDED_CANDIDATE_SOURCE_ADJUDICATION_2026_12_16",
+  "generated_at_utc": "2026-12-16T08:29:43.136452+00:00",
+  "candidate_frame": {
+    "selection_center_ra_deg": 124.5319,
+    "selection_center_dec_deg": -68.313,
+    "radius_deg": 10,
+    "filters": {
+      "Teff_kelvin": [
+        3200,
+        3700
+      ],
+      "logg": [
+        4.6,
+        5.3
+      ],
+      "Tmag": [
+        8.4,
+        10.4
+      ]
+    },
+    "excluded_anchor_tic": "307210830",
+    "mast_counted_rows": 13,
+    "rows_inside_spherical_cone": 9,
+    "anchor_rows_excluded": 1,
+    "candidate_count": 8,
+    "output_ordering": "ascending_numeric_tic_id",
+    "csv_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+    "count_response_sha256": "4edaa359c64d5ef8e0f5ddfca3c7f26aade84d032b8c104832cb48bea9037afd",
+    "rows_response_sha256": "cb4737b348f0bc7c0383ee13a28d2ff19117d35f67615d18f4f1a80c5bf728e9",
+    "effective_filters_sha256": "526b6d997c1beae7676a6345959492cb1eda56d639e506bf2739b82369b0b9cf"
+  },
+  "source_snapshots": {
+    "exofop_toi": {
+      "row_count": 8183,
+      "unique_tic_count": 7841,
+      "sha256": "ffbba7d2679d8331cd4928e2b31e8279cea5d0ccc7100289831ddcc96172f9bc"
+    },
+    "exofop_ctoi": {
+      "row_count": 5139,
+      "unique_tic_count": 4936,
+      "sha256": "af67cc702572533c87e5ef3c359e08e292f0773f86a5c632ee340f8d980f32ca"
+    },
+    "nasa_exoplanet_archive_pscomppars": {
+      "row_count": 6108,
+      "unique_tic_count": 4542,
+      "data_response_sha256": "d922d606acde8124ad012e850d22f72f1d6532525222fd95503b5a9654c4b58b",
+      "count_response_sha256": "78e2bdbb984fd53af88bb623e2ec711142fea2a50541e46106f3a05826d552ef",
+      "table_doi": "10.26133/NEA13"
+    },
+    "tess_ebs_v1_0": {
+      "catalogue_id": "J/ApJS/258/16/tess-ebs",
+      "catalogue_version": "v1.0",
+      "sector_scope": [
+        1,
+        26
+      ],
+      "cadence": "2-minute TESS Light Curve Files",
+      "row_count": 4584,
+      "unique_tic_count": 4578,
+      "sha256": "699a689a7feda1d914f3ff8db637993c2cf7c0501a63a3c1638df9ed16ed2e1c",
+      "vizier_server": "vizier.cfa.harvard.edu",
+      "doi": "10.17909/t9-9gm4-fx30"
+    }
+  },
+  "summary": {
+    "candidate_count": 8,
+    "exofop_toi_ctoi_matches": 0,
+    "pscomppars_matches": 1,
+    "tess_ebs_matches": 0,
+    "targets_with_catalogue_review_flag": 1,
+    "quiet_star_labels_assigned": 0,
+    "astrophysical_absence_labels_assigned": 0
+  },
+  "targets": [
+    {
+      "tic_id": "262710157",
+      "exofop": "no_matching_entry_in_these_two_snapshots",
+      "pscomppars": "no_matching_record_in_this_snapshot",
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+    },
+    {
+      "tic_id": "272232401",
+      "exofop": "no_matching_entry_in_these_two_snapshots",
+      "pscomppars": "matched_noncontroversial_pscomppars_record",
+      "pscomppars_match": {
+        "planet": "COCONUTS-2 b",
+        "host": "COCONUTS-2 A",
+        "discovery_method": "Imaging",
+        "discovery_year": 2021
+      },
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "review_flag": "PSCompPars TIC membership; imaging discovery, not a TESS transit confirmation"
+    },
+    {
+      "tic_id": "287488930",
+      "exofop": "no_matching_entry_in_these_two_snapshots",
+      "pscomppars": "no_matching_record_in_this_snapshot",
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+    },
+    {
+      "tic_id": "306472525",
+      "exofop": "no_matching_entry_in_these_two_snapshots",
+      "pscomppars": "no_matching_record_in_this_snapshot",
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+    },
+    {
+      "tic_id": "306574570",
+      "exofop": "no_matching_entry_in_these_two_snapshots",
+      "pscomppars": "no_matching_record_in_this_snapshot",
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+    },
+    {
+      "tic_id": "349374765",
+      "exofop": "no_matching_entry_in_these_two_snapshots",
+      "pscomppars": "no_matching_record_in_this_snapshot",
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+    },
+    {
+      "tic_id": "358168697",
+      "exofop": "no_matching_entry_in_these_two_snapshots",
+      "pscomppars": "no_matching_record_in_this_snapshot",
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+    },
+    {
+      "tic_id": "359912590",
+      "exofop": "no_matching_entry_in_these_two_snapshots",
+      "pscomppars": "no_matching_record_in_this_snapshot",
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+    }
+  ],
+  "interpretation_limits": [
+    "This is a candidate sampling pool, not a scientifically adjudicated quiet-star cohort.",
+    "ExoFOP non-matches apply only to the frozen TOI and CTOI snapshots listed above.",
+    "PSCompPars membership is a TIC-level catalogue association; discovery method and facility must be inspected before interpreting it as transit evidence.",
+    "TESS-EBs v1.0 is limited to 2-minute TESS light-curve files from Sectors 1-26 and is not a complete eclipsing-binary census.",
+    "No catalogue non-match establishes that a target is planet-free, EB-free, quiet, or physically absent of a signal.",
+    "The cohort still requires variable-star/false-positive screening, Exo.MAST TCE listing checks, exact public SPOC product and sector verification, cadence/quality assessment, and independent selection review."
+  ]
+}

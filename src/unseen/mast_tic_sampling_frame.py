@@ -309,6 +309,8 @@ def run(
     selected_pairs = [
         (row, tic) for row, tic in cone_pairs if tic not in excluded_set
     ]
+    # MAST row ordering can vary between requests; freeze the output by numeric TIC ID.
+    selected_pairs.sort(key=lambda item: int(item[1]))
     fieldnames = list(dict.fromkeys(
         [key for row, _ in selected_pairs for key in row.keys()]
         + ["tic_id", "selection_rationale", "selection_source_url"]
@@ -364,6 +366,7 @@ def run(
             "excluded_row_count": len(cone_pairs) - len(selected_pairs),
             "excluded_tic_ids": excluded_ids,
             "written_row_count": len(selected_pairs),
+            "output_ordering": "ascending_numeric_tic_id",
             "unique_tic_count": len({tic for _, tic in selected_pairs}),
             "csv_file": csv_path.name,
             "csv_sha256": sha256_bytes(csv_path.read_bytes()),
