@@ -15,16 +15,11 @@ import json
 from pathlib import Path
 import re
 from typing import Any
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 CATALOGUE_PAGE = "https://archive.stsci.edu/hlsp/tess-ebs"
 VIZIER_TABLE_PAGE = "https://vizier.cds.unistra.fr/viz-bin/VizieR-3?-source=J/ApJS/258/16"
 CATALOGUE_DOI = "https://doi.org/10.17909/t9-9gm4-fx30"
-TAP_ENDPOINT = "https://tapvizier.u-strasbg.fr/TAPVizieR/tap/sync"
-TAP_TABLE = "J/ApJS/258/16/tess-ebs"
-TAP_QUERY = f'SELECT TOP {TAP_MAXREC} * FROM "{TAP_TABLE}"'
-TAP_MAXREC = 100000
+VIZIER_CATALOGUE_ID = "J/ApJS/258/16/tess-ebs"
 CATALOGUE_SCOPE = {
     "version": "v1.0",
     "sectors": [1, 26],
@@ -174,49 +169,36 @@ def build_membership_report(
             "A TIC may have multiple signal_id records; all matching rows are retained.",
             "A catalogue EB match is a confounder flag, not proof that a particular TCE is caused by an eclipsing binary.",
             "This audit does not establish quiet-star status, absence of transits, or completeness of observations.",
-            "The rows are retrieved from the VizieR TAP mirror of the published catalogue; the exact ADQL query and response hash are recorded.",
+            "The rows are retrieved from the VizieR mirror of the published catalogue; the exact catalogue identifier, returned columns, and response hash are recorded.",
         ],
     }
 
 
-def fetch_tap_catalogue(output_path: Path, opener=urlopen) -> tuple[dict[str, Any], Path]:
-    params = {
-        "REQUEST": "doQuery",
-        "LANG": "ADQL",
-        "FORMAT": "csv",
-        "MAXREC": str(TAP_MAXREC),
-        "QUERY": TAP_QUERY,
-    }
-    body = urlencode(params).encode("utf-8")
-    request = Request(
-        TAP_ENDPOINT,
-        data=body,
-        headers={
-            "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": "THE_UNSEEN-TESS-EB-membership-audit/1.0",
-        },
-        method="POST",
-    )
+def fetch_vizier_catalogue(output_path: Path) -> tuple[dict[str, Any], Path]:
+    """Retrieve the complete published table through Astroquery's VizieR client."""
+    from astroquery.vizier import Vizier
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with opener(request, timeout=180) as response:
-        status = int(response.status)
-        content_type = response.headers.get("Content-Type", "")
-        with output_path.open("wb") as stream:
-            while True:
-                chunk = response.read(1024 * 1024)
-                if not chunk:
-                    break
-                stream.write(chunk)
-    if status != 200 or not output_path.is_file() or output_path.stat().st_size == 0:
-        raise RuntimeError(f"VizieR TAP catalogue query failed: HTTP {status}")
+    client = Vizier(columns=["**"], row_limit=-1)
+    client.TIMEOUT = 180
+    tables = client.get_catalogs(VIZIER_CATALOGUE_ID)
+    if not tables:
+        raise RuntimeError(
+            f"VizieR returned no tables for catalogue {VIZIER_CATALOGUE_ID!r}."
+        )
+    if len(tables) != 1:
+        raise RuntimeError(
+            f"VizieR returned {len(tables)} tables for the requested single-table catalogue; refusing to choose implicitly."
+        )
+    table = tables[0]
+    table.write(output_path, format="ascii.csv", overwrite=True)
     metadata = {
-        "source_type": "VizieR TAP mirror of MAST TESS-EBs HLSP v1.0",
-        "tap_endpoint": TAP_ENDPOINT,
-        "tap_table": TAP_TABLE,
-        "adql_query": TAP_QUERY,
-        "maxrec": TAP_MAXREC,
-        "http_status": status,
-        "content_type": content_type,
+        "source_type": "VizieR catalogue service via Astroquery",
+        "catalogue_id": VIZIER_CATALOGUE_ID,
+        "retrieval_method": "astroquery.vizier.Vizier.get_catalogs",
+        "returned_table_count": len(tables),
+        "returned_row_count": len(table),
+        "returned_column_names": list(table.colnames),
         "downloaded_size_bytes": output_path.stat().st_size,
     }
     return metadata, output_path
@@ -229,7 +211,7 @@ def run_audit(
 ) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     candidate_tics = read_candidate_tics(candidate_frame)
-    fetcher = catalogue_fetcher or fetch_tap_catalogue
+    fetcher = catalogue_fetcher or fetch_vizier_catalogue
     source_metadata, catalogue_path = fetcher(output_dir / "tess_ebs_v1_0_vizier_tap.csv")
     header, catalogue_rows = read_catalogue_rows(catalogue_path)
     source_metadata["header_columns"] = header
