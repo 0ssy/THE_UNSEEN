@@ -145,6 +145,7 @@ class TessTceCsvAdapterTests(unittest.TestCase):
         self.assertEqual(result["assessment"]["signal_status"], "signal_detected")
         self.assertEqual(result["assessment"]["observation_quality"], "not_assessed")
         self.assertEqual(result["adapter"]["schema_id"], "test-current-schema")
+        self.assertEqual(result["adapter"]["adapter_version"], "uere-tess-tce-csv-adapter-v0.2.0")
         self.assertFalse(result["adapter"]["full_raw_csv_row_saved"])
         self.assertEqual(case["provenance"]["archive_product_preamble"]["created_date"], "2021-05-12")
         self.assertEqual(case["provenance"]["selected_row_index_zero_based"], 0)
