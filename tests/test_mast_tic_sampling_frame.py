@@ -62,6 +62,10 @@ class MastTicSamplingFrameTests(unittest.TestCase):
             validate_position({"ra": 0, "dec": 91, "radius": 1})
         with self.assertRaises(ValueError):
             validate_position({"ra": 0, "dec": 0, "radius": 0})
+        wrapped = position_bbox_filters(validate_position({"ra": 1, "dec": 0, "radius": 5}))
+        self.assertEqual(len(wrapped[0]["values"]), 2)
+        self.assertEqual(wrapped[0]["values"][0]["min"], 0.0)
+        self.assertEqual(wrapped[0]["values"][1]["max"], 360.0)
 
     def test_encodes_request_as_documented_mast_form_field(self):
         payload = {"service": "Mast.Catalogs.Filtered.Tic", "params": {"columns": "COUNT_BIG(*)"}}
