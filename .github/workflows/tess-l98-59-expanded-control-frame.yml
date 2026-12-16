@@ -3,7 +3,7 @@ name: TESS L 98-59 expanded matched-parameter candidate frame
 on:
   push:
     branches:
-      - research/tess-l98-59-expanded-control-frame
+      - research/tess-expanded-frame-post-pr49
   pull_request:
     branches: [main]
     paths:
