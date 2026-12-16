@@ -86,6 +86,8 @@ def parse_csv(text: str) -> tuple[list[str], list[dict]]:
 def fetch_snapshot(query_fn=tap_query, max_records: int = 100000, timeout: float = 60.0):
     if max_records < 1:
         raise ValueError("max_records must be positive.")
+    if max_records > 100000:
+        raise ValueError("max_records cannot exceed the TAP request cap of 100000.")
     count_raw, count_text = query_fn(COUNT_QUERY, timeout)
     count_fields, count_rows = parse_csv(count_text)
     if not count_rows:
@@ -184,7 +186,7 @@ def audit(candidate_frame: Path, output_dir: Path, max_records: int = 100000,
             "archive": "NASA Exoplanet Archive",
             "table": TABLE_NAME,
             "tap_endpoint": TAP_SYNC_URL,
-            "table_doi": "10.26133/NEA41",
+            "table_doi": "10.26133/NEA13",
             "table_documentation": "https://exoplanetarchive.ipac.caltech.edu/docs/API_PS_columns.html",
         },
         "query": {
