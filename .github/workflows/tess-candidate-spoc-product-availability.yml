@@ -652,6 +652,79 @@ jobs:
           print(json.dumps(report, indent=2))
           PY
 
+      - name: Probe official TCE CSV description and exact 129-column product header
+        id: tce_schema_probe
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from unseen.probe_tess_tce_csv_schema import SAMPLE_PRODUCTS, build_schema_probe
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          audit = json.loads((root / "tess_exomast_candidate_cohort_audit.json").read_text(encoding="utf-8"))
+          records = [
+              record
+              for target in audit.get("audit", {}).get("targets", [])
+              for record in target.get("tce_records", [])
+              if record.get("tce_csv_archive_head", {}).get("status") == "available"
+              and record.get("tce_csv_archive_head", {}).get("url")
+          ]
+          if not records:
+              report = {
+                  "status": "not_run_no_verified_tce_csv_url",
+                  "candidate_rows_read": False,
+                  "candidate_rows_saved": False
+              }
+              (root / "tce_csv_schema_probe").mkdir(exist_ok=True)
+              (root / "tce_csv_schema_probe" / "candidate_schema_comparison.json").write_text(
+                  json.dumps(report, indent=2) + "\n", encoding="utf-8"
+              )
+              print(json.dumps(report, indent=2))
+              raise SystemExit(0)
+          record = records[0]
+          url = record["tce_csv_archive_head"]["url"]
+          products = tuple(SAMPLE_PRODUCTS) + ({
+              "archive_area": "current-candidate-tce-product",
+              "url": url
+          },)
+          report, report_path = build_schema_probe(
+              root / "tce_csv_schema_probe",
+              products=products
+          )
+          current = next(item for item in report["products"] if item["archive_area"] == "current")
+          candidate = next(item for item in report["products"] if item["archive_area"] == "current-candidate-tce-product")
+          current_columns = current["columns"]
+          candidate_columns = candidate["columns"]
+          comparison = {
+              "status": "completed",
+              "candidate_product_url": url,
+              "candidate_product_filename": candidate["filename"],
+              "candidate_column_count": len(candidate_columns),
+              "candidate_header_sha256": candidate["columns_sha256"],
+              "current_reviewed_column_count": len(current_columns),
+              "current_reviewed_header_sha256": current["columns_sha256"],
+              "same_ordered_columns": candidate_columns == current_columns,
+              "columns_added_in_candidate": [name for name in candidate_columns if name not in current_columns],
+              "columns_missing_from_candidate": [name for name in current_columns if name not in candidate_columns],
+              "official_description_sha256": report["schema_description"]["sha256"],
+              "official_description_local_path": report["schema_description"]["local_path"],
+              "schema_probe_report": str(report_path),
+              "candidate_rows_read": False,
+              "candidate_rows_saved": False,
+              "interpretation": "Header and official description metadata only. No field mapping is authorized by this probe alone."
+          }
+          (root / "tce_csv_schema_probe" / "candidate_schema_comparison.json").write_text(
+              json.dumps(comparison, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8"
+          )
+          print(json.dumps(comparison, indent=2))
+          PY
+
       - name: Upload MAST product availability evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -666,6 +739,7 @@ jobs:
             ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_tce_csv_xml_linkage.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tce_csv_card_*.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tce_candidate_linkage_*.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_csv_schema_probe/
             ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*.xml
             ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*_evidence_card.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*_download_manifest.json
