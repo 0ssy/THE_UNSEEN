@@ -59,6 +59,7 @@ unseen-audit-nea-tic-membership = "unseen.nea_tic_membership_audit:main"
 
 unseen-audit-tess-exoplanet-archive-membership = "unseen.tess_exoplanet_archive_membership:main"
 unseen-audit-tess-eb-catalogue-membership = "unseen.tess_eb_catalogue_membership_audit:main"
+unseen-audit-tess-vsx-membership = "unseen.tess_vsx_variable_audit:main"
 unseen-adjudicate-tess-candidate-sources = "unseen.tess_candidate_source_adjudication:main"
 
 [tool.setuptools]
