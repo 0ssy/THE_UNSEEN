@@ -66,11 +66,35 @@ def _extract_rows(response: dict) -> list[dict]:
     return rows
 
 
-def build_request(service: str, columns: str, filters: list[dict], page: int, pagesize: int) -> dict:
+def validate_position(position: object | None) -> dict | None:
+    if position is None:
+        return None
+    if not isinstance(position, dict) or not {"ra", "dec", "radius"}.issubset(position):
+        raise ValueError("Position search requires ra, dec, and radius.")
+    try:
+        ra, dec, radius = (float(position[key]) for key in ("ra", "dec", "radius"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Position ra, dec, and radius must be numeric.") from exc
+    if not 0.0 <= ra < 360.0:
+        raise ValueError("Position ra must be in [0, 360) degrees.")
+    if not -90.0 <= dec <= 90.0:
+        raise ValueError("Position dec must be in [-90, 90] degrees.")
+    if not 0.0 < radius <= 180.0:
+        raise ValueError("Position radius must be in (0, 180] degrees.")
+    return {"ra": ra, "dec": dec, "radius": radius}
+
+
+def build_request(
+    service: str, columns: str, filters: list[dict], page: int, pagesize: int,
+    position: dict | None = None,
+) -> dict:
+    params = {"columns": columns, "filters": filters}
+    if position is not None:
+        params.update(position)
     return {
         "service": service,
         "format": "json",
-        "params": {"columns": columns, "filters": filters},
+        "params": params,
         "page": page,
         "pagesize": pagesize,
         "removenullcolumns": False,
@@ -124,8 +148,16 @@ def run(
     max_records: int = 20000,
     timeout: float = 60.0,
     query_fn=mast_query,
+    position: dict | None = None,
+    exclude_tic_ids: list[str] | None = None,
 ) -> dict:
     filters = validate_filters(filters)
+    position = validate_position(position)
+    excluded_ids = sorted({normalise for normalise in (
+        re.sub(r"[^0-9]", "", str(value).strip()) for value in (exclude_tic_ids or [])
+    ) if normalise})
+    if any(not re.fullmatch(r"[0-9]{1,16}", value) for value in excluded_ids):
+        raise ValueError("exclude_tic_ids must contain numeric TIC identifiers.")
     if not selection_rationale.strip():
         raise ValueError("An explicit selection rationale is required.")
     if not selection_source_url.strip():
@@ -140,7 +172,17 @@ def run(
     output_dir.mkdir(parents=True, exist_ok=True)
     started = datetime.now(timezone.utc).isoformat()
     filter_fingerprint = sha256_bytes(json.dumps(filters, sort_keys=True, separators=(",", ":")).encode())
-    count_request = build_request("Mast.Catalogs.Filtered.Tic", "COUNT_BIG(*)", filters, 1, 1)
+    count_service = (
+        "Mast.Catalogs.Filtered.Tic.Position" if position is not None
+        else "Mast.Catalogs.Filtered.Tic"
+    )
+    rows_service = (
+        "Mast.Catalogs.Filtered.Tic.Position.Rows" if position is not None
+        else "Mast.Catalogs.Filtered.Tic.Rows"
+    )
+    count_request = build_request(
+        count_service, "COUNT_BIG(*)", filters, 1, 1, position=position
+    )
     count_response, count_raw = query_fn(count_request, timeout)
     (output_dir / "mast_count_response.json").write_bytes(count_raw)
     expected_count = _extract_count(count_response)
@@ -155,7 +197,7 @@ def run(
     page_count = (expected_count + pagesize - 1) // pagesize
     for page in range(1, page_count + 1):
         request_payload = build_request(
-            "Mast.Catalogs.Filtered.Tic.Rows", columns, filters, page, pagesize
+            rows_service, columns, filters, page, pagesize, position=position
         )
         response, raw = query_fn(request_payload, timeout)
         rows = _extract_rows(response)
@@ -183,15 +225,18 @@ def run(
             f"but paged rows returned {len(all_rows)}."
         )
 
+    selected_pairs = [
+        (row, tic) for row, tic in zip(all_rows, tic_ids) if tic not in set(excluded_ids)
+    ]
     fieldnames = list(dict.fromkeys(
-        [key for row in all_rows for key in row.keys()]
+        [key for row, _ in selected_pairs for key in row.keys()]
         + ["tic_id", "selection_rationale", "selection_source_url"]
     ))
     csv_path = output_dir / "tic_sampling_frame.csv"
     with csv_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
         writer.writeheader()
-        for row, tic in zip(all_rows, tic_ids):
+        for row, tic in selected_pairs:
             output_row = dict(row)
             output_row.update({
                 "tic_id": tic,
@@ -207,8 +252,8 @@ def run(
         "generated_at_utc": finished,
         "started_at_utc": started,
         "source": {
-            "service": "Mast.Catalogs.Filtered.Tic.Rows",
-            "count_service": "Mast.Catalogs.Filtered.Tic",
+            "service": rows_service,
+            "count_service": count_service,
             "endpoint": MAST_INVOKE_URL,
             "selection_source_url": selection_source_url,
         },
@@ -217,6 +262,8 @@ def run(
             "filters": filters,
             "filters_sha256": filter_fingerprint,
             "columns_requested": columns,
+            "position": position,
+            "excluded_tic_ids": excluded_ids,
         },
         "query": {
             "count_request": count_request,
@@ -228,7 +275,11 @@ def run(
         },
         "result": {
             "returned_row_count": len(all_rows),
-            "unique_tic_count": len(set(tic_ids)),
+            "raw_unique_tic_count": len(set(tic_ids)),
+            "excluded_row_count": len(all_rows) - len(selected_pairs),
+            "excluded_tic_ids": excluded_ids,
+            "written_row_count": len(selected_pairs),
+            "unique_tic_count": len({tic for _, tic in selected_pairs}),
             "csv_file": csv_path.name,
             "csv_sha256": sha256_bytes(csv_path.read_bytes()),
         },
@@ -255,7 +306,20 @@ def main() -> None:
     parser.add_argument("--pagesize", type=int, default=5000)
     parser.add_argument("--max-records", type=int, default=20000)
     parser.add_argument("--timeout", type=float, default=60.0)
+    parser.add_argument("--position-ra", type=float)
+    parser.add_argument("--position-dec", type=float)
+    parser.add_argument("--position-radius", type=float)
+    parser.add_argument("--exclude-tic", action="append", default=[])
     args = parser.parse_args()
+    position_values = (args.position_ra, args.position_dec, args.position_radius)
+    if any(value is not None for value in position_values) and not all(
+        value is not None for value in position_values
+    ):
+        parser.error("--position-ra, --position-dec, and --position-radius must be supplied together.")
+    position = (
+        {"ra": args.position_ra, "dec": args.position_dec, "radius": args.position_radius}
+        if all(value is not None for value in position_values) else None
+    )
     filters = validate_filters(json.loads(args.filters_json.read_text(encoding="utf-8")))
     manifest = run(
         filters=filters,
@@ -266,6 +330,8 @@ def main() -> None:
         pagesize=args.pagesize,
         max_records=args.max_records,
         timeout=args.timeout,
+        position=position,
+        exclude_tic_ids=args.exclude_tic,
     )
     print(json.dumps(manifest["result"], indent=2, sort_keys=True))
 
