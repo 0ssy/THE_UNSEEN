@@ -13,7 +13,6 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
