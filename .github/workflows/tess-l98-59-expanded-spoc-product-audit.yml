@@ -29,6 +29,29 @@ jobs:
       - name: Install THE UNSEEN and declared dependencies
         run: python -m pip install -e ".[test]"
 
+      - name: Validate frozen candidate CSV and target manifest
+        run: |
+          python - <<'PY'
+          import csv
+          import hashlib
+          import json
+          from pathlib import Path
+          manifest_path = Path("data/manifests/tess_l98_59_expanded_spoc_product_cohort_2026-12-16.json")
+          frame_path = Path("data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert manifest["candidate_frame_csv"] == frame_path.name
+          digest = hashlib.sha256(frame_path.read_bytes()).hexdigest()
+          assert digest == manifest["candidate_frame_csv_sha256"], (digest, manifest["candidate_frame_csv_sha256"])
+          with frame_path.open("r", encoding="utf-8-sig", newline="") as handle:
+              rows = list(csv.DictReader(handle))
+          frame_tics = [str(int(row["tic_id"])) for row in rows]
+          target_tics = [str(int(item["target_id"].removeprefix("TIC "))) for item in manifest["targets"]]
+          assert len(frame_tics) == len(set(frame_tics))
+          assert frame_tics == sorted(frame_tics, key=int)
+          assert set(frame_tics) == set(target_tics)
+          print("Frozen candidate frame verified:", digest, "targets:", len(frame_tics))
+          PY
+
       - name: Test SPOC product audit validator
         env:
           PYTHONPATH: src
