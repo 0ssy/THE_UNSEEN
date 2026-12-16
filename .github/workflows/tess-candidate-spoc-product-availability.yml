@@ -478,6 +478,180 @@ jobs:
           print(json.dumps(report, indent=2))
           PY
 
+      - name: Compare TCE statistics CSV with Exo.MAST and DVR XML
+        env:
+          PYTHONPATH: src
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from unseen.tess_tce_csv_adapter import build_tce_csv_evidence, UnsupportedTceCsvSchemaError
+          from unseen.tess_tce_candidate_linkage import audit_tess_tce_candidate_linkage
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          exomast = json.loads((root / "tess_exomast_candidate_cohort_audit.json").read_text(encoding="utf-8"))
+          xml_report = json.loads((root / "tess_candidate_tce_xml_linkage.json").read_text(encoding="utf-8"))
+          verified_xml = {
+              (item["target_id"], int(item["tce_number"])): item
+              for item in xml_report.get("verified_records", [])
+          }
+          outcomes = []
+          for target in exomast.get("audit", {}).get("targets", []):
+              for record in target.get("tce_records", []):
+                  request = record.get("tce_linkage_metadata", {}).get("request", {})
+                  tic_id = str(request.get("tic_id", ""))
+                  tce_number = int(request.get("tce_number", 0) or 0)
+                  key = (target["target_id"], tce_number)
+                  head = record.get("tce_csv_archive_head", {})
+                  if key not in verified_xml:
+                      outcomes.append({
+                          "target_id": target["target_id"],
+                          "tce_number": tce_number,
+                          "status": "not_run_xml_linkage_not_verified",
+                          "interpretation": "The upstream TCE did not pass the exact XML linkage gate; no CSV-to-XML candidate link is claimed."
+                      })
+                      continue
+                  if head.get("status") != "available" or not head.get("url"):
+                      outcomes.append({
+                          "target_id": target["target_id"],
+                          "tce_number": tce_number,
+                          "status": "tce_csv_archive_unavailable_or_unverified",
+                          "archive_head_status": head.get("status"),
+                          "interpretation": "The TCE statistics CSV endpoint was not verified as available; no CSV-to-XML candidate link is claimed."
+                      })
+                      continue
+
+                  csv_path = root / f"tce_stats_{tic_id}_tce{tce_number}.csv"
+                  request_obj = Request(
+                      head["url"],
+                      headers={"User-Agent": "THE_UNSEEN-TCE-candidate-linkage-audit/1.0"}
+                  )
+                  with urlopen(request_obj, timeout=120) as response:
+                      if int(response.status) != 200:
+                          raise RuntimeError(f"TCE CSV download returned HTTP {response.status}")
+                      with csv_path.open("wb") as output:
+                          while True:
+                              chunk = response.read(1024 * 1024)
+                              if not chunk:
+                                  break
+                              output.write(chunk)
+                  csv_bytes = csv_path.read_bytes()
+                  csv_sha256 = hashlib.sha256(csv_bytes).hexdigest()
+                  expected_size = head.get("content_length")
+                  if expected_size and int(expected_size) != len(csv_bytes):
+                      raise RuntimeError(
+                          f"TCE CSV size mismatch: HEAD={expected_size}, downloaded={len(csv_bytes)}"
+                      )
+
+                  try:
+                      csv_card = build_tce_csv_evidence(
+                          csv_path,
+                          tic_id=tic_id,
+                          tce_number=tce_number,
+                          source_url=head["url"]
+                      )
+                  except UnsupportedTceCsvSchemaError as exc:
+                      outcomes.append({
+                          "target_id": target["target_id"],
+                          "tce_number": tce_number,
+                          "status": "unsupported_or_unrecognized_tce_csv_schema",
+                          "source_url": head["url"],
+                          "downloaded_size_bytes": len(csv_bytes),
+                          "downloaded_sha256": csv_sha256,
+                          "schema_error": str(exc),
+                          "interpretation": "The CSV row was not mapped because no reviewed schema mapping applied; no field aliases were guessed."
+                      })
+                      continue
+
+                  slug = target["target_id"].replace(" ", "_")
+                  xml_card_path = root / f"tce_dvr_{slug}_tce{tce_number}_evidence_card.json"
+                  xml_manifest_path = root / f"tce_dvr_{slug}_tce{tce_number}_download_manifest.json"
+                  if not xml_card_path.is_file() or not xml_manifest_path.is_file():
+                      outcomes.append({
+                          "target_id": target["target_id"],
+                          "tce_number": tce_number,
+                          "status": "xml_card_or_manifest_missing",
+                          "downloaded_sha256": csv_sha256
+                      })
+                      continue
+                  xml_card = json.loads(xml_card_path.read_text(encoding="utf-8"))
+                  xml_download_manifest = json.loads(xml_manifest_path.read_text(encoding="utf-8"))
+                  linkage_metadata = record["tce_linkage_metadata"]
+                  exomast_audit = {
+                      "archive_query_status": (
+                          "listed_metadata_retrieved"
+                          if record.get("metadata_status") == "retrieved_target_verified"
+                          else record.get("metadata_status")
+                      ),
+                      "archive_target_identity_verified": record.get("target_identity_verified") is True,
+                      "request": linkage_metadata["request"],
+                      "listing_query": linkage_metadata["listing_query"],
+                      "tce_metadata": linkage_metadata["tce_metadata"]
+                  }
+                  product = record["dvr_xml_product"]
+                  mast_resolution = {
+                      "status": record.get("dvr_xml_manifest_status"),
+                      "product": {
+                          "productFilename": product.get("product_filename"),
+                          "dataURI": product.get("data_uri")
+                      }
+                  }
+                  csv_card_path = root / f"tce_csv_card_{tic_id}_tce{tce_number}.json"
+                  csv_card_path.write_text(
+                      json.dumps(csv_card, indent=2, sort_keys=True) + "\n",
+                      encoding="utf-8"
+                  )
+                  linkage = audit_tess_tce_candidate_linkage(
+                      csv_card,
+                      xml_card,
+                      exomast_audit,
+                      mast_resolution,
+                      xml_download_manifest
+                  )
+                  linkage_path = root / f"tce_candidate_linkage_{tic_id}_tce{tce_number}.json"
+                  linkage_path.write_text(
+                      json.dumps(linkage, indent=2, sort_keys=True, allow_nan=False) + "\n",
+                      encoding="utf-8"
+                  )
+                  outcomes.append({
+                      "target_id": target["target_id"],
+                      "tce_number": tce_number,
+                      "status": linkage["status"],
+                      "csv_schema_id": csv_card["adapter"]["schema_id"],
+                      "csv_size_bytes": len(csv_bytes),
+                      "csv_sha256": csv_sha256,
+                      "csv_source_sha256": csv_card["evidence_case"]["provenance"]["source_file_sha256"],
+                      "identity_checks": linkage["identity_checks"],
+                      "fit_comparisons": linkage["fit_measurement_comparisons_csv_vs_xml_all_transits_fit"],
+                      "candidate_metric_comparisons": linkage["candidate_metric_comparisons_csv_vs_xml_tps_candidate"],
+                      "exomast_comparisons": linkage["measurement_comparisons_csv_vs_exomast_dv_header"],
+                      "linkage_report": linkage_path.name,
+                      "interpretation": "Same-search TCE product-record linkage only; not independent astrophysical validation."
+                  })
+          report = {
+              "schema_version": "1.0",
+              "outcomes": outcomes,
+              "supported_same_search_candidate_link_count": sum(
+                  item.get("status") == "supported_same_search_candidate_link" for item in outcomes
+              ),
+              "interpretation_limits": [
+                  "TCE CSV records are upstream pipeline detections, not confirmed planets.",
+                  "The CSV adapter maps only a reviewed schema fingerprint; unsupported or unknown schemas are not guessed.",
+                  "A supported same-search candidate link establishes product-record correspondence, not independent astrophysical validation.",
+                  "No observation completeness, calibrated sensitivity, noise, or event-window coverage is inferred from these TCE products."
+              ]
+          }
+          (root / "tess_candidate_tce_csv_xml_linkage.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
+              encoding="utf-8"
+          )
+          print(json.dumps(report, indent=2))
+          PY
+
       - name: Upload MAST product availability evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -489,6 +663,9 @@ jobs:
             ${{ runner.temp }}/tess-candidate-spoc/raw/tess_exomast_candidate_cohort_manifest.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tess_exomast_candidate_cohort_audit.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_tce_xml_linkage.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_tce_csv_xml_linkage.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_csv_card_*.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_candidate_linkage_*.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*.xml
             ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*_evidence_card.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*_download_manifest.json
