@@ -25,3 +25,11 @@ The next stages must check Exo.MAST TCE listings, broader false-positive and var
 ## Reproduction
 
 The workflow is `.github/workflows/tess-l98-59-expanded-control-frame.yml`. The fixed radius and filter values are committed in the workflow and config so the query plan is reproducible. Raw MAST responses, source snapshots, and audit outputs are uploaded as a GitHub Actions artifact.
+
+## First expanded-frame source audit (16 December 2026)
+
+The count-first MAST query returned 13 TIC rows. Nine fell inside the exact 10-degree spherical cone; the L 98-59 anchor was excluded, leaving eight unique candidate TICs. The frozen frame is sorted by numeric TIC ID to avoid changes in the output hash caused only by MAST row-order variation.
+
+The retrieved ExoFOP TOI and CTOI snapshots contained no matching rows for these eight TICs. The NASA Exoplanet Archive PSCompPars snapshot contained one TIC match, TIC 272232401, associated with COCONUTS-2 b. Its discovery method is listed as imaging, so this is a known catalogue association, not a TESS transit confirmation. The retrieved TESS-EBs v1.0 table contained 4,584 signal rows for 4,578 unique TICs and no matches among the eight candidates.
+
+These are source- and snapshot-scoped membership results only. In particular, 0/8 TESS-EBs matches does not establish that the candidates are EB-free: the v1.0 catalogue covers only 2-minute TESS light curves from Sectors 1–26 and is not a complete EB census. The workflow now creates a unified per-target adjudication report only when all three source audits refer to the exact same candidate-frame SHA-256. It assigns no quiet-star or astrophysical-absence labels.
