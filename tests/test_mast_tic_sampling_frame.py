@@ -2,12 +2,14 @@ import csv
 import json
 import tempfile
 import unittest
+from urllib.parse import parse_qs
 from pathlib import Path
 
 from unseen.mast_tic_sampling_frame import (
     _extract_count,
     _extract_rows,
     build_request,
+    encode_mast_request,
     run,
     validate_filters,
     validate_position,
@@ -49,6 +51,11 @@ class MastTicSamplingFrameTests(unittest.TestCase):
             validate_position({"ra": 0, "dec": 91, "radius": 1})
         with self.assertRaises(ValueError):
             validate_position({"ra": 0, "dec": 0, "radius": 0})
+
+    def test_encodes_request_as_documented_mast_form_field(self):
+        payload = {"service": "Mast.Catalogs.Filtered.Tic", "params": {"columns": "COUNT_BIG(*)"}}
+        encoded = encode_mast_request(payload).decode("utf-8")
+        self.assertEqual(json.loads(parse_qs(encoded)["request"][0]), payload)
 
     def test_extracts_count_and_rows(self):
         self.assertEqual(_extract_count({"status": "COMPLETE", "data": [{"COUNT_BIG(*)": 42}]}), 42)
