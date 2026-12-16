@@ -1,0 +1,108 @@
+name: TESS L 98-59 expanded candidate SPOC product audit
+
+on:
+  push:
+    branches:
+      - research/tess-expanded-spoc-product-audit
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-expanded-candidate-products:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install THE UNSEEN and declared dependencies
+        run: python -m pip install -e ".[test]"
+
+      - name: Validate frozen candidate CSV and target manifest
+        run: |
+          python - <<'PY'
+          import csv
+          import hashlib
+          import json
+          from pathlib import Path
+          manifest_path = Path("data/manifests/tess_l98_59_expanded_spoc_product_cohort_2026-12-16.json")
+          frame_path = Path("data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert manifest["candidate_frame_csv"] == frame_path.name
+          digest = hashlib.sha256(frame_path.read_bytes()).hexdigest()
+          assert digest == manifest["candidate_frame_csv_sha256"], (digest, manifest["candidate_frame_csv_sha256"])
+          with frame_path.open("r", encoding="utf-8-sig", newline="") as handle:
+              rows = list(csv.DictReader(handle))
+          frame_tics = [str(int(row["tic_id"])) for row in rows]
+          target_tics = [str(int(item["target_id"].removeprefix("TIC "))) for item in manifest["targets"]]
+          assert len(frame_tics) == len(set(frame_tics))
+          assert frame_tics == sorted(frame_tics, key=int)
+          assert set(frame_tics) == set(target_tics)
+          print("Frozen candidate frame verified:", digest, "targets:", len(frame_tics))
+          PY
+
+      - name: Test SPOC product audit validator
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_audit_tess_spoc_product_cohort.py" -v
+
+      - name: Download public SPOC 120-second products for the frozen eight-target candidate pool
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.fetch_tess_cohort \
+            --target-manifest data/manifests/tess_l98_59_expanded_spoc_product_cohort_2026-12-16.json \
+            --output-dir data/raw/tess-l98-59-expanded-spoc-products-2026-12-16 \
+            --author SPOC \
+            --exptime-seconds 120 \
+            --max-products-per-target 100 \
+            --time-system BTJD
+
+      - name: Verify exact product inventory, public rights, FITS/CSV hashes and flux semantics
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.audit_tess_spoc_product_cohort \
+            --raw-manifest data/raw/tess-l98-59-expanded-spoc-products-2026-12-16/raw_cohort_manifest.json \
+            --target-manifest data/manifests/tess_l98_59_expanded_spoc_product_cohort_2026-12-16.json \
+            --candidate-frame data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv \
+            --output-dir data/raw/tess-l98-59-expanded-spoc-products-2026-12-16 \
+            --output data/raw/tess-l98-59-expanded-spoc-products-2026-12-16/tess_spoc_product_availability_audit.json
+
+      - name: Upload expanded candidate product evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-l98-59-expanded-candidate-spoc-products
+          path: data/raw/tess-l98-59-expanded-spoc-products-2026-12-16/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Write workflow summary
+        if: always()
+        run: |
+          echo "## L 98-59 expanded candidate SPOC product audit" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Frozen candidate pool: 8 TICs; see the committed target manifest." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Scope: current public SPOC 120-second products, all returned sectors, up to 100 products per target." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Missing products are archive-availability states, not astrophysical non-detections." >> "$GITHUB_STEP_SUMMARY"
+          if [ -f data/raw/tess-l98-59-expanded-spoc-products-2026-12-16/tess_spoc_product_availability_audit.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          p = Path("data/raw/tess-l98-59-expanded-spoc-products-2026-12-16/tess_spoc_product_availability_audit.json")
+          data = json.loads(p.read_text())
+          print("- Audit status:", data["audit_status"])
+          print("- Summary:", json.dumps(data["summary"], sort_keys=True))
+          PY
+          fi
