@@ -32,7 +32,7 @@ scientific cohort definition):
 {
   "schema_version": "1.0",
   "plan_id": "TESS-EXAMPLE-v1",
-  "predeclared_at_utc": "2026-12-16T08:00:00Z",
+  "predeclared_at_utc": "2026-12-15T08:00:00Z",
   "selection_rationale": "Example stellar-parameter stratum for a pilot.",
   "selection_protocol": "Freeze the query before examining detector outputs.",
   "columns": ["ID", "ra", "dec", "Tmag", "Teff", "logg", "rad"],
@@ -77,3 +77,8 @@ TOI/CTOI/TCE absence, sector coverage, or public SPOC product availability.
 A missing catalogue row is not a physical absence. The resulting frame must
 still pass source-scoped catalogue checks, independent selection review, and
 MAST product verification before it can enter a frozen validation cohort.
+
+
+## Reproducibility safeguards
+
+The builder refuses to overwrite a non-empty output directory, rejects a future or timezone-naive predeclaration timestamp, and records that the timestamp is self-reported. This makes the claimed chronology auditable but does not independently prove when the researcher created or froze the plan; retain the original version-control commit or external timestamped record as supporting evidence.
