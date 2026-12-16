@@ -1,0 +1,3 @@
+See the expanded candidate-pool protocol in docs/tess_l98_59_expanded_control_frame.md. This module queries the public MAST TESS-EBs v1.0 HLSP catalogue, downloads and hashes the catalogue CSV, and records all TIC-matched signal_id rows. The catalogue covers TESS 2-minute Light Curve Files from Sectors 1-26 only; non-membership is not an EB-free or quiet-star label.
+
+Source: https://archive.stsci.edu/hlsp/tess-ebs (Prša et al. 2022, DOI: https://doi.org/10.17909/t9-9gm4-fx30; CC BY 4.0).
