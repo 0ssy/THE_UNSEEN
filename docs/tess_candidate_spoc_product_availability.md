@@ -37,3 +37,9 @@ A target with no TCE entry for the selected sectors is recorded as `no_tce_liste
 For any TCE record whose target identity and DVT filename context are verified, the workflow resolves the exact DVR XML dataURI, downloads that product, and invokes the existing XML adapter with the Exo.MAST TCE number as the requested XML `planetNumber`. It then checks that the XML target, selected planet number, exact dataURI, and downloaded-file hash agree.
 
 This establishes an XML-level correspondence between the archive TCE number and the selected DV XML candidate record. It does not independently validate the signal or confirm a planet. The card retains upstream candidate statistics and marks observation coverage, calibrated sensitivity, noise, and event-window coverage as unknown when the XML does not provide them.
+
+## TCE statistics CSV cross-check
+
+When the exact TCE statistics CSV endpoint is available and the DVR XML link has passed, the workflow downloads that CSV, hashes the bytes, and selects the row by exact TIC ID plus TCE number. The adapter accepts only a reviewed schema fingerprint; unknown or known-unsupported legacy schemas are recorded without guessed field mappings.
+
+For a supported schema, the CSV evidence card is compared against the exact Exo.MAST request/header metadata and the downloaded DVR XML using the repository's same-search linkage audit. A `supported_same_search_candidate_link` means the source products agree on the target, TCE number, search identifier, sector range, exact MAST DVR dataURI, file hash, and the audited fit/candidate measurements. It is still a link between pipeline records—not independent validation of a planet.
