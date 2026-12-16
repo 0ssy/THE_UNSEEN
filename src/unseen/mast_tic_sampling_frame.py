@@ -11,6 +11,7 @@ import csv
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 from urllib.parse import quote
@@ -53,6 +54,16 @@ def _extract_count(response: dict) -> int:
             if count < 0:
                 raise ValueError("MAST returned a negative row count.")
             return count
+    # Some MAST filtered-catalogue count responses rename the sole aggregate
+    # column to Column1; accept that only when the row contains exactly one field.
+    if len(data[0]) == 1:
+        try:
+            count = int(next(iter(data[0].values())))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"MAST count value is not an integer: {data[0]!r}") from exc
+        if count < 0:
+            raise ValueError("MAST returned a negative row count.")
+        return count
     raise ValueError(f"Could not identify COUNT_BIG(*) in MAST response: {data[0]!r}")
 
 
@@ -85,13 +96,63 @@ def validate_position(position: object | None) -> dict | None:
     return {"ra": ra, "dec": dec, "radius": radius}
 
 
+def position_bbox_filters(position: dict) -> list[dict]:
+    """Return conservative RA/Dec bounds for a spherical cone search."""
+    ra = math.radians(position["ra"])
+    dec = math.radians(position["dec"])
+    radius = math.radians(position["radius"])
+    dec_min = max(-90.0, position["dec"] - position["radius"])
+    dec_max = min(90.0, position["dec"] + position["radius"])
+    if position["radius"] >= 90.0 or abs(position["dec"]) + position["radius"] >= 90.0:
+        ra_values = [{"min": 0.0, "max": 360.0}]
+    else:
+        half_width = math.degrees(math.asin(
+            min(1.0, math.sin(radius) / math.cos(dec))
+        ))
+        ra_min = (position["ra"] - half_width) % 360.0
+        ra_max = (position["ra"] + half_width) % 360.0
+        if ra_min <= ra_max and position["ra"] - half_width >= 0 and position["ra"] + half_width < 360:
+            ra_values = [{"min": ra_min, "max": ra_max}]
+        else:
+            ra_values = [
+                {"min": 0.0, "max": ra_max},
+                {"min": ra_min, "max": 360.0},
+            ]
+    return [
+        {"paramName": "ra", "values": ra_values},
+        {"paramName": "dec", "values": [{"min": dec_min, "max": dec_max}]},
+    ]
+
+
+def angular_separation_degrees(ra_a: float, dec_a: float, ra_b: float, dec_b: float) -> float:
+    ra_a, dec_a, ra_b, dec_b = map(math.radians, (ra_a, dec_a, ra_b, dec_b))
+    delta_ra = ra_b - ra_a
+    delta_dec = dec_b - dec_a
+    haversine = (
+        math.sin(delta_dec / 2.0) ** 2
+        + math.cos(dec_a) * math.cos(dec_b) * math.sin(delta_ra / 2.0) ** 2
+    )
+    return math.degrees(2.0 * math.asin(math.sqrt(min(1.0, haversine))))
+
+
+def _row_coordinate(row: dict, key: str) -> float:
+    for name, value in row.items():
+        if str(name).casefold() == key.casefold():
+            try:
+                coordinate = float(value)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"MAST row has invalid {key} coordinate: {value!r}") from exc
+            if not math.isfinite(coordinate):
+                raise ValueError(f"MAST row has non-finite {key} coordinate.")
+            return coordinate
+    raise ValueError(f"MAST row is missing required {key} coordinate for cone filtering.")
+
+
 def build_request(
     service: str, columns: str, filters: list[dict], page: int | None = None,
-    pagesize: int | None = None, position: dict | None = None,
+    pagesize: int | None = None,
 ) -> dict:
     params = {"columns": columns, "filters": filters}
-    if position is not None:
-        params.update(position)
     request = {"service": service, "format": "json", "params": params}
     if page is not None:
         request["page"] = page
@@ -161,6 +222,11 @@ def run(
 ) -> dict:
     filters = validate_filters(filters)
     position = validate_position(position)
+    if position and any(
+        str(item["paramName"]).casefold() in {"ra", "dec"} for item in filters
+    ):
+        raise ValueError("Do not supply ra/dec filters directly when using position; they are derived from the cone.")
+    query_filters = filters + position_bbox_filters(position) if position else filters
     excluded_ids = []
     for value in exclude_tic_ids or []:
         match = re.fullmatch(r"(?:TIC\s*)?([0-9]{1,16})", str(value).strip(), flags=re.IGNORECASE)
@@ -182,19 +248,11 @@ def run(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     started = datetime.now(timezone.utc).isoformat()
-    filter_fingerprint = sha256_bytes(json.dumps(filters, sort_keys=True, separators=(",", ":")).encode())
-    count_service = (
-        "Mast.Catalogs.Filtered.Tic.Position" if position is not None
-        else "Mast.Catalogs.Filtered.Tic"
-    )
-    rows_service = (
-        "Mast.Catalogs.Filtered.Tic.Position.Rows" if position is not None
-        else "Mast.Catalogs.Filtered.Tic.Rows"
-    )
-    count_column = "BIG_COUNTS(*)" if position is not None else "COUNT_BIG(*)"
-    count_request = build_request(
-        count_service, count_column, filters, position=position
-    )
+    filter_fingerprint = sha256_bytes(json.dumps(query_filters, sort_keys=True, separators=(",", ":")).encode())
+    count_service = "Mast.Catalogs.Filtered.Tic"
+    rows_service = "Mast.Catalogs.Filtered.Tic.Rows"
+    count_column = "COUNT_BIG(*)"
+    count_request = build_request(count_service, count_column, query_filters)
     count_response, count_raw = query_fn(count_request, timeout)
     (output_dir / "mast_count_response.json").write_bytes(count_raw)
     expected_count = _extract_count(count_response)
@@ -209,7 +267,7 @@ def run(
     page_count = (expected_count + pagesize - 1) // pagesize
     for page in range(1, page_count + 1):
         request_payload = build_request(
-            rows_service, columns, filters, page, pagesize, position=position
+            rows_service, columns, query_filters, page, pagesize
         )
         response, raw = query_fn(request_payload, timeout)
         rows = _extract_rows(response)
@@ -237,8 +295,21 @@ def run(
             f"but paged rows returned {len(all_rows)}."
         )
 
+    if position:
+        cone_pairs = []
+        for row, tic in zip(all_rows, tic_ids):
+            row_ra = _row_coordinate(row, "ra")
+            row_dec = _row_coordinate(row, "dec")
+            separation = angular_separation_degrees(
+                position["ra"], position["dec"], row_ra, row_dec
+            )
+            if separation <= position["radius"] + 1e-10:
+                cone_pairs.append((row, tic))
+    else:
+        cone_pairs = list(zip(all_rows, tic_ids))
+    outside_cone_count = len(all_rows) - len(cone_pairs)
     selected_pairs = [
-        (row, tic) for row, tic in zip(all_rows, tic_ids) if tic not in excluded_set
+        (row, tic) for row, tic in cone_pairs if tic not in excluded_set
     ]
     fieldnames = list(dict.fromkeys(
         [key for row, _ in selected_pairs for key in row.keys()]
@@ -272,7 +343,9 @@ def run(
         "selection_protocol": {
             "rationale": selection_rationale,
             "filters": filters,
-            "filters_sha256": filter_fingerprint,
+            "effective_query_filters": query_filters,
+            "filters_sha256": sha256_bytes(json.dumps(filters, sort_keys=True, separators=(",", ":")).encode()),
+            "effective_filters_sha256": filter_fingerprint,
             "columns_requested": columns,
             "position": position,
             "excluded_tic_ids": excluded_ids,
@@ -288,7 +361,9 @@ def run(
         "result": {
             "returned_row_count": len(all_rows),
             "raw_unique_tic_count": len(set(tic_ids)),
-            "excluded_row_count": len(all_rows) - len(selected_pairs),
+            "outside_position_cone_row_count": outside_cone_count,
+            "within_position_cone_row_count": len(cone_pairs),
+            "excluded_row_count": len(cone_pairs) - len(selected_pairs),
             "excluded_tic_ids": excluded_ids,
             "written_row_count": len(selected_pairs),
             "unique_tic_count": len({tic for _, tic in selected_pairs}),
