@@ -2,7 +2,6 @@ import csv
 import json
 import tempfile
 import unittest
-from io import BytesIO
 from unittest.mock import patch
 from urllib.parse import parse_qs
 from pathlib import Path
