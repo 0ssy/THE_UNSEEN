@@ -10,7 +10,7 @@ class ValidateTessExoMastSectorManifestTests(unittest.TestCase):
         spoc_manifest = root / "spoc_manifest.json"
         spoc_manifest.write_text(json.dumps({
             "candidate_frame_csv_sha256": frame_hash,
-            "targets": [{"target_id":"TIC 123","sector_ids":[1,2]},{"target_id":"TIC 456","sector_ids":[3]}]
+            "targets": [{"target_id":"TIC 123"},{"target_id":"TIC 456"}]
         }), encoding="utf-8")
         spoc_hash = hashlib.sha256(spoc_manifest.read_bytes()).hexdigest()
         spoc_audit = root / "spoc_audit.json"
