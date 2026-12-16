@@ -29,3 +29,5 @@ The official TESS Science Data Products Description Document describes the separ
 - MAST TESS TCE bulk-download directory: https://archive.stsci.edu/missions/tess/catalogs/tce/
 - MAST TCE CSV field descriptions: https://archive.stsci.edu/missions/tess/catalogs/tce/TCE_csv_description.txt
 - TESS Science Data Products Description Document: https://archive.stsci.edu/files/live/sites/mast/files/home/missions-and-data/active-missions/tess/_documents/EXP-TESS-ARC-ICD-TM-0014-Rev-F.pdf
+
+The 129-column current archive variant is accepted only for its unchanged 123 reviewed columns. Its six additional `tce_ditco_j*` columns remain raw and unmapped because the official description file is still dated 2021 and does not define them. The metadata-only probe records the exact header fingerprint and column additions before this partial mapping is enabled.
