@@ -224,10 +224,18 @@ def _query_catalogue_product(observations_client):
     data_rights = str(_clean(selected["dataRights"]) or "").casefold()
     if data_rights != "public":
         raise RuntimeError(f"TESS-EBs catalogue product is not public: {data_rights!r}")
+    first_observation = observations[0]
+    observation_columns = getattr(observations, "colnames", [])
+    observation_metadata = {
+        key: _clean(first_observation[key])
+        for key in ("obs_collection", "obs_id", "provenance_name")
+        if key in observation_columns or (isinstance(first_observation, dict) and key in first_observation)
+    }
     metadata = {
         "query_attempts": attempts,
+        "observation_metadata": observation_metadata,
         "obs_collection": _clean(selected["obs_collection"]),
-        "provenance_name": _clean(selected["project"]),
+        "project": _clean(selected["project"]),
         "product_filename": _clean(selected["productFilename"]),
         "data_uri": _clean(selected["dataURI"]),
         "data_rights": _clean(selected["dataRights"]),
