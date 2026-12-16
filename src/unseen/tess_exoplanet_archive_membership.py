@@ -159,12 +159,9 @@ def audit_tic_planet_membership(
         raise FileExistsError(
             f"Output directory is not empty: {output_dir}. Use a new directory for each archive snapshot."
         )
-    output_dir.mkdir(parents=True, exist_ok=True)
-    snapshots_dir = output_dir / "raw_snapshots"
-    snapshots_dir.mkdir()
-
     all_planets = []
     batch_metadata = []
+    batch_payloads = []
     for batch_index in range(0, len(tic_ids), batch_size):
         batch = tic_ids[batch_index:batch_index + batch_size]
         query = build_adql_query(batch)
@@ -174,8 +171,7 @@ def audit_tic_planet_membership(
         requested = set(batch)
         parsed = parse_planet_snapshot(raw, requested)
         snapshot_name = f"pscomppars_tic_batch_{len(batch_metadata) + 1:04d}.csv"
-        snapshot_path = snapshots_dir / snapshot_name
-        snapshot_path.write_bytes(raw)
+        batch_payloads.append((snapshot_name, raw))
         batch_metadata.append({
             "batch_number": len(batch_metadata) + 1,
             "requested_tic_count": len(batch),
@@ -188,6 +184,12 @@ def audit_tic_planet_membership(
             "returned_planet_row_count": len(parsed),
         })
         all_planets.extend(parsed)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    snapshots_dir = output_dir / "raw_snapshots"
+    snapshots_dir.mkdir()
+    for snapshot_name, raw in batch_payloads:
+        (snapshots_dir / snapshot_name).write_bytes(raw)
 
     planets_by_tic: dict[str, list[dict]] = {}
     for planet in all_planets:
