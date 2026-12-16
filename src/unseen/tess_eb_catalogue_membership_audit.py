@@ -21,9 +21,9 @@ from urllib.request import Request, urlopen
 CATALOGUE_PAGE = "https://archive.stsci.edu/hlsp/tess-ebs"
 VIZIER_TABLE_PAGE = "https://vizier.cds.unistra.fr/viz-bin/VizieR-3?-source=J/ApJS/258/16"
 CATALOGUE_DOI = "https://doi.org/10.17909/t9-9gm4-fx30"
-TAP_ENDPOINT = "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync"
+TAP_ENDPOINT = "https://tapvizier.u-strasbg.fr/TAPVizieR/tap/sync"
 TAP_TABLE = "J/ApJS/258/16/tess-ebs"
-TAP_QUERY = f'SELECT * FROM "{TAP_TABLE}"'
+TAP_QUERY = f'SELECT TOP {TAP_MAXREC} * FROM "{TAP_TABLE}"'
 TAP_MAXREC = 100000
 CATALOGUE_SCOPE = {
     "version": "v1.0",
