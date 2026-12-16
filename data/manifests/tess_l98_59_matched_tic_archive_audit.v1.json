@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_L98_59_MATCHED_TIC_ARCHIVE_AUDIT_V1",
+  "targets": [
+    {
+      "target_id": "TIC 306472525",
+      "selection_rationale": "Included in the two-row TIC sampling frame from the recorded 5-degree position- and stellar-parameter screen around L 98-59. This target is included only for public SPOC archive-availability assessment; it is not labelled quiet or planet-free.",
+      "selection_metadata": {
+        "sampling_frame_csv_sha256": "70b423ae716122a0ca9a3f71f7a31652ac74834459edcfa2312d6dacd40f1b1f",
+        "selection_screen": {
+          "reference_target": "TIC 307210830",
+          "ra_deg": 124.5319,
+          "dec_deg": -68.313,
+          "radius_deg": 5,
+          "teff_kelvin": [
+            3200,
+            3700
+          ],
+          "logg": [
+            4.6,
+            5.3
+          ],
+          "tmag": [
+            8.4,
+            10.4
+          ]
+        },
+        "catalogue_cross_checks": [
+          {
+            "catalogue": "ExoFOP-TESS TOI",
+            "membership_status": "no_matching_entry_in_these_two_snapshots",
+            "snapshot_sha256": "ffbba7d2679d8331cd4928e2b31e8279cea5d0ccc7100289831ddcc96172f9bc"
+          },
+          {
+            "catalogue": "ExoFOP-TESS CTOI",
+            "membership_status": "no_matching_entry_in_these_two_snapshots",
+            "snapshot_sha256": "af67cc702572533c87e5ef3c359e08e292f0773f86a5c632ee340f8d980f32ca"
+          },
+          {
+            "catalogue": "NASA Exoplanet Archive PSCompPars",
+            "membership_status": "no_matching_record_in_this_snapshot",
+            "snapshot_sha256": "d922d606acde8124ad012e850d22f72f1d6532525222fd95503b5a9654c4b58b"
+          }
+        ],
+        "interpretation": "These catalogue-scoped non-matches do not establish astrophysical absence, planet-free status, or quiet-star status."
+      }
+    },
+    {
+      "target_id": "TIC 306574570",
+      "selection_rationale": "Included in the two-row TIC sampling frame from the recorded 5-degree position- and stellar-parameter screen around L 98-59. This target is included only for public SPOC archive-availability assessment; it is not labelled quiet or planet-free.",
+      "selection_metadata": {
+        "sampling_frame_csv_sha256": "70b423ae716122a0ca9a3f71f7a31652ac74834459edcfa2312d6dacd40f1b1f",
+        "selection_screen": {
+          "reference_target": "TIC 307210830",
+          "ra_deg": 124.5319,
+          "dec_deg": -68.313,
+          "radius_deg": 5,
+          "teff_kelvin": [
+            3200,
+            3700
+          ],
+          "logg": [
+            4.6,
+            5.3
+          ],
+          "tmag": [
+            8.4,
+            10.4
+          ]
+        },
+        "catalogue_cross_checks": [
+          {
+            "catalogue": "ExoFOP-TESS TOI",
+            "membership_status": "no_matching_entry_in_these_two_snapshots",
+            "snapshot_sha256": "ffbba7d2679d8331cd4928e2b31e8279cea5d0ccc7100289831ddcc96172f9bc"
+          },
+          {
+            "catalogue": "ExoFOP-TESS CTOI",
+            "membership_status": "no_matching_entry_in_these_two_snapshots",
+            "snapshot_sha256": "af67cc702572533c87e5ef3c359e08e292f0773f86a5c632ee340f8d980f32ca"
+          },
+          {
+            "catalogue": "NASA Exoplanet Archive PSCompPars",
+            "membership_status": "no_matching_record_in_this_snapshot",
+            "snapshot_sha256": "d922d606acde8124ad012e850d22f72f1d6532525222fd95503b5a9654c4b58b"
+          }
+        ],
+        "interpretation": "These catalogue-scoped non-matches do not establish astrophysical absence, planet-free status, or quiet-star status."
+      }
+    }
+  ]
+}
