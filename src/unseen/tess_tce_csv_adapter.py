@@ -81,7 +81,14 @@ def _resolve_schema(columns, header_line, registry_path):
         if len(columns) != schema.get("column_count"):
             raise UnsupportedTceCsvSchemaError("TCE CSV header column count does not match its registry entry.")
         missing = sorted(set(schema.get("required_columns", [])) - set(columns))
-        missing_unmapped = sorted(set(schema.get("unmapped_columns", [])) - set(columns))
+        unmapped_columns = set(schema.get("unmapped_columns", []))
+        mapped_columns = {item.get("column") for item in schema.get("field_mapping", {}).values()}
+        overlap = sorted(unmapped_columns & mapped_columns)
+        if overlap:
+            raise UnsupportedTceCsvSchemaError(
+                f"Columns cannot be both semantically mapped and marked unmapped: {overlap}"
+            )
+        missing_unmapped = sorted(unmapped_columns - set(columns))
         if missing_unmapped:
             raise UnsupportedTceCsvSchemaError(
                 f"Registered unmapped columns are missing from the header: {missing_unmapped}"
@@ -418,7 +425,7 @@ def build_tce_csv_evidence(
             "observation-window completeness and non-detection scope are not assessed by this adapter."
         ),
         provenance=provenance,
-        method_version="uere-tess-tce-csv-adapter-v0.1.0",
+        method_version="uere-tess-tce-csv-adapter-v0.2.0",
     )
     case.validate()
     assessment = EvidenceReasoningEngine().assess(case)
@@ -426,7 +433,7 @@ def build_tce_csv_evidence(
         "evidence_case": asdict(case),
         "assessment": assessment.to_dict(),
         "adapter": {
-            "adapter_version": "uere-tess-tce-csv-adapter-v0.1.0",
+            "adapter_version": "uere-tess-tce-csv-adapter-v0.2.0",
             "schema_id": schema["schema_id"],
             "schema_header_sha256": header_sha256,
             "unmapped_source_columns": list(schema.get("unmapped_columns", [])),
