@@ -97,7 +97,7 @@ jobs:
           echo "- Scope: current public SPOC 120-second products, all returned sectors, up to 100 products per target." >> "$GITHUB_STEP_SUMMARY"
           echo "- Missing products are archive-availability states, not astrophysical non-detections." >> "$GITHUB_STEP_SUMMARY"
           if [ -f data/raw/tess-l98-59-expanded-spoc-products-2026-12-16/tess_spoc_product_availability_audit.json ]; then
-            python - <<'PY'
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           from pathlib import Path
           p = Path("data/raw/tess-l98-59-expanded-spoc-products-2026-12-16/tess_spoc_product_availability_audit.json")
