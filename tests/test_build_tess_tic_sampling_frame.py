@@ -100,11 +100,12 @@ class TessTicSamplingFrameTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "potentially truncated"):
                 build_sampling_frame(valid_plan(), Path(directory), service_request=request)
 
-    def test_refuses_to_overwrite_nonempty_output_directory(self):
-        rows = FakeTable([{"ID": 12345}])
+    def test_refuses_to_overwrite_nonempty_output_directory_before_network_request(self):
+        calls = []
 
         def request(service, params):
-            return FakeTable([{"COUNT_BIG(*)": 1}]) if service == SERVICE_COUNT else rows
+            calls.append(service)
+            return FakeTable([{"COUNT_BIG(*)": 1}])
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -112,6 +113,7 @@ class TessTicSamplingFrameTests(unittest.TestCase):
             with self.assertRaisesRegex(FileExistsError, "not empty"):
                 build_sampling_frame(valid_plan(), root, service_request=request)
             self.assertEqual((root / "existing.txt").read_text(encoding="utf-8"), "preserve")
+        self.assertEqual(calls, [])
 
     def test_rejects_duplicate_tic_ids_from_archive(self):
         duplicate_rows = FakeTable([{"ID": 12345}, {"ID": 12345}])
