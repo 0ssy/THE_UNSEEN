@@ -2,8 +2,6 @@
   "schema_version": "1.0",
   "cohort_id": "THE_UNSEEN_TESS_L98_59_EXPANDED_8_CANDIDATE_POOL_2026_12_16",
   "candidate_frame_csv": "tess_l98_59_expanded_candidate_frame_2026-12-16.csv",
-  "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
-  "candidate_frame_manifest_sha256": "frozen TIC frame query manifest is recorded in results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json",
   "selection_protocol": {
     "center_ra_deg": 124.5319,
     "center_dec_deg": -68.313,
@@ -207,5 +205,7 @@
         }
       }
     }
-  ]
+  ],
+  "candidate_frame_evidence_record": "results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json",
+  "candidate_frame_csv_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9"
 }
