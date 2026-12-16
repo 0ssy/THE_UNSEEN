@@ -153,11 +153,14 @@ def run(
 ) -> dict:
     filters = validate_filters(filters)
     position = validate_position(position)
-    excluded_ids = sorted({normalise for normalise in (
-        re.sub(r"[^0-9]", "", str(value).strip()) for value in (exclude_tic_ids or [])
-    ) if normalise})
-    if any(not re.fullmatch(r"[0-9]{1,16}", value) for value in excluded_ids):
-        raise ValueError("exclude_tic_ids must contain numeric TIC identifiers.")
+    excluded_ids = []
+    for value in exclude_tic_ids or []:
+        match = re.fullmatch(r"(?:TIC\\s*)?([0-9]{1,16})", str(value).strip(), flags=re.IGNORECASE)
+        if not match:
+            raise ValueError(f"Invalid excluded TIC identifier: {value!r}")
+        excluded_ids.append(match.group(1))
+    excluded_ids = sorted(set(excluded_ids))
+    excluded_set = set(excluded_ids)
     if not selection_rationale.strip():
         raise ValueError("An explicit selection rationale is required.")
     if not selection_source_url.strip():
@@ -226,7 +229,7 @@ def run(
         )
 
     selected_pairs = [
-        (row, tic) for row, tic in zip(all_rows, tic_ids) if tic not in set(excluded_ids)
+        (row, tic) for row, tic in zip(all_rows, tic_ids) if tic not in excluded_set
     ]
     fieldnames = list(dict.fromkeys(
         [key for row, _ in selected_pairs for key in row.keys()]
