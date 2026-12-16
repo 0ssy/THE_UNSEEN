@@ -51,7 +51,7 @@ unseen-resolve-tess-dvr-product = "unseen.tess_mast_dvr_product_resolver:main"
 unseen-audit-tess-tce-candidate-linkage = "unseen.tess_tce_candidate_linkage:main"
 unseen-audit-tess-exomast-cohort = "unseen.tess_exomast_reference_cohort:main"
 unseen-validate-tess-cohort = "unseen.tess_cohort_manifest:main"
-unseen-audit-tess-catalogue-membership = "unseen.audit_tess_catalogue_membership:main"
+unseen-audit-tess-catalogue-membership = "unseen.audit_tess_catalogue_membership:main"\nunseen-audit-tess-exoplanet-archive-membership = "unseen.tess_exoplanet_archive_membership:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
