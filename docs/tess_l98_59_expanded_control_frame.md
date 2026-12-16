@@ -43,3 +43,16 @@ The eight TICs are 262710157, 272232401, 287488930, 306472525, 306574570, 349374
 The expanded candidate workflow also performs a 5-arcsecond positional cross-match against the AAVSO International Variable Star Index (VSX), VizieR table `B/vsx/vsx`. Each match retains the VSX identifier, variability flag/type, period and angular separation when supplied by the source table. A positional match is a review flag, not proof of source identity or that the variable caused a TESS signal. A non-match within 5 arcseconds is not evidence that the target is non-variable.
 
 The VSX audit is joined into the unified per-target source adjudication only when its candidate-frame SHA-256 matches the MAST, ExoFOP, PSCompPars and TESS-EB audit inputs exactly. The output records the selected VizieR mirror, match radius, and a hash of the per-target query responses. See the [AAVSO VSX catalogue](https://vsx.aavso.org/) and [VizieR B/vsx](https://vizier.cfa.harvard.edu/viz-bin/VizieR-3?-source=B/vsx/vsx).
+
+### First VSX results (16 December 2026)
+
+The successful 5-arcsecond VSX screen found two positional records:
+
+| TIC | VSX record | Type | Period | Separation |
+|---|---|---|---:|---:|
+| 272232401 | ASAS J074912-7641.9 | ROT | 2.827 d | 0.109 arcsec |
+| 359912590 | Gaia DR3 5250413836504584576 | ROT | Not listed | 0.0126 arcsec |
+
+TIC 272232401 is also the sole PSCompPars TIC match (COCONUTS-2 b, imaging discovery). These associations are retained as catalogue review flags. They do not demonstrate that either variable caused a TESS candidate or that a particular transit-like event is false. The other six TICs had no VSX entry within 5 arcseconds in this query; they are not thereby classified as non-variable.
+
+The frozen JSON summary now includes the VSX response hash and per-target matches alongside the ExoFOP, PSCompPars and TESS-EBs evidence.
