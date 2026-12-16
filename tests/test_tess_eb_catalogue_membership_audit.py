@@ -18,7 +18,7 @@ class TestTessEBCatalogueMembershipAudit(unittest.TestCase):
     def test_reads_tic_ids_from_tic_id_column(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "frame.csv"
-            path.write_text("tic_id,ra\\n123,1\\n456,2\\n", encoding="utf-8")
+            path.write_text("tic_id,ra\n123,1\n456,2\n", encoding="utf-8")
             self.assertEqual(read_candidate_tics(path), ["123", "456"])
 
     def test_rejects_invalid_tic(self):
