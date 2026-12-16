@@ -79,7 +79,8 @@
       ],
       "doi": null,
       "catalogue_page": "https://vsx.aavso.org/",
-      "table_page": "https://vizier.cfa.harvard.edu/viz-bin/VizieR-3?-source=B/vsx/vsx"
+      "table_page": "https://vizier.cfa.harvard.edu/viz-bin/VizieR-3?-source=B/vsx/vsx",
+      "retrieved_at_utc": "2026-12-16T08:53:26.877241+00:00"
     }
   },
   "summary": {
@@ -99,7 +100,9 @@
       "tic_id": "262710157",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "272232401",
@@ -120,37 +123,49 @@
         "period_days": 2.827,
         "angular_separation_arcsec": 0.10905170514897754,
         "vizier_server": "vizier.cfa.harvard.edu"
-      }
+      },
+      "aavso_vsx_status": "positional_vsx_match_within_query_radius",
+      "aavso_vsx_match_count": 1
     },
     {
       "tic_id": "287488930",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "306472525",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "306574570",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "349374765",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "358168697",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "359912590",
@@ -164,7 +179,9 @@
         "period_days": null,
         "angular_separation_arcsec": 0.012633047843222996,
         "vizier_server": "vizier.cfa.harvard.edu"
-      }
+      },
+      "aavso_vsx_status": "positional_vsx_match_within_query_radius",
+      "aavso_vsx_match_count": 1
     }
   ],
   "interpretation_limits": [
