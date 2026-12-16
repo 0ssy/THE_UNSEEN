@@ -14,6 +14,9 @@ import json
 import math
 from pathlib import Path
 import re
+import socket
+import time
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 import sys
 from urllib.request import Request, urlopen
@@ -176,8 +179,21 @@ def mast_query(request_payload: dict, timeout: float = 60.0) -> tuple[dict, byte
         },
         method="POST",
     )
-    with urlopen(request, timeout=float(timeout)) as response:
-        raw = response.read()
+    max_retries = 2
+    backoff_seconds = 2.0
+    for attempt in range(max_retries + 1):
+        try:
+            with urlopen(request, timeout=float(timeout)) as response:
+                raw = response.read()
+            break
+        except HTTPError as exc:
+            retryable = exc.code in {408, 429} or 500 <= exc.code <= 599
+            if not retryable or attempt >= max_retries:
+                raise
+        except (TimeoutError, socket.timeout, ConnectionError, URLError):
+            if attempt >= max_retries:
+                raise
+        time.sleep(backoff_seconds * (2 ** attempt))
     try:
         parsed = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -339,6 +355,7 @@ def run(
             "count_service": count_service,
             "endpoint": MAST_INVOKE_URL,
             "selection_source_url": selection_source_url,
+            "request_retry_policy": {"max_retries": 2, "initial_backoff_seconds": 2.0, "backoff_multiplier": 2.0},
         },
         "selection_protocol": {
             "rationale": selection_rationale,

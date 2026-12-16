@@ -37,6 +37,7 @@ def build_adjudication_report(
     exofop_audit: dict[str, Any],
     nea_audit: dict[str, Any],
     tess_eb_audit: dict[str, Any],
+    vsx_audit: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Join exact TIC membership outcomes and enforce common-frame provenance."""
     frame_hash = _sha256(candidate_frame)
@@ -64,12 +65,18 @@ def build_adjudication_report(
     exofop_hash = exofop_audit.get("candidate_frame", {}).get("sha256")
     nea_hash = nea_audit.get("candidate_frame", {}).get("sha256")
     eb_hash = tess_eb_audit.get("candidate_frame_sha256")
+    vsx_hash = (
+        vsx_audit.get("candidate_frame", {}).get("sha256")
+        if vsx_audit is not None else None
+    )
     hashes = {
         "candidate_frame": frame_hash,
         "exofop_audit": exofop_hash,
         "nea_audit": nea_hash,
         "tess_eb_audit": eb_hash,
     }
+    if vsx_audit is not None:
+        hashes["aavso_vsx_audit"] = vsx_hash
     mismatches = {name: value for name, value in hashes.items() if value != frame_hash}
     if mismatches:
         raise ValueError(
@@ -89,12 +96,19 @@ def build_adjudication_report(
         _normalize_tic(item.get("target_id")): item
         for item in tess_eb_audit.get("targets", [])
     }
+    vsx_targets = {
+        _normalize_tic(item.get("target_id")): item
+        for item in (vsx_audit or {}).get("targets", [])
+    }
     expected = set(candidate_by_tic)
-    for source_name, source_map in (
+    source_maps = [
         ("ExoFOP", exofop_targets),
         ("NASA Exoplanet Archive PSCompPars", nea_targets),
         ("TESS-EBs v1.0", eb_targets),
-    ):
+    ]
+    if vsx_audit is not None:
+        source_maps.append(("AAVSO VSX", vsx_targets))
+    for source_name, source_map in source_maps:
         if set(source_map) != expected:
             raise ValueError(
                 f"{source_name} target set differs from candidate frame; "
@@ -119,6 +133,8 @@ def build_adjudication_report(
         ctoi_matches = exo.get("ctoi_matches", [])
         planet_records = nea.get("matched_planet_records", [])
         eb_records = eb.get("matched_records", [])
+        vsx = vsx_targets.get(tic) if vsx_audit is not None else None
+        vsx_matches = (vsx or {}).get("matches", [])
         flags = []
         if toi_matches or ctoi_matches:
             flags.append("ExoFOP TOI/CTOI catalogue membership")
@@ -126,6 +142,8 @@ def build_adjudication_report(
             flags.append("NASA Exoplanet Archive PSCompPars TIC membership")
         if eb_records:
             flags.append("TESS-EBs v1.0 catalogue membership")
+        if vsx_matches:
+            flags.append("AAVSO VSX positional variable-star match; inspect angular separation")
         results.append({
             "target_id": f"TIC {tic}",
             "tic_properties": {
@@ -153,6 +171,15 @@ def build_adjudication_report(
                     "records": eb_records,
                     "permitted_interpretation": eb.get("permitted_interpretation"),
                 },
+                "aavso_vsx": {
+                    "status": (vsx or {}).get("membership_status", "not_assessed"),
+                    "matched_record_count": len(vsx_matches),
+                    "records": vsx_matches,
+                    "vizier_server": (vsx or {}).get("vizier_server"),
+                    "permitted_interpretation": (vsx or {}).get(
+                        "permitted_interpretation", "No VSX audit was supplied."
+                    ),
+                },
             },
             "review_flags": flags,
             "adjudication_state": "candidate_pending_tce_and_public_product_review",
@@ -161,7 +188,7 @@ def build_adjudication_report(
         })
 
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "report_status": "completed",
         "candidate_frame": {
             "path": str(candidate_frame),
@@ -183,6 +210,18 @@ def build_adjudication_report(
                 "vizier_server": tess_eb_audit.get("source", {}).get("vizier_server"),
                 "catalogue_row_count": tess_eb_audit.get("catalogue_row_count"),
             },
+            "aavso_vsx": (
+                {
+                    "catalogue_id": vsx_audit.get("source", {}).get("catalogue_id"),
+                    "catalogue_page": vsx_audit.get("source", {}).get("catalogue_page"),
+                    "table_page": vsx_audit.get("source", {}).get("table_page"),
+                    "catalogue_release": vsx_audit.get("source", {}).get("catalogue_release"),
+                    "query_response_sha256": vsx_audit.get("source", {}).get("query_response_sha256"),
+                    "positional_match_radius_arcsec": vsx_audit.get("source", {}).get("positional_match_radius_arcsec"),
+                    "mirror_order": vsx_audit.get("source", {}).get("mirror_order"),
+                }
+                if vsx_audit is not None else None
+            ),
         },
         "summary": {
             "candidate_count": len(results),
@@ -199,6 +238,10 @@ def build_adjudication_report(
                 x["source_membership"]["tess_ebs_v1_0"]["matched_signal_count"] > 0
                 for x in results
             ),
+            "aavso_vsx_positional_match_count": sum(
+                x["source_membership"]["aavso_vsx"]["matched_record_count"] > 0
+                for x in results
+            ),
             "targets_with_any_catalogue_review_flag": sum(bool(x["review_flags"]) for x in results),
             "quiet_star_labels_assigned": 0,
             "astrophysical_absence_labels_assigned": 0,
@@ -208,6 +251,8 @@ def build_adjudication_report(
             "A non-match is limited to the exact catalogue snapshot, identifier cross-match, and query scope recorded here.",
             "No combination of these catalogue non-matches establishes that a target is planet-free, eclipsing-binary-free, astrophysically quiet, or absent of a signal.",
             "PSCompPars membership can refer to discoveries made by methods other than transit; inspect each matched record's discovery method and facility.",
+            "AAVSO VSX matches are positional cross-identifications within the recorded radius; they are review flags, not proof of identity or cause.",
+            "A VSX non-match is limited to the queried catalogue snapshot and radius and does not establish that a target is non-variable.",
             "This report does not assess Exo.MAST TCE listings, public SPOC product availability, usable cadence, sensitivity, or event-window coverage.",
             "All source reports must have the exact same candidate-frame SHA-256; mismatched snapshots are rejected.",
         ],
@@ -221,6 +266,7 @@ def main() -> None:
     parser.add_argument("--exofop-audit", required=True, type=Path)
     parser.add_argument("--nea-audit", required=True, type=Path)
     parser.add_argument("--tess-eb-audit", required=True, type=Path)
+    parser.add_argument("--vsx-audit", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     report = build_adjudication_report(
@@ -228,6 +274,7 @@ def main() -> None:
         _read_json(args.exofop_audit),
         _read_json(args.nea_audit),
         _read_json(args.tess_eb_audit),
+        _read_json(args.vsx_audit) if args.vsx_audit else None,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

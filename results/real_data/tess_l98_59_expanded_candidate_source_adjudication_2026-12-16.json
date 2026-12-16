@@ -62,6 +62,25 @@
       "sha256": "699a689a7feda1d914f3ff8db637993c2cf7c0501a63a3c1638df9ed16ed2e1c",
       "vizier_server": "vizier.cfa.harvard.edu",
       "doi": "10.17909/t9-9gm4-fx30"
+    },
+    "aavso_vsx": {
+      "catalogue": "AAVSO International Variable Star Index (VSX)",
+      "catalogue_id": "B/vsx/vsx",
+      "catalogue_release": "VizieR B/vsx/vsx page reported Version 2026-10-18 when inspected 2026-12-16",
+      "positional_match_radius_arcsec": 5,
+      "query_response_sha256": "3855d710c5b82dce5b6c71f70f0de76e8eb77537315d74e5e432387258848e3e",
+      "mirror_order": [
+        "vizier.cfa.harvard.edu",
+        "vizier.idia.ac.za",
+        "vizier.nao.ac.jp"
+      ],
+      "selected_mirrors": [
+        "vizier.cfa.harvard.edu"
+      ],
+      "doi": null,
+      "catalogue_page": "https://vsx.aavso.org/",
+      "table_page": "https://vizier.cfa.harvard.edu/viz-bin/VizieR-3?-source=B/vsx/vsx",
+      "retrieved_at_utc": "2026-12-16T08:53:26.877241+00:00"
     }
   },
   "summary": {
@@ -71,14 +90,19 @@
     "tess_ebs_matches": 0,
     "targets_with_catalogue_review_flag": 1,
     "quiet_star_labels_assigned": 0,
-    "astrophysical_absence_labels_assigned": 0
+    "astrophysical_absence_labels_assigned": 0,
+    "aavso_vsx_positional_matches": 2,
+    "total_aavso_vsx_records": 2,
+    "targets_with_any_catalogue_review_flag": 2
   },
   "targets": [
     {
       "tic_id": "262710157",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "272232401",
@@ -91,43 +115,73 @@
         "discovery_year": 2021
       },
       "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
-      "review_flag": "PSCompPars TIC membership; imaging discovery, not a TESS transit confirmation"
+      "review_flag": "PSCompPars TIC membership; imaging discovery, not a TESS transit confirmation",
+      "aavso_vsx_match": {
+        "name": "ASAS J074912-7641.9",
+        "type": "ROT",
+        "spectral_type": "M3Ve",
+        "period_days": 2.827,
+        "angular_separation_arcsec": 0.10905170514897754,
+        "vizier_server": "vizier.cfa.harvard.edu"
+      },
+      "aavso_vsx_status": "positional_vsx_match_within_query_radius",
+      "aavso_vsx_match_count": 1
     },
     {
       "tic_id": "287488930",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "306472525",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "306574570",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "349374765",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "358168697",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_status": "no_vsx_entry_within_query_radius",
+      "aavso_vsx_match_count": 0
     },
     {
       "tic_id": "359912590",
       "exofop": "no_matching_entry_in_these_two_snapshots",
       "pscomppars": "no_matching_record_in_this_snapshot",
-      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0"
+      "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+      "aavso_vsx_match": {
+        "name": "Gaia DR3 5250413836504584576",
+        "type": "ROT",
+        "spectral_type": "M",
+        "period_days": null,
+        "angular_separation_arcsec": 0.012633047843222996,
+        "vizier_server": "vizier.cfa.harvard.edu"
+      },
+      "aavso_vsx_status": "positional_vsx_match_within_query_radius",
+      "aavso_vsx_match_count": 1
     }
   ],
   "interpretation_limits": [
@@ -136,6 +190,7 @@
     "PSCompPars membership is a TIC-level catalogue association; discovery method and facility must be inspected before interpreting it as transit evidence.",
     "TESS-EBs v1.0 is limited to 2-minute TESS light-curve files from Sectors 1-26 and is not a complete eclipsing-binary census.",
     "No catalogue non-match establishes that a target is planet-free, EB-free, quiet, or physically absent of a signal.",
-    "The cohort still requires variable-star/false-positive screening, Exo.MAST TCE listing checks, exact public SPOC product and sector verification, cadence/quality assessment, and independent selection review."
+    "The cohort still requires variable-star/false-positive screening, Exo.MAST TCE listing checks, exact public SPOC product and sector verification, cadence/quality assessment, and independent selection review.",
+    "The AAVSO VSX positional screen found two records within 5 arcseconds: TIC 272232401 / ASAS J074912-7641.9 (ROT, 2.827 d) and TIC 359912590 / Gaia DR3 5250413836504584576 (ROT, no period listed). These are catalogue review flags; positional proximity does not prove causality for a TESS signal."
   ]
 }
