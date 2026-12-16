@@ -1,0 +1,99 @@
+name: TESS L 98-59 expanded Exo.MAST TCE archive audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/manifests/tess_l98_59_expanded_exomast_tce_cohort_2026-12-16.json"
+      - "src/unseen/validate_tess_exomast_sector_manifest.py"
+      - "tests/test_validate_tess_exomast_sector_manifest.py"
+      - ".github/workflows/tess-l98-59-expanded-exomast-tce-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exomast-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project
+        run: python -m pip install -e .
+      - name: Validate frozen sector scope
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p "test_validate_tess_exomast_sector_manifest.py" -v
+          python -m unseen.validate_tess_exomast_sector_manifest \
+            --candidate-frame data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv \
+            --spoc-target-manifest data/manifests/tess_l98_59_expanded_spoc_product_cohort_2026-12-16.json \
+            --spoc-audit results/real_data/tess_l98_59_expanded_spoc_product_availability_2026-12-16.json \
+            --exomast-manifest data/manifests/tess_l98_59_expanded_exomast_tce_cohort_2026-12-16.json \
+            --output "$RUNNER_TEMP/tess_exomast_sector_scope_validation.json"
+      - name: Query Exo.MAST TCE listings and MAST product manifests for all eight TICs
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_exomast_reference_cohort \
+            --manifest data/manifests/tess_l98_59_expanded_exomast_tce_cohort_2026-12-16.json \
+            --timeout 30 \
+            --max-tce-entries-per-target 50 \
+            --output "$RUNNER_TEMP/tess_l98_59_expanded_exomast_tce_audit.json"
+      - name: Validate archive outcomes and evidence accounting
+        env:
+          RESULT_PATH: ${{ runner.temp }}/tess_l98_59_expanded_exomast_tce_audit.json
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          result = json.loads(Path(os.environ["RESULT_PATH"]).read_text())
+          assert result["target_count"] == 8
+          assert len(result["targets"]) == 8
+          allowed = {
+              "listing_unavailable_or_invalid",
+              "listing_response_unrecognized",
+              "no_tce_listed_for_selected_sectors",
+              "tce_metadata_retrieved",
+              "tce_entries_listed_metadata_unavailable_or_unverified",
+          }
+          for target in result["targets"]:
+              assert target["target_archive_status"] in allowed, target
+              assert target["unique_dvr_xml_product_count"] <= len(target["tce_records"])
+              assert target.get("selected_tce_entries_truncated") is not True
+              for record in target["tce_records"]:
+                  if record["metadata_status"] == "retrieved_target_verified":
+                      context = record["dvt_observation_context"]
+                      assert context["status"] in {
+                          "same_search_context_file_match",
+                          "different_search_context",
+                          "unparseable_dvt_observation_id",
+                          "missing_dvt_observation_id",
+                      }
+                      head = record["tce_csv_archive_head"]
+                      assert head["method"] == "HEAD"
+                      assert head["response_body_downloaded"] is False
+          print(json.dumps({
+              "cohort_id": result["cohort_id"],
+              "summary": result["summary"],
+              "target_statuses": [
+                  {"target_id": x["target_id"], "status": x["target_archive_status"],
+                   "tce_records": len(x["tce_records"])}
+                  for x in result["targets"]
+              ],
+          }, indent=2))
+          PY
+      - name: Upload metadata-only Exo.MAST audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-l98-59-expanded-exomast-tce-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess_l98_59_expanded_exomast_tce_audit.json
+          if-no-files-found: error
+          retention-days: 90
