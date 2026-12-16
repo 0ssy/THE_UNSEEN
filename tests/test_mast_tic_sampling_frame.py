@@ -64,6 +64,9 @@ class MastTicSamplingFrameTests(unittest.TestCase):
         def fake_query(request, timeout):
             calls.append(request)
             if request["service"] == "Mast.Catalogs.Filtered.Tic":
+                self.assertNotIn("page", request)
+                self.assertNotIn("pagesize", request)
+                self.assertNotIn("removenullcolumns", request)
                 payload = {"status": "COMPLETE", "data": [{"COUNT_BIG(*)": 3}]}
             else:
                 page = request["page"]
@@ -108,6 +111,9 @@ class MastTicSamplingFrameTests(unittest.TestCase):
         def fake_query(request, timeout):
             calls.append(request)
             if request["service"] == "Mast.Catalogs.Filtered.Tic.Position":
+                self.assertNotIn("page", request)
+                self.assertNotIn("pagesize", request)
+                self.assertNotIn("removenullcolumns", request)
                 self.assertEqual(request["params"]["columns"], "BIG_COUNTS(*)")
                 payload = {"status": "COMPLETE", "data": [{"BIG_COUNTS(*)": 3}]}
             else:
