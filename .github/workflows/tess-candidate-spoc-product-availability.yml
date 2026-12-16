@@ -59,6 +59,7 @@ jobs:
           import os
           import re
           from pathlib import Path
+          from astropy.io import fits
 
           root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
           raw_path = root / "raw_cohort_manifest.json"
@@ -67,6 +68,13 @@ jobs:
           states = {}
           errors = []
           targets = []
+
+          def normalized_id(value):
+              try:
+                  return str(int(float(value)))
+              except (TypeError, ValueError, OverflowError):
+                  return str(value or "").strip()
+
           for group, state in (
               ("observations", "public_spoc_products_retrieved"),
               ("unavailable_targets", "no_matching_public_spoc_products"),
@@ -83,33 +91,84 @@ jobs:
                   if group == "observations":
                       counts = item.get("selection_counts", {})
                       available_count = int(counts.get("available_public_exposure_product_count", 0))
+                      requested_tic = normalized_id(tic.split()[-1])
                       for source in item.get("source_files", []):
                           meta = source.get("mast_product_metadata", {})
                           filename = meta.get("product_filename")
                           uri = meta.get("data_uri")
                           if not filename or not uri or not str(uri).startswith("mast:TESS/product/"):
                               errors.append(f"{tic}: missing exact MAST product filename/dataURI")
+                          elif str(uri).rsplit("/", 1)[-1] != str(filename):
+                              errors.append(f"{tic}: MAST dataURI filename differs from productFilename")
                           if str(meta.get("author", "")).upper() != "SPOC":
                               errors.append(f"{tic}: selected product is not SPOC")
                           if str(meta.get("data_rights", "")).lower() != "public":
                               errors.append(f"{tic}: selected product is not public")
-                          if abs(float(meta.get("exptime_seconds") or 0) - 120.0) > 1e-6:
+                          try:
+                              exposure = float(meta.get("exptime_seconds") or 0)
+                          except (TypeError, ValueError):
+                              exposure = 0
+                          if abs(exposure - 120.0) > 1e-6:
                               errors.append(f"{tic}: selected product is not 120-second cadence")
+                          sector_value = meta.get("sequence_number") or meta.get("sector")
+                          try:
+                              sector = str(int(float(sector_value)))
+                          except (TypeError, ValueError, OverflowError):
+                              sector = ""
+                              errors.append(f"{tic}: selected product has no valid sector identifier")
+                          targetid = meta.get("targetid")
+                          if targetid is not None and normalized_id(targetid) != requested_tic:
+                              errors.append(f"{tic}: MAST targetid metadata does not match requested TIC")
                           for key in ("fits_sha256", "raw_csv_sha256"):
                               if not re.fullmatch(r"[0-9a-f]{64}", str(meta.get(key, ""))):
                                   errors.append(f"{tic}: invalid or missing {key}")
+
+                          csv_path = root / source.get("path", "")
+                          if not csv_path.is_file():
+                              errors.append(f"{tic}: downloaded CSV is missing: {source.get('path')}")
+                          elif hashlib.sha256(csv_path.read_bytes()).hexdigest() != meta.get("raw_csv_sha256"):
+                              errors.append(f"{tic}: downloaded CSV hash mismatch: {csv_path.name}")
+
+                          fits_candidates = list((root / "fits").rglob(str(filename or "")))
+                          if len(fits_candidates) != 1:
+                              errors.append(f"{tic}: expected exactly one downloaded FITS file for {filename}; found {len(fits_candidates)}")
+                              fits_flux_columns = []
+                          else:
+                              fits_path = fits_candidates[0]
+                              if hashlib.sha256(fits_path.read_bytes()).hexdigest() != meta.get("fits_sha256"):
+                                  errors.append(f"{tic}: downloaded FITS hash mismatch: {fits_path.name}")
+                              with fits.open(fits_path, memmap=True) as hdus:
+                                  headers = [hdu.header for hdu in hdus]
+                                  tic_values = {normalized_id(h.get("TICID")) for h in headers if h.get("TICID") is not None}
+                                  sector_values = {normalized_id(h.get("SECTOR")) for h in headers if h.get("SECTOR") is not None}
+                                  fits_flux_columns = {
+                                      str(name).upper()
+                                      for hdu in hdus
+                                      for name in (getattr(getattr(getattr(hdu, "data", None), "dtype", None), "names", None) or [])
+                                  }
+                              if requested_tic not in tic_values:
+                                  errors.append(f"{tic}: FITS TICID header does not verify requested target")
+                              if sector and sector not in sector_values:
+                                  errors.append(f"{tic}: FITS SECTOR header does not verify sector {sector}")
+                              if "PDCSAP_FLUX" not in fits_flux_columns:
+                                  errors.append(f"{tic}: FITS file lacks PDCSAP_FLUX despite the metadata claim")
+
+                          if meta.get("flux_semantics_verified") is not True or meta.get("flux_field") != "PDCSAP_FLUX":
+                              errors.append(f"{tic}: product lacks verified PDCSAP_FLUX")
                           products.append({
                               "product_filename": filename,
                               "data_uri": uri,
                               "obsid": meta.get("obsid"),
-                              "sector_id": meta.get("sequence_number") or meta.get("sector"),
-                              "exptime_seconds": meta.get("exptime_seconds"),
+                              "sector_id": int(sector) if sector else None,
+                              "exptime_seconds": exposure,
                               "author": meta.get("author"),
                               "data_rights": meta.get("data_rights"),
                               "fits_sha256": meta.get("fits_sha256"),
                               "processed_csv_sha256": meta.get("raw_csv_sha256"),
                               "flux_field": meta.get("flux_field"),
                               "flux_semantics_verified": meta.get("flux_semantics_verified"),
+                              "fits_header_tic_verified": bool(sector and requested_tic in (tic_values if len(fits_candidates) == 1 else set())),
+                              "fits_header_sector_verified": bool(sector and sector in (sector_values if len(fits_candidates) == 1 else set())),
                           })
                       cap = int(data["query_defaults"]["max_products_per_target"])
                       inventory_complete = available_count <= cap and len(products) == available_count
@@ -151,13 +210,17 @@ jobs:
                   "download_error_count": sum(t["availability_state"] == "archive_query_or_download_error" for t in targets),
                   "downloaded_product_count": sum(t.get("downloaded_product_count", 0) for t in targets),
                   "complete_product_inventories": sum(t.get("product_inventory_complete_within_query_scope", False) for t in targets),
+                  "verified_pdcsap_fits_count": sum(
+                      p.get("flux_field") == "PDCSAP_FLUX" and p.get("fits_header_tic_verified") and p.get("fits_header_sector_verified")
+                      for t in targets for p in t.get("products", [])
+                  ),
               },
               "interpretation_limits": [
                   "This is a current MAST archive-availability snapshot, not a historical availability record.",
                   "Only public SPOC 120-second light-curve products are queried; other cadences, authors, data products, and observing modes are outside scope.",
                   "The product cap is 50 per target. A target exceeding the cap has an incomplete downloaded product inventory even though MAST's returned sector list is recorded.",
-                  "No matching product or a failed download is an archive availability state, not evidence of no astronomical signal.",
-                  "PDCSAP_FLUX verification is recorded per FITS product; this workflow does not evaluate detections, non-detections, quietness, or detector performance."
+                  "A missing product or a failed download is an archive availability state, not evidence of no astronomical signal.",
+                  "PDCSAP_FLUX is checked against the actual FITS binary-table column, and downloaded FITS/CSV bytes are re-hashed; this workflow does not evaluate detections, non-detections, quietness, or detector performance."
               ],
               "errors": errors
           }
