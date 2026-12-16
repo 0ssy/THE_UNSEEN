@@ -374,6 +374,110 @@ jobs:
               print(json.dumps(report, indent=2))
           PY
 
+      - name: Download exact DVR XML and verify TCE number against XML
+        env:
+          PYTHONPATH: src
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+          from urllib.parse import parse_qs, urlparse
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          audit_path = root / "tess_exomast_candidate_cohort_audit.json"
+          audit = json.loads(audit_path.read_text(encoding="utf-8"))
+          if audit.get("audit_status") != "queried":
+              raise SystemExit("No product-backed sector scope was available for the Exo.MAST audit.")
+          verified_records = []
+          skipped_records = []
+          for target in audit.get("audit", {}).get("targets", []):
+              for record in target.get("tce_records", []):
+                  product = record.get("dvr_xml_product")
+                  if not product:
+                      continue
+                  context = record.get("dvt_observation_context", {})
+                  if (
+                      record.get("metadata_status") != "retrieved_target_verified"
+                      or context.get("status") != "same_search_context_file_match"
+                  ):
+                      skipped_records.append({
+                          "target_id": target["target_id"],
+                          "listing_entry": record.get("listing_entry"),
+                          "reason": "DVT observation file context was not exact; no XML candidate identity claim made."
+                      })
+                      continue
+                  tce_number = int(record["tce_number"])
+                  data_uri = product.get("data_uri")
+                  if not isinstance(data_uri, str) or not data_uri.startswith("mast:TESS/product/"):
+                      raise SystemExit("Exo.MAST-linked DVR XML did not provide an exact MAST dataURI.")
+                  slug = target["target_id"].replace(" ", "_")
+                  xml_path = root / f"tce_dvr_{slug}_tce{tce_number}.xml"
+                  card_path = root / f"tce_dvr_{slug}_tce{tce_number}_evidence_card.json"
+                  manifest_path = root / f"tce_dvr_{slug}_tce{tce_number}_download_manifest.json"
+                  subprocess.run([
+                      sys.executable, "-m", "unseen.download_tess_dvr_product",
+                      "--data-uri", data_uri,
+                      "--xml-output", str(xml_path),
+                      "--planet-number", str(tce_number),
+                      "--card-output", str(card_path),
+                      "--manifest-output", str(manifest_path),
+                  ], check=True)
+                  card = json.loads(card_path.read_text(encoding="utf-8"))
+                  manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                  case = card["evidence_case"]
+                  provenance = case["provenance"]
+                  selected = provenance["selected_tce"]
+                  source_uri = parse_qs(urlparse(provenance.get("source_url", "")).query).get("uri", [""])[0]
+                  checks = {
+                      "target_id_matches": case.get("target_id") == target["target_id"],
+                      "xml_planet_number_matches_tce_number": int(selected.get("planet_number", 0)) == tce_number,
+                      "candidate_present_is_upstream": case.get("signal", {}).get("candidate_present") is True,
+                      "independent_validation_not_claimed": case.get("signal", {}).get("independent_validation") is False,
+                      "exact_data_uri_matches": manifest.get("mast_data_uri") == data_uri == source_uri,
+                      "downloaded_xml_hash_matches_card": manifest.get("file_sha256") == provenance.get("product_file_sha256"),
+                  }
+                  if not all(checks.values()):
+                      raise SystemExit("XML-level TCE linkage check failed: " + json.dumps(checks, sort_keys=True))
+                  verified_records.append({
+                      "target_id": target["target_id"],
+                      "listing_entry": record["listing_entry"],
+                      "tce_number": tce_number,
+                      "dvr_product_filename": product.get("product_filename"),
+                      "mast_data_uri": data_uri,
+                      "xml_sha256": manifest["file_sha256"],
+                      "xml_planet_number": selected.get("planet_number"),
+                      "all_transits_fit_full_convergence": selected.get("all_transits_fit_full_convergence"),
+                      "period_days": case.get("signal", {}).get("period_days"),
+                      "duration_hours": case.get("signal", {}).get("duration_hours"),
+                      "detection_statistic": case.get("signal", {}).get("detection_statistic"),
+                      "signal_status": card.get("assessment", {}).get("signal_status"),
+                      "observation_quality": card.get("assessment", {}).get("observation_quality"),
+                      "checks": checks,
+                      "scientific_scope": "XML-level TCE number correspondence only; not planet confirmation or independent validation."
+                  })
+          report = {
+              "schema_version": "1.0",
+              "verified_tce_xml_count": len(verified_records),
+              "verified_records": verified_records,
+              "skipped_records": skipped_records,
+              "interpretation_limits": [
+                  "The XML is an upstream SPOC DV product associated with a TCE; it is not a confirmed planet.",
+                  "The selected XML planetNumber is checked against the Exo.MAST TCE number, but the pipeline result is not independent validation.",
+                  "Observation completeness, calibrated sensitivity, noise, and event-window coverage remain unknown from this XML alone.",
+                  "No TCE listing or unavailable DVR XML is an archive state, not an astrophysical non-detection."
+              ]
+          }
+          (root / "tess_candidate_tce_xml_linkage.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8"
+          )
+          print(json.dumps(report, indent=2))
+          PY
+
       - name: Upload MAST product availability evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -384,5 +488,9 @@ jobs:
             ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_spoc_product_availability.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tess_exomast_candidate_cohort_manifest.json
             ${{ runner.temp }}/tess-candidate-spoc/raw/tess_exomast_candidate_cohort_audit.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_tce_xml_linkage.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*.xml
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*_evidence_card.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tce_dvr_*_download_manifest.json
           if-no-files-found: warn
           retention-days: 90
