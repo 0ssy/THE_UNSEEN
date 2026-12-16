@@ -58,6 +58,7 @@ unseen-audit-nea-tic-membership = "unseen.nea_tic_membership_audit:main"
 
 
 unseen-audit-tess-exoplanet-archive-membership = "unseen.tess_exoplanet_archive_membership:main"
+unseen-audit-tess-eb-catalogue-membership = "unseen.tess_eb_catalogue_membership_audit:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
