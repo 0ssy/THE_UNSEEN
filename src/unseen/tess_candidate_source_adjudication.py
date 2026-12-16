@@ -213,6 +213,9 @@ def build_adjudication_report(
             "aavso_vsx": (
                 {
                     "catalogue_id": vsx_audit.get("source", {}).get("catalogue_id"),
+                    "catalogue_page": vsx_audit.get("source", {}).get("catalogue_page"),
+                    "table_page": vsx_audit.get("source", {}).get("table_page"),
+                    "catalogue_release": vsx_audit.get("source", {}).get("catalogue_release"),
                     "query_response_sha256": vsx_audit.get("source", {}).get("query_response_sha256"),
                     "positional_match_radius_arcsec": vsx_audit.get("source", {}).get("positional_match_radius_arcsec"),
                     "mirror_order": vsx_audit.get("source", {}).get("mirror_order"),
