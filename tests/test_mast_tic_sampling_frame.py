@@ -142,7 +142,7 @@ class MastTicSamplingFrameTests(unittest.TestCase):
                     {item["paramName"] for item in request["params"]["filters"]},
                     {"Teff", "ra", "dec"},
                 )
-                payload = {"status": "COMPLETE", "data": [{"Column1": 3}]}
+                payload = {"status": "COMPLETE", "data": [{"Column1": 4}]}
             else:
                 self.assertEqual(request["service"], "Mast.Catalogs.Filtered.Tic.Rows")
                 self.assertEqual(request["page"], 1)
