@@ -85,20 +85,18 @@ def validate_position(position: object | None) -> dict | None:
 
 
 def build_request(
-    service: str, columns: str, filters: list[dict], page: int, pagesize: int,
-    position: dict | None = None,
+    service: str, columns: str, filters: list[dict], page: int | None = None,
+    pagesize: int | None = None, position: dict | None = None,
 ) -> dict:
     params = {"columns": columns, "filters": filters}
     if position is not None:
         params.update(position)
-    return {
-        "service": service,
-        "format": "json",
-        "params": params,
-        "page": page,
-        "pagesize": pagesize,
-        "removenullcolumns": False,
-    }
+    request = {"service": service, "format": "json", "params": params}
+    if page is not None:
+        request["page"] = page
+    if pagesize is not None:
+        request["pagesize"] = pagesize
+    return request
 
 
 def mast_query(request_payload: dict, timeout: float = 60.0) -> tuple[dict, bytes]:
@@ -185,7 +183,7 @@ def run(
     )
     count_column = "BIG_COUNTS(*)" if position is not None else "COUNT_BIG(*)"
     count_request = build_request(
-        count_service, count_column, filters, 1, 1, position=position
+        count_service, count_column, filters, position=position
     )
     count_response, count_raw = query_fn(count_request, timeout)
     (output_dir / "mast_count_response.json").write_bytes(count_raw)
