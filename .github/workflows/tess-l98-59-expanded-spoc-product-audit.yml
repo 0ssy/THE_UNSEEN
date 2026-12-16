@@ -63,7 +63,6 @@ jobs:
         run: |
           python -m unseen.fetch_tess_cohort \
             --target-manifest data/manifests/tess_l98_59_expanded_spoc_product_cohort_2026-12-16.json \
-            --candidate-frame data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv \
             --output-dir data/raw/tess-l98-59-expanded-spoc-products-2026-12-16 \
             --author SPOC \
             --exptime-seconds 120 \
@@ -77,6 +76,7 @@ jobs:
           python -m unseen.audit_tess_spoc_product_cohort \
             --raw-manifest data/raw/tess-l98-59-expanded-spoc-products-2026-12-16/raw_cohort_manifest.json \
             --target-manifest data/manifests/tess_l98_59_expanded_spoc_product_cohort_2026-12-16.json \
+            --candidate-frame data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv \
             --output-dir data/raw/tess-l98-59-expanded-spoc-products-2026-12-16 \
             --output data/raw/tess-l98-59-expanded-spoc-products-2026-12-16/tess_spoc_product_availability_audit.json
 
