@@ -50,7 +50,7 @@ scientific cohort definition):
 Install the project and dependencies, then run:
 
 ```bash
-unseen-build-tess-tic-sampling-frame \
+unseen-build-tess-tic-query-plan-frame \
   --query-plan data/manifests/tess_tic_sampling_query_plan.json \
   --output-dir data/raw/tess_tic_sampling_frame/v1
 ```
