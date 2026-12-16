@@ -296,3 +296,6 @@ python -m unseen.evaluate_independent_benchmark --dataset-dir data/benchmark/ood
 ```
 
 This is a synthetic out-of-generator stress test, not real-astronomy generalisation. In the 1,000-case run, accuracy was 0.996 but balanced accuracy was 0.7993 and macro F1 0.7983; UERE made zero false-absence predictions but also recovered neither of the two scoped-absence labels (recall 0/2). The label oracle and frozen UERE profile use different quality thresholds, which is documented alongside the full confusion matrix in [IB1-OOD1](docs/ib1_ood_stress.md) and [the saved results](results/independent_benchmark/ib1_ood_stress_summary.json). Do not tune the frozen profile on this test set.
+
+
+The two TICs retained by the L 98-59 matched-parameter screen now have a separate [public SPOC product availability audit](docs/tess_candidate_spoc_product_availability.md). It records exact public 120-second SPOC product URIs, sector metadata, FITS/CSV hashes, and per-target archive states without interpreting missing products as astrophysical non-detections.
