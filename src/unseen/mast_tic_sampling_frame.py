@@ -98,7 +98,6 @@ def validate_position(position: object | None) -> dict | None:
 
 def position_bbox_filters(position: dict) -> list[dict]:
     """Return conservative RA/Dec bounds for a spherical cone search."""
-    ra = math.radians(position["ra"])
     dec = math.radians(position["dec"])
     radius = math.radians(position["radius"])
     dec_min = max(-90.0, position["dec"] - position["radius"])
