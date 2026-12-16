@@ -130,6 +130,12 @@ def build_sampling_frame(
     if errors:
         raise ValueError("Invalid TIC query plan: " + "; ".join(errors))
 
+    output_dir = Path(output_dir)
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise FileExistsError(
+            f"Output directory is not empty: {output_dir}. Use a new directory for each frozen query."
+        )
+
     if service_request is None:
         from astroquery.mast import Mast
         service_request = Mast.service_request
@@ -180,11 +186,6 @@ def build_sampling_frame(
             "selection_source_url": MAST_API_URL,
         })
 
-    output_dir = Path(output_dir)
-    if output_dir.exists() and any(output_dir.iterdir()):
-        raise FileExistsError(
-            f"Output directory is not empty: {output_dir}. Use a new directory for each frozen query."
-        )
     output_dir.mkdir(parents=True, exist_ok=True)
     csv_path = output_dir / "tess_tic_sampling_frame.csv"
     json_path = output_dir / "tess_tic_sampling_frame_rows.json"
