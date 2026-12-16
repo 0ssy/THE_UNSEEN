@@ -188,7 +188,7 @@ def build_adjudication_report(
         })
 
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "report_status": "completed",
         "candidate_frame": {
             "path": str(candidate_frame),
