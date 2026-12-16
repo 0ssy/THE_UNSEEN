@@ -1,0 +1,177 @@
+name: TESS candidate target public SPOC product availability audit
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/tess-candidate-spoc-product-availability.yml"
+      - "data/manifests/tess_l98_59_matched_tic_archive_audit.v1.json"
+      - "src/unseen/fetch_tess_cohort.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-public-spoc-products:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install THE UNSEEN
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+
+      - name: Run fetcher regression tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_fetch_tess_cohort.py" -v
+
+      - name: Query MAST and download public 120-second SPOC products
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.fetch_tess_cohort \
+            --target-manifest data/manifests/tess_l98_59_matched_tic_archive_audit.v1.json \
+            --output-dir "$RUNNER_TEMP/tess-candidate-spoc/raw" \
+            --author SPOC \
+            --exptime-seconds 120 \
+            --max-products-per-target 50
+
+      - name: Validate exact product provenance and build availability report
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "tess-candidate-spoc" / "raw"
+          raw_path = root / "raw_cohort_manifest.json"
+          data = json.loads(raw_path.read_text(encoding="utf-8"))
+          expected = {"TIC 306472525", "TIC 306574570"}
+          states = {}
+          errors = []
+          targets = []
+          for group, state in (
+              ("observations", "public_spoc_products_retrieved"),
+              ("unavailable_targets", "no_matching_public_spoc_products"),
+              ("download_errors", "archive_query_or_download_error"),
+          ):
+              for item in data[group]:
+                  tic = item["target_id"]
+                  if tic in states:
+                      errors.append(f"{tic}: appears in more than one result state")
+                  states[tic] = state
+                  if group == "download_errors":
+                      errors.append(f"{tic}: {item.get('error_type')}: {item.get('error')}")
+                  products = []
+                  if group == "observations":
+                      counts = item.get("selection_counts", {})
+                      available_count = int(counts.get("available_public_exposure_product_count", 0))
+                      for source in item.get("source_files", []):
+                          meta = source.get("mast_product_metadata", {})
+                          filename = meta.get("product_filename")
+                          uri = meta.get("data_uri")
+                          if not filename or not uri or not str(uri).startswith("mast:TESS/product/"):
+                              errors.append(f"{tic}: missing exact MAST product filename/dataURI")
+                          if str(meta.get("author", "")).upper() != "SPOC":
+                              errors.append(f"{tic}: selected product is not SPOC")
+                          if str(meta.get("data_rights", "")).lower() != "public":
+                              errors.append(f"{tic}: selected product is not public")
+                          if abs(float(meta.get("exptime_seconds") or 0) - 120.0) > 1e-6:
+                              errors.append(f"{tic}: selected product is not 120-second cadence")
+                          for key in ("fits_sha256", "raw_csv_sha256"):
+                              if not re.fullmatch(r"[0-9a-f]{64}", str(meta.get(key, ""))):
+                                  errors.append(f"{tic}: invalid or missing {key}")
+                          products.append({
+                              "product_filename": filename,
+                              "data_uri": uri,
+                              "obsid": meta.get("obsid"),
+                              "sector_id": meta.get("sequence_number") or meta.get("sector"),
+                              "exptime_seconds": meta.get("exptime_seconds"),
+                              "author": meta.get("author"),
+                              "data_rights": meta.get("data_rights"),
+                              "fits_sha256": meta.get("fits_sha256"),
+                              "processed_csv_sha256": meta.get("raw_csv_sha256"),
+                              "flux_field": meta.get("flux_field"),
+                              "flux_semantics_verified": meta.get("flux_semantics_verified"),
+                          })
+                      cap = int(data["query_defaults"]["max_products_per_target"])
+                      inventory_complete = available_count <= cap and len(products) == available_count
+                      targets.append({
+                          "target_id": tic,
+                          "availability_state": state,
+                          "available_public_120s_spoc_product_count": available_count,
+                          "available_sector_ids_from_mast_search": counts.get("available_public_exposure_sector_ids", []),
+                          "downloaded_product_count": len(products),
+                          "product_inventory_complete_within_query_scope": inventory_complete,
+                          "product_cap": cap,
+                          "products": products,
+                          "interpretation": "Product availability only; this does not establish a quiet star, a non-detection, or astrophysical absence."
+                      })
+                  else:
+                      targets.append({
+                          "target_id": tic,
+                          "availability_state": state,
+                          "selection_counts": item.get("selection_counts"),
+                          "interpretation": item.get("interpretation", "No matching public product in the requested MAST search scope; not an astrophysical non-detection.")
+                      })
+          missing = expected - set(states)
+          extra = set(states) - expected
+          if missing:
+              errors.append(f"Missing target result states: {sorted(missing)}")
+          if extra:
+              errors.append(f"Unexpected target result states: {sorted(extra)}")
+          report = {
+              "schema_version": "1.0",
+              "source_manifest_sha256": data["target_manifest_sha256"],
+              "retrieval_started_at_utc": data["retrieval_started_at_utc"],
+              "retrieved_at_utc": data["retrieved_at_utc"],
+              "query_scope": data["query_defaults"],
+              "target_results": targets,
+              "summary": {
+                  "requested_target_count": len(expected),
+                  "retrieved_target_count": sum(t["availability_state"] == "public_spoc_products_retrieved" for t in targets),
+                  "no_matching_public_product_count": sum(t["availability_state"] == "no_matching_public_spoc_products" for t in targets),
+                  "download_error_count": sum(t["availability_state"] == "archive_query_or_download_error" for t in targets),
+                  "downloaded_product_count": sum(t.get("downloaded_product_count", 0) for t in targets),
+                  "complete_product_inventories": sum(t.get("product_inventory_complete_within_query_scope", False) for t in targets),
+              },
+              "interpretation_limits": [
+                  "This is a current MAST archive-availability snapshot, not a historical availability record.",
+                  "Only public SPOC 120-second light-curve products are queried; other cadences, authors, data products, and observing modes are outside scope.",
+                  "The product cap is 50 per target. A target exceeding the cap has an incomplete downloaded product inventory even though MAST's returned sector list is recorded.",
+                  "No matching product or a failed download is an archive availability state, not evidence of no astronomical signal.",
+                  "PDCSAP_FLUX verification is recorded per FITS product; this workflow does not evaluate detections, non-detections, quietness, or detector performance."
+              ],
+              "errors": errors
+          }
+          output = root / "tess_candidate_spoc_product_availability.json"
+          output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print(json.dumps(report["summary"], indent=2))
+          if errors:
+              raise SystemExit("\n".join(errors))
+          PY
+
+      - name: Upload MAST product availability evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-candidate-spoc-product-availability-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tess-candidate-spoc/raw/raw_cohort_manifest.json
+            ${{ runner.temp }}/tess-candidate-spoc/raw/tess_candidate_spoc_product_availability.json
+          if-no-files-found: warn
+          retention-days: 90
