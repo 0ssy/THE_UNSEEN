@@ -48,6 +48,9 @@ def validate_spoc_product_cohort(
         raise ValueError("Every target-manifest row must contain a non-empty target_id.")
     if len(target_ids) != len(set(target_ids)):
         raise ValueError("Target manifest contains duplicate target IDs.")
+    expected_candidate_filename = targets_manifest.get("candidate_frame_csv")
+    if expected_candidate_filename and Path(str(expected_candidate_filename)).name != candidate_frame_path.name:
+        raise ValueError("Candidate-frame path does not match the filename recorded in the target manifest.")
     candidate_frame_hash = _sha256(candidate_frame_path)
     if candidate_frame_hash != targets_manifest.get("candidate_frame_csv_sha256"):
         raise ValueError("Candidate-frame CSV bytes do not match the target manifest SHA-256.")
