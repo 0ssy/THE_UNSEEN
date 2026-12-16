@@ -1,0 +1,27 @@
+# TESS candidate-target SPOC product availability audit
+
+## Scope
+
+This audit follows the two TICs retained in the L 98-59 matched-parameter sampling frame:
+
+- TIC 306472525
+- TIC 306574570
+
+The target manifest records the exact sampling-frame CSV digest and the ExoFOP TOI/CTOI and NASA Exoplanet Archive PSCompPars snapshot digests used in the initial membership checks. Both TICs were unmatched in those specific snapshots. That status is not a quiet-star, planet-free, or astrophysical non-detection label.
+
+## Reproduction
+
+The workflow `.github/workflows/tess-candidate-spoc-product-availability.yml` runs the existing TESS cohort fetcher against the manifest. It queries public SPOC 120-second light-curve products across all returned sectors, downloads up to 50 products per target, and records exact product filenames, MAST dataURIs, observation IDs, sector metadata, FITS hashes, processed CSV hashes, and flux-column semantics.
+
+It produces a metadata-only `tess_candidate_spoc_product_availability.json` report. The artifact includes the raw retrieval manifest and the summary. If a target has no matching public product, it is recorded as an archive-availability state. A retrieval error remains an error state and blocks a successful audit.
+
+## Interpretation limits
+
+- The query is a current MAST snapshot, not historical proof of when a product first became public.
+- Scope is limited to public SPOC 120-second light curves; other cadences, authors, and product types are not assessed.
+- The 50-product cap is explicit. If a target has more matching products than the cap, the downloaded product inventory is marked incomplete.
+- A missing product or failed download is not a non-detection and is not evidence of astrophysical absence.
+- This is a product-availability and provenance check, not a quiet-star certification, detector evaluation, or completeness measurement.
+- The target-selection screen is purposive and local to L 98-59; it is not a representative stellar sample.
+
+A later cohort freeze still requires independent review of target-selection criteria, the complete relevant catalogue checks (including TCE and false-positive/variable-star sources), exact sector/product coverage, and a signed-off evidence manifest.
