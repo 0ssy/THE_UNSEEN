@@ -121,7 +121,7 @@ def query_vsx_membership(
         try:
             client = vizier_factory(
                 columns=["**"],
-                row_limit=100,
+                row_limit=-1,
                 timeout=120,
                 vizier_server=mirror,
             )
