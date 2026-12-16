@@ -155,7 +155,7 @@ def run(
     position = validate_position(position)
     excluded_ids = []
     for value in exclude_tic_ids or []:
-        match = re.fullmatch(r"(?:TIC\\s*)?([0-9]{1,16})", str(value).strip(), flags=re.IGNORECASE)
+        match = re.fullmatch(r"(?:TIC\s*)?([0-9]{1,16})", str(value).strip(), flags=re.IGNORECASE)
         if not match:
             raise ValueError(f"Invalid excluded TIC identifier: {value!r}")
         excluded_ids.append(match.group(1))
