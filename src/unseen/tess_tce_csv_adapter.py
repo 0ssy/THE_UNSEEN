@@ -1,7 +1,8 @@
 """Convert one schema-verified TESS SPOC TCE CSV row into a UERE evidence card.
 
-Only the exact supported current schema fingerprint is mapped. Known legacy
-schemas and unknown headers are rejected rather than guessed.
+Only exact reviewed schema fingerprints are accepted. Any explicitly listed
+unmapped columns are retained as raw values and are never semantically guessed.
+Known legacy schemas and unknown headers are rejected.
 """
 from __future__ import annotations
 
@@ -80,6 +81,11 @@ def _resolve_schema(columns, header_line, registry_path):
         if len(columns) != schema.get("column_count"):
             raise UnsupportedTceCsvSchemaError("TCE CSV header column count does not match its registry entry.")
         missing = sorted(set(schema.get("required_columns", [])) - set(columns))
+        missing_unmapped = sorted(set(schema.get("unmapped_columns", [])) - set(columns))
+        if missing_unmapped:
+            raise UnsupportedTceCsvSchemaError(
+                f"Registered unmapped columns are missing from the header: {missing_unmapped}"
+            )
         if missing:
             raise UnsupportedTceCsvSchemaError(
                 f"Supported TCE CSV schema is missing required columns: {missing}"
@@ -278,6 +284,12 @@ def build_tce_csv_evidence(
         "The observed transit count is a count, not a coverage fraction or completeness estimate.",
         "The standardized period, epoch, duration, and depth are DV all-transits-fit values, not a separately recovered TPS search ephemeris.",
     ]
+    unmapped_columns = list(schema.get("unmapped_columns", []))
+    if unmapped_columns:
+        notes.append(
+            "This reviewed header includes additional columns that are not defined in the official field-description document; they are preserved as raw values only and are not interpreted: "
+            + ", ".join(unmapped_columns)
+        )
     if fit_converged is not True:
         notes.append(
             "The all-transits fit is not reported as converged; fitted period, epoch, duration, and depth are retained as source values but not promoted to standardized signal fields."
@@ -317,6 +329,14 @@ def build_tce_csv_evidence(
         for key in selected_source_columns
         if key in mapping
     }
+    unmapped_source_fields = {
+        column: (
+            None
+            if row.get(column) is None or str(row.get(column)).strip().casefold() in MISSING_TOKENS
+            else str(row.get(column)).strip()
+        )
+        for column in schema.get("unmapped_columns", [])
+    }
     target_id = f"TIC {ticid}"
     investigation_id = f"TESS-TCECSV-{source_tce_id}"
     observation = ObservationMetrics(
@@ -355,6 +375,8 @@ def build_tce_csv_evidence(
         "selector": {"tce_id": tce_id, "row_index": row_index, "tic_id": selector_tic_id, "tce_number": selector_tce_number},
         "source_fields": raw_source_fields,
         "source_semantics": schema["field_mapping"],
+        "unmapped_source_columns": list(schema.get("unmapped_columns", [])),
+        "unmapped_source_fields": unmapped_source_fields,
         "full_raw_csv_row_saved": False,
         "independent_validation": False,
         "observation_metrics_interpretation": {
@@ -407,6 +429,7 @@ def build_tce_csv_evidence(
             "adapter_version": "uere-tess-tce-csv-adapter-v0.1.0",
             "schema_id": schema["schema_id"],
             "schema_header_sha256": header_sha256,
+            "unmapped_source_columns": list(schema.get("unmapped_columns", [])),
             "selected_row_index_zero_based": selected_index,
             "full_raw_csv_row_saved": False,
         },
