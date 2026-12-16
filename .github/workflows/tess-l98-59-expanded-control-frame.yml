@@ -137,7 +137,7 @@ jobs:
           PYTHONPATH: src
         run: python -m unittest discover -s tests -p "test_tess_eb_catalogue_membership_audit.py" -v
 
-      - name: Audit candidate TICs against the VizieR TAP mirror of TESS-EBs v1.0
+      - name: Audit candidate TICs against the VizieR catalogue mirror of TESS-EBs v1.0
         id: tess_eb_audit
         continue-on-error: true
         env:
