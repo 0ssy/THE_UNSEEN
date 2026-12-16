@@ -22,6 +22,10 @@ class MastTicSamplingFrameTests(unittest.TestCase):
             validate_filters([])
         with self.assertRaises(ValueError):
             validate_filters([{"paramName": "Tmag", "values": []}])
+        self.assertEqual(
+            validate_filters([{"paramName": "TIC ID", "freeText": "%201234%"}])[0]["values"],
+            [],
+        )
 
     def test_extracts_count_and_rows(self):
         self.assertEqual(_extract_count({"status": "COMPLETE", "data": [{"COUNT_BIG(*)": 42}]}), 42)
