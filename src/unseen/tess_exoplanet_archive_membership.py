@@ -165,6 +165,7 @@ def audit_tic_planet_membership(
     for batch_index in range(0, len(tic_ids), batch_size):
         batch = tic_ids[batch_index:batch_index + batch_size]
         query = build_adql_query(batch)
+        queried_at = datetime.now(timezone.utc).isoformat()
         raw = query_fn(query, timeout)
         if not isinstance(raw, bytes):
             raise TypeError("query_fn must return raw response bytes.")
@@ -177,7 +178,7 @@ def audit_tic_planet_membership(
             "requested_tic_count": len(batch),
             "requested_tic_ids": batch,
             "query": query,
-            "queried_at_utc": datetime.now(timezone.utc).isoformat(),
+            "queried_at_utc": queried_at,
             "response_bytes": len(raw),
             "response_sha256": sha256_bytes(raw),
             "raw_snapshot_file": str(Path("raw_snapshots") / snapshot_name),
