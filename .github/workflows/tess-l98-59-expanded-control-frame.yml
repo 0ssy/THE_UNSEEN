@@ -49,6 +49,7 @@ jobs:
             --selection-source-url "https://heasarc.gsfc.nasa.gov/docs/tess/Target-Pixel-File-Tutorial.html; https://mast.stsci.edu/api/v0/pyex.html" \
             --columns "ID,ra,dec,Tmag,Teff,logg,rad,mass,e_Teff,e_logg" \
             --position-ra 124.5319 --position-dec -68.3130 --position-radius 10.0 \
+            --timeout 120 \
             --exclude-tic 307210830 \
             --output-dir data/raw/mast-l98-59-expanded-matched-control-frame
 
