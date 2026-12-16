@@ -1,6 +1,9 @@
 name: TESS candidate target public SPOC product availability audit
 
 on:
+  push:
+    branches:
+      - research/tess-candidate-spoc-availability-audit
   pull_request:
     paths:
       - ".github/workflows/tess-candidate-spoc-product-availability.yml"
