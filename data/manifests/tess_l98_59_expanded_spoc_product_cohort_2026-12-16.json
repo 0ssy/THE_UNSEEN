@@ -1,0 +1,211 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_L98_59_EXPANDED_8_CANDIDATE_POOL_2026_12_16",
+  "candidate_frame_csv": "tess_l98_59_expanded_candidate_frame_2026-12-16.csv",
+  "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+  "candidate_frame_manifest_sha256": "frozen TIC frame query manifest is recorded in results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json",
+  "selection_protocol": {
+    "center_ra_deg": 124.5319,
+    "center_dec_deg": -68.313,
+    "radius_deg": 10,
+    "filters": {
+      "Teff_kelvin": [
+        3200,
+        3700
+      ],
+      "logg": [
+        4.6,
+        5.3
+      ],
+      "Tmag": [
+        8.4,
+        10.4
+      ]
+    },
+    "excluded_anchor_tic": "307210830",
+    "rationale": "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen.",
+    "selection_source_url": "https://heasarc.gsfc.nasa.gov/docs/tess/Target-Pixel-File-Tutorial.html; https://mast.stsci.edu/api/v0/pyex.html"
+  },
+  "source_screen_summary": {
+    "exofop_toi_ctoi_matches": 0,
+    "pscomppars_matches": 1,
+    "tess_ebs_matches": 0,
+    "aavso_vsx_positional_matches": 2,
+    "review_required_tics": [
+      "TIC 272232401",
+      "TIC 359912590"
+    ],
+    "note": "Catalogue non-matches are source/snapshot scoped. This is a candidate pool, not a quiet-star or EB-free cohort."
+  },
+  "targets": [
+    {
+      "target_id": "TIC 262710157",
+      "selection_rationale": "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen.",
+      "selection_metadata": {
+        "tic_id": "262710157",
+        "ra_deg": 135.41232633623,
+        "dec_deg": -72.6713166188703,
+        "tmag": 10.2724,
+        "teff_kelvin": 3506,
+        "logg": 4.81503,
+        "radius_solar": 0.412724,
+        "mass_solar": 0.405768,
+        "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+        "catalogue_review": {
+          "exofop": "no_matching_entry_in_these_two_snapshots",
+          "pscomppars": "no_matching_record_in_this_snapshot",
+          "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+          "vsx": "no_vsx_entry_within_query_radius"
+        }
+      }
+    },
+    {
+      "target_id": "TIC 272232401",
+      "selection_rationale": "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen.",
+      "selection_metadata": {
+        "tic_id": "272232401",
+        "ra_deg": 117.302823208137,
+        "dec_deg": -76.7018639141569,
+        "tmag": 8.94488,
+        "teff_kelvin": 3397,
+        "logg": 4.83815,
+        "radius_solar": 0.38757,
+        "mass_solar": 0.377382,
+        "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+        "catalogue_review": {
+          "exofop": "no_matching_entry_in_these_two_snapshots",
+          "pscomppars": "matched_noncontroversial_pscomppars_record",
+          "known_association": "COCONUTS-2 b (imaging)",
+          "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+          "vsx": "ASAS J074912-7641.9 (ROT, 2.827 d, 0.109 arcsec)"
+        }
+      }
+    },
+    {
+      "target_id": "TIC 287488930",
+      "selection_rationale": "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen.",
+      "selection_metadata": {
+        "tic_id": "287488930",
+        "ra_deg": 123.427440804402,
+        "dec_deg": -76.1301128072516,
+        "tmag": 9.62718,
+        "teff_kelvin": 3451,
+        "logg": 4.83006,
+        "radius_solar": 0.396308,
+        "mass_solar": 0.387306,
+        "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+        "catalogue_review": {
+          "exofop": "no_matching_entry_in_these_two_snapshots",
+          "pscomppars": "no_matching_record_in_this_snapshot",
+          "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+          "vsx": "no_vsx_entry_within_query_radius"
+        }
+      }
+    },
+    {
+      "target_id": "TIC 306472525",
+      "selection_rationale": "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen.",
+      "selection_metadata": {
+        "tic_id": "306472525",
+        "ra_deg": 118.477186924671,
+        "dec_deg": -70.3694120939392,
+        "tmag": 10.1413,
+        "teff_kelvin": 3675,
+        "logg": 4.75775,
+        "radius_solar": 0.476837,
+        "mass_solar": 0.474703,
+        "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+        "catalogue_review": {
+          "exofop": "no_matching_entry_in_these_two_snapshots",
+          "pscomppars": "no_matching_record_in_this_snapshot",
+          "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+          "vsx": "no_vsx_entry_within_query_radius"
+        }
+      }
+    },
+    {
+      "target_id": "TIC 306574570",
+      "selection_rationale": "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen.",
+      "selection_metadata": {
+        "tic_id": "306574570",
+        "ra_deg": 119.385557849769,
+        "dec_deg": -71.2482874990861,
+        "tmag": 9.90152,
+        "teff_kelvin": 3320,
+        "logg": 4.74009,
+        "radius_solar": 0.496934,
+        "mass_solar": 0.495017,
+        "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+        "catalogue_review": {
+          "exofop": "no_matching_entry_in_these_two_snapshots",
+          "pscomppars": "no_matching_record_in_this_snapshot",
+          "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+          "vsx": "no_vsx_entry_within_query_radius"
+        }
+      }
+    },
+    {
+      "target_id": "TIC 349374765",
+      "selection_rationale": "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen.",
+      "selection_metadata": {
+        "tic_id": "349374765",
+        "ra_deg": 110.21681894071,
+        "dec_deg": -62.169886466039,
+        "tmag": 9.90709,
+        "teff_kelvin": 3360,
+        "logg": 4.94775,
+        "radius_solar": 0.280666,
+        "mass_solar": 0.254721,
+        "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+        "catalogue_review": {
+          "exofop": "no_matching_entry_in_these_two_snapshots",
+          "pscomppars": "no_matching_record_in_this_snapshot",
+          "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+          "vsx": "no_vsx_entry_within_query_radius"
+        }
+      }
+    },
+    {
+      "target_id": "TIC 358168697",
+      "selection_rationale": "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen.",
+      "selection_metadata": {
+        "tic_id": "358168697",
+        "ra_deg": 139.108228619199,
+        "dec_deg": -62.0710685979072,
+        "tmag": 10.0928,
+        "teff_kelvin": 3339,
+        "logg": 4.80274,
+        "radius_solar": 0.426292,
+        "mass_solar": 0.420815,
+        "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+        "catalogue_review": {
+          "exofop": "no_matching_entry_in_these_two_snapshots",
+          "pscomppars": "no_matching_record_in_this_snapshot",
+          "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+          "vsx": "no_vsx_entry_within_query_radius"
+        }
+      }
+    },
+    {
+      "target_id": "TIC 359912590",
+      "selection_rationale": "Expanded 10-degree candidate-pool screen around L 98-59. Preserve the original stellar-parameter filters (Teff 3200-3700 K, logg 4.6-5.3, Tmag 8.4-10.4) and widen only the spatial radius to obtain a larger source-defined pool before any detector output is examined. Exclude the L 98-59 anchor; adjudicate all catalogue, TCE, false-positive/variable-star, and public-product evidence before cohort inclusion. No target is labelled quiet by this screen.",
+      "selection_metadata": {
+        "tic_id": "359912590",
+        "ra_deg": 141.523126979188,
+        "dec_deg": -63.3294270655426,
+        "tmag": 9.75985,
+        "teff_kelvin": 3543,
+        "logg": 4.76041,
+        "radius_solar": 0.473823,
+        "mass_solar": 0.471598,
+        "candidate_frame_sha256": "ac952c22cde579603616b3ca70a5d9c7cf1c341bb21e027e48355ff784532ff9",
+        "catalogue_review": {
+          "exofop": "no_matching_entry_in_these_two_snapshots",
+          "pscomppars": "no_matching_record_in_this_snapshot",
+          "tess_ebs": "no_matching_entry_in_tess_ebs_v1_0",
+          "vsx": "Gaia DR3 5250413836504584576 (ROT, 0.0126 arcsec)"
+        }
+      }
+    }
+  ]
+}
