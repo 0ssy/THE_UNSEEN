@@ -1,4 +1,4 @@
-"""Audit TIC membership in the TESS-EBs v1.0 catalogue via VizieR TAP.
+"""Audit TIC membership in the TESS-EBs v1.0 catalogue via the VizieR catalogue service.
 
 A match is a catalogue-recorded eclipsing-binary signal. A non-match is only a
 non-match in the retrieved v1.0 snapshot, whose published scope is TESS
@@ -212,7 +212,7 @@ def run_audit(
     output_dir.mkdir(parents=True, exist_ok=True)
     candidate_tics = read_candidate_tics(candidate_frame)
     fetcher = catalogue_fetcher or fetch_vizier_catalogue
-    source_metadata, catalogue_path = fetcher(output_dir / "tess_ebs_v1_0_vizier_tap.csv")
+    source_metadata, catalogue_path = fetcher(output_dir / "tess_ebs_v1_0_vizier.csv")
     header, catalogue_rows = read_catalogue_rows(catalogue_path)
     source_metadata["header_columns"] = header
     return build_membership_report(
