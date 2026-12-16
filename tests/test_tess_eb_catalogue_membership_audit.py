@@ -61,8 +61,8 @@ class TestTessEBCatalogueMembershipAudit(unittest.TestCase):
             )
             return (
                 {
-                    "source_type": "mock VizieR TAP",
-                    "tap_table": "J/ApJS/258/16/tess-ebs",
+                    "source_type": "mock VizieR catalogue service",
+                    "catalogue_id": "J/ApJS/258/16/tess-ebs",
                     "http_status": 200,
                     "content_type": "text/csv",
                 },
@@ -82,7 +82,7 @@ class TestTessEBCatalogueMembershipAudit(unittest.TestCase):
             self.assertEqual(result["matched_candidate_count"], 1)
             self.assertEqual(result["targets"][0]["matched_signal_count"], 1)
             self.assertEqual(result["targets"][1]["membership_status"], "no_matching_entry_in_tess_ebs_v1_0")
-            self.assertEqual(result["source"]["tap_table"], "J/ApJS/258/16/tess-ebs")
+            self.assertEqual(result["source"]["catalogue_id"], "J/ApJS/258/16/tess-ebs")
 
 
 if __name__ == "__main__":
