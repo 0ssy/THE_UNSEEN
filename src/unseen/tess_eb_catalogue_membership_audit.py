@@ -1,8 +1,8 @@
-"""Audit candidate TIC membership in the public MAST TESS-EBs v1.0 catalogue.
+"""Audit TIC membership in the TESS-EBs v1.0 catalogue via VizieR TAP.
 
-A match is a catalogue-recorded eclipsing-binary confounder. A non-match is
-only a non-match in the retrieved v1.0 snapshot, whose published scope is
-TESS 2-minute light curves from Sectors 1-26. It is never a quiet-star label.
+A match is a catalogue-recorded eclipsing-binary signal. A non-match is only a
+non-match in the retrieved v1.0 snapshot, whose published scope is TESS
+2-minute light curves from Sectors 1-26. It is never a quiet-star label.
 """
 from __future__ import annotations
 
@@ -15,9 +15,16 @@ import json
 from pathlib import Path
 import re
 from typing import Any
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 CATALOGUE_PAGE = "https://archive.stsci.edu/hlsp/tess-ebs"
+VIZIER_TABLE_PAGE = "https://vizier.cds.unistra.fr/viz-bin/VizieR-3?-source=J/ApJS/258/16"
 CATALOGUE_DOI = "https://doi.org/10.17909/t9-9gm4-fx30"
+TAP_ENDPOINT = "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync"
+TAP_TABLE = "J/ApJS/258/16/tess-ebs"
+TAP_QUERY = f'SELECT * FROM "{TAP_TABLE}"'
+TAP_MAXREC = 100000
 CATALOGUE_SCOPE = {
     "version": "v1.0",
     "sectors": [1, 26],
@@ -56,9 +63,8 @@ def _clean(value: Any) -> Any:
             value = value.item()
         except (TypeError, ValueError):
             pass
-    if isinstance(value, float):
-        if value != value:
-            return None
+    if isinstance(value, float) and value != value:
+        return None
     return value
 
 
@@ -71,12 +77,12 @@ def _candidate_tic_column(fieldnames: list[str]) -> str:
 
 
 def _catalogue_tic_column(fieldnames: list[str]) -> str:
-    for candidate in ("tess_id", "TIC", "ticid", "tic_id"):
+    for candidate in ("tess_id", "TIC", "ticid", "tic_id", "TIC ID"):
         for field in fieldnames:
             if _normalise_column(field) == _normalise_column(candidate):
                 return field
     raise ValueError(
-        "TESS-EBs catalogue CSV has no recognized tess_id/TIC identifier column."
+        "TESS-EBs VizieR table has no recognized tess_id/TIC identifier column."
     )
 
 
@@ -97,9 +103,10 @@ def read_candidate_tics(path: Path) -> list[str]:
 def read_catalogue_rows(path: Path) -> tuple[list[str], list[dict[str, Any]]]:
     opener = gzip.open if path.suffix.casefold() == ".gz" else open
     with opener(path, "rt", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
+        lines = (line for line in handle if line.strip() and not line.lstrip().startswith("#"))
+        reader = csv.DictReader(lines)
         if not reader.fieldnames:
-            raise ValueError("TESS-EBs catalogue is missing its CSV header.")
+            raise ValueError("TESS-EBs VizieR table is missing its CSV header.")
         key = _catalogue_tic_column(reader.fieldnames)
         rows = []
         for raw in reader:
@@ -136,7 +143,7 @@ def build_membership_report(
             "matched_signal_count": len(matches),
             "matched_records": matches,
             "permitted_interpretation": (
-                "The retrieved TESS-EBs v1.0 catalogue contains one or more EB ephemeris records for this TIC. "
+                "The retrieved TESS-EBs v1.0 catalogue contains one or more EB signal records for this TIC. "
                 "This is a known EB confounder flag; it does not by itself identify the source of any specific transit-like signal."
                 if matches else
                 "No row for this TIC was found in the retrieved TESS-EBs v1.0 snapshot. This does not establish that the target is not an eclipsing binary or is astrophysically quiet."
@@ -148,6 +155,7 @@ def build_membership_report(
         "source": {
             **source_metadata,
             "catalogue_page": CATALOGUE_PAGE,
+            "vizier_table_page": VIZIER_TABLE_PAGE,
             "primary_reference_doi": CATALOGUE_DOI,
             "catalogue_scope": CATALOGUE_SCOPE,
             "retrieved_at_utc": retrieved_at_utc,
@@ -166,107 +174,64 @@ def build_membership_report(
             "A TIC may have multiple signal_id records; all matching rows are retained.",
             "A catalogue EB match is a confounder flag, not proof that a particular TCE is caused by an eclipsing binary.",
             "This audit does not establish quiet-star status, absence of transits, or completeness of observations.",
+            "The rows are retrieved from the VizieR TAP mirror of the published catalogue; the exact ADQL query and response hash are recorded.",
         ],
     }
 
 
-def _query_catalogue_product(observations_client):
-    attempts = []
-    criteria_options = [
-        {"obs_collection": "HLSP", "provenance_name": "tess-ebs"},
-        {"provenance_name": "tess-ebs"},
-        {"obs_collection": "HLSP", "provenance_name": "TESS-EBs"},
-    ]
-    observations = None
-    for criteria in criteria_options:
-        try:
-            table = observations_client.query_criteria(**criteria)
-            count = len(table)
-            attempts.append({"criteria": criteria, "observation_count": count, "status": "queried"})
-            if count:
-                observations = table
-                break
-        except Exception as exc:
-            attempts.append({"criteria": criteria, "status": "query_error", "error": str(exc)})
-    if observations is None:
-        raise RuntimeError(f"MAST did not return a TESS-EBs HLSP observation: {attempts!r}")
-
-    products = observations_client.get_product_list(observations)
-    candidates = []
-    for row in products:
-        filename = str(_clean(row["productFilename"]) or "")
-        data_uri = str(_clean(row["dataURI"]) or "")
-        if (
-            filename.casefold().startswith("hlsp_tess-ebs_")
-            and filename.casefold().endswith("_cat.csv")
-            and data_uri
-        ):
-            candidates.append(row)
-    unique = {}
-    for row in candidates:
-        unique[str(_clean(row["dataURI"]))] = row
-    candidates = list(unique.values())
-    if not candidates:
-        raise RuntimeError("MAST TESS-EBs observation had no catalogue CSV product.")
-    v10 = [
-        row for row in candidates
-        if "v1.0" in str(_clean(row["productFilename"]) or "").casefold()
-        and "s0001-s0026" in str(_clean(row["productFilename"]) or "").casefold()
-    ]
-    if len(v10) == 1:
-        selected = v10[0]
-    elif len(candidates) == 1:
-        selected = candidates[0]
-    else:
-        raise RuntimeError(
-            "MAST returned multiple TESS-EBs catalogue CSV products without one unambiguous v1.0 Sectors 1-26 product."
-        )
-    data_rights = str(_clean(selected["dataRights"]) or "").casefold()
-    if data_rights != "public":
-        raise RuntimeError(f"TESS-EBs catalogue product is not public: {data_rights!r}")
-    first_observation = observations[0]
-    observation_columns = getattr(observations, "colnames", [])
-    observation_metadata = {
-        key: _clean(first_observation[key])
-        for key in ("obs_collection", "obs_id", "provenance_name")
-        if key in observation_columns or (isinstance(first_observation, dict) and key in first_observation)
+def fetch_tap_catalogue(output_path: Path, opener=urlopen) -> tuple[dict[str, Any], Path]:
+    params = {
+        "REQUEST": "doQuery",
+        "LANG": "ADQL",
+        "FORMAT": "csv",
+        "MAXREC": str(TAP_MAXREC),
+        "QUERY": TAP_QUERY,
     }
+    body = urlencode(params).encode("utf-8")
+    request = Request(
+        TAP_ENDPOINT,
+        data=body,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "THE_UNSEEN-TESS-EB-membership-audit/1.0",
+        },
+        method="POST",
+    )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with opener(request, timeout=180) as response:
+        status = int(response.status)
+        content_type = response.headers.get("Content-Type", "")
+        with output_path.open("wb") as stream:
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                stream.write(chunk)
+    if status != 200 or not output_path.is_file() or output_path.stat().st_size == 0:
+        raise RuntimeError(f"VizieR TAP catalogue query failed: HTTP {status}")
     metadata = {
-        "query_attempts": attempts,
-        "observation_metadata": observation_metadata,
-        "obs_collection": _clean(selected["obs_collection"]),
-        "project": _clean(selected["project"]),
-        "product_filename": _clean(selected["productFilename"]),
-        "data_uri": _clean(selected["dataURI"]),
-        "data_rights": _clean(selected["dataRights"]),
-        "product_type": _clean(selected["productType"]),
-        "file_size_bytes": _clean(selected["size"]),
-        "unique_candidate_product_count": len(candidates),
+        "source_type": "VizieR TAP mirror of MAST TESS-EBs HLSP v1.0",
+        "tap_endpoint": TAP_ENDPOINT,
+        "tap_table": TAP_TABLE,
+        "adql_query": TAP_QUERY,
+        "maxrec": TAP_MAXREC,
+        "http_status": status,
+        "content_type": content_type,
+        "downloaded_size_bytes": output_path.stat().st_size,
     }
-    return selected, metadata
+    return metadata, output_path
 
 
 def run_audit(
     candidate_frame: Path,
     output_dir: Path,
-    observations_client=None,
+    catalogue_fetcher=None,
 ) -> dict[str, Any]:
-    if observations_client is None:
-        from astroquery.mast import Observations as observations_client
-
     output_dir.mkdir(parents=True, exist_ok=True)
     candidate_tics = read_candidate_tics(candidate_frame)
-    selected, source_metadata = _query_catalogue_product(observations_client)
-    catalogue_path = output_dir / str(source_metadata["product_filename"])
-    download_result = observations_client.download_file(
-        str(source_metadata["data_uri"]),
-        local_path=str(catalogue_path),
-    )
-    status = str(download_result[0]) if isinstance(download_result, (tuple, list)) else str(download_result)
-    if status.upper() != "COMPLETE" or not catalogue_path.is_file():
-        raise RuntimeError(f"MAST TESS-EBs catalogue download failed: {download_result!r}")
+    fetcher = catalogue_fetcher or fetch_tap_catalogue
+    source_metadata, catalogue_path = fetcher(output_dir / "tess_ebs_v1_0_vizier_tap.csv")
     header, catalogue_rows = read_catalogue_rows(catalogue_path)
-    source_metadata["download_status"] = status
     source_metadata["header_columns"] = header
     return build_membership_report(
         candidate_tics=candidate_tics,
@@ -294,6 +259,7 @@ def main() -> None:
             "error": str(exc),
             "candidate_frame_sha256": sha256_file(args.candidate_frame),
             "catalogue_page": CATALOGUE_PAGE,
+            "vizier_table_page": VIZIER_TABLE_PAGE,
             "primary_reference_doi": CATALOGUE_DOI,
             "catalogue_scope": CATALOGUE_SCOPE,
             "interpretation": "No EB membership result is available; no candidate is classified as EB-free or quiet.",
