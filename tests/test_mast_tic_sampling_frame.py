@@ -7,8 +7,10 @@ from pathlib import Path
 from unseen.mast_tic_sampling_frame import (
     _extract_count,
     _extract_rows,
+    build_request,
     run,
     validate_filters,
+    validate_position,
 )
 
 
@@ -26,6 +28,27 @@ class MastTicSamplingFrameTests(unittest.TestCase):
             validate_filters([{"paramName": "TIC ID", "freeText": "%201234%"}])[0]["values"],
             [],
         )
+
+    def test_validates_position_and_builds_position_request(self):
+        position = validate_position({"ra": 124.5319, "dec": -68.313, "radius": 5})
+        self.assertEqual(position, {"ra": 124.5319, "dec": -68.313, "radius": 5.0})
+        request = build_request(
+            "Mast.Catalogs.Filtered.Tic.Position",
+            "COUNT_BIG(*)",
+            [{"paramName": "Teff", "values": [{"min": 3200, "max": 3700}]}],
+            1,
+            1,
+            position=position,
+        )
+        self.assertEqual(request["params"]["ra"], 124.5319)
+        self.assertEqual(request["params"]["dec"], -68.313)
+        self.assertEqual(request["params"]["radius"], 5.0)
+        with self.assertRaises(ValueError):
+            validate_position({"ra": 360, "dec": 0, "radius": 1})
+        with self.assertRaises(ValueError):
+            validate_position({"ra": 0, "dec": 91, "radius": 1})
+        with self.assertRaises(ValueError):
+            validate_position({"ra": 0, "dec": 0, "radius": 0})
 
     def test_extracts_count_and_rows(self):
         self.assertEqual(_extract_count({"status": "COMPLETE", "data": [{"COUNT_BIG(*)": 42}]}), 42)
@@ -75,6 +98,64 @@ class MastTicSamplingFrameTests(unittest.TestCase):
             self.assertEqual([row["tic_id"] for row in rows], ["1001", "1002", "1003"])
             self.assertTrue(all(row["selection_rationale"] for row in rows))
             self.assertTrue((Path(directory) / "mast_count_response.json").exists())
+
+    def test_position_query_excludes_anchor_and_preserves_scope(self):
+        filters = [{"paramName": "Teff", "values": [{"min": 3200, "max": 3700}]}]
+        position = {"ra": 124.5319, "dec": -68.313, "radius": 5}
+        calls = []
+
+        def fake_query(request, timeout):
+            calls.append(request)
+            if request["service"] == "Mast.Catalogs.Filtered.Tic.Position":
+                payload = {"status": "COMPLETE", "data": [{"COUNT_BIG(*)": 3}]}
+            else:
+                self.assertEqual(request["service"], "Mast.Catalogs.Filtered.Tic.Position.Rows")
+                self.assertEqual(request["params"]["radius"], 5.0)
+                payload = {
+                    "status": "COMPLETE",
+                    "data": [
+                        {"ID": 1001, "Tmag": 9.2},
+                        {"ID": 307210830, "Tmag": 9.41},
+                        {"ID": 1002, "Tmag": 9.7},
+                    ],
+                }
+            return payload, json.dumps(payload, sort_keys=True).encode()
+
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = run(
+                filters=filters,
+                output_dir=Path(directory),
+                selection_rationale="Matched TIC parameter screen around the L 98-59 reference target.",
+                selection_source_url="https://heasarc.gsfc.nasa.gov/docs/tess/Target-Pixel-File-Tutorial.html",
+                position=position,
+                exclude_tic_ids=["TIC 307210830"],
+                max_records=10,
+                query_fn=fake_query,
+            )
+            self.assertEqual([call["service"] for call in calls], [
+                "Mast.Catalogs.Filtered.Tic.Position",
+                "Mast.Catalogs.Filtered.Tic.Position.Rows",
+            ])
+            self.assertEqual(manifest["result"]["returned_row_count"], 3)
+            self.assertEqual(manifest["result"]["written_row_count"], 2)
+            self.assertEqual(manifest["result"]["excluded_row_count"], 1)
+            self.assertEqual(manifest["result"]["excluded_tic_ids"], ["307210830"])
+            self.assertEqual(manifest["selection_protocol"]["position"]["radius"], 5.0)
+            with (Path(directory) / "tic_sampling_frame.csv").open(encoding="utf-8", newline="") as handle:
+                rows = list(csv.DictReader(handle))
+            self.assertEqual([row["tic_id"] for row in rows], ["1001", "1002"])
+
+    def test_refuses_invalid_excluded_tic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "Invalid excluded TIC"):
+                run(
+                    filters=[{"paramName": "Teff", "values": [{"min": 3200, "max": 3700}]}],
+                    output_dir=Path(directory),
+                    selection_rationale="Predeclared matching protocol.",
+                    selection_source_url="https://example.org/protocol",
+                    exclude_tic_ids=["not-a-tic"],
+                    query_fn=lambda request, timeout: (_ for _ in ()).throw(AssertionError("query should not run")),
+                )
 
     def test_refuses_over_limit_before_row_download(self):
         calls = []
