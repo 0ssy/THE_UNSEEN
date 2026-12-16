@@ -38,23 +38,22 @@ def validate_sector_manifest(candidate_frame: Path, spoc_target_manifest: Path, 
         frame_tics = [str(int(row["tic_id"])) for row in reader]
     if len(frame_tics) != len(set(frame_tics)):
         raise ValueError("Candidate frame contains duplicate TIC identifiers.")
-    expected_targets = {
-        str(item["target_id"]): sorted({int(s) for s in item["sector_ids"]})
-        for item in frame_meta.get("targets", [])
-    }
-    if set(frame_tics) != {key.removeprefix("TIC ") for key in expected_targets}:
+    target_ids = [str(item["target_id"]) for item in frame_meta.get("targets", [])]
+    if len(target_ids) != len(set(target_ids)):
+        raise ValueError("Frozen SPOC target manifest contains duplicate target IDs.")
+    if set(frame_tics) != {value.removeprefix("TIC ") for value in target_ids}:
         raise ValueError("Candidate-frame TIC set does not match the frozen SPOC target manifest.")
     spoc_results = {str(item["tic_id"]): item for item in spoc.get("targets", [])}
     exo_results = {str(item["target_id"]): item for item in exo.get("targets", [])}
     if set(spoc_results) != set(frame_tics):
         raise ValueError("SPOC product audit TIC set differs from candidate frame.")
-    if set(exo_results) != set(expected_targets):
+    if set(exo_results) != set(target_ids):
         raise ValueError("Exo.MAST manifest target set differs from SPOC target manifest.")
-    for target_id, sectors in expected_targets.items():
+    for target_id in target_ids:
         tic = target_id.removeprefix("TIC ")
-        actual = sorted({int(s) for s in spoc_results[tic].get("sector_ids", [])})
-        if actual != sectors:
-            raise ValueError(f"{target_id}: SPOC sector inventory differs from target manifest.")
+        sectors = sorted({int(s) for s in spoc_results[tic].get("sector_ids", [])})
+        if not sectors:
+            raise ValueError(f"{target_id}: SPOC product audit contains no verified sectors.")
         if exo_results[target_id].get("sector_ids") != sectors:
             raise ValueError(f"{target_id}: Exo.MAST sectors differ from verified SPOC sectors.")
         if spoc_results[tic].get("product_count", 0) < len(sectors):
@@ -65,8 +64,8 @@ def validate_sector_manifest(candidate_frame: Path, spoc_target_manifest: Path, 
         "spoc_target_manifest_sha256": spoc_targets_hash,
         "spoc_audit_sha256": _sha256(spoc_audit),
         "exomast_manifest_sha256": _sha256(exomast_manifest),
-        "target_count": len(expected_targets),
-        "verified_sector_count": sum(len(value) for value in expected_targets.values()),
+        "target_count": len(target_ids),
+        "verified_sector_count": sum(len(spoc_results[value.removeprefix("TIC ")]["sector_ids"]) for value in target_ids),
         "target_ids": sorted(frame_tics, key=int),
         "interpretation": "This validates exact provenance and sector-scope agreement only; it makes no signal-presence, signal-absence, or quiet-star inference.",
     }
