@@ -103,3 +103,7 @@ The evidence card records the source filename and SHA-256, exact source URL when
 A 2026 current-archive product (`tess2018206190142-s0001-s0096_dvr-tcestats.csv`) has a 129-column header. A metadata-only probe found that it preserves all 123 named columns of the reviewed current schema and adds six columns: `tce_ditco_jra`, `tce_ditco_jra_err`, `tce_ditco_jdec`, `tce_ditco_jdec_err`, `tce_ditco_jsky`, and `tce_ditco_jsky_err`.
 
 The retrieved official `TCE_csv_description.txt` is still the 2021 document (SHA-256 `ea9cc7d78173b3e7fdd3d88441e23049efa2be0999b6c953d99b103ea23fd301`) and does not define those six added fields. The registry therefore reuses the reviewed mapping for the unchanged 123 named columns only. The six added fields are explicitly listed as unmapped and preserved as raw values in the selected evidence card. No Gaia/centroid semantics are inferred from the column names.
+
+## Partial support for the 129-column archive variant
+
+The adapter now recognizes the exact 129-column current-archive fingerprint after verifying that the 123 previously reviewed fields are unchanged and present. It maps only those reviewed fields. The six additional `tce_ditco_j*` columns are explicitly listed as unmapped, retained as raw values for the selected row, and not assigned any semantics because the current official field-description file does not define them. The adapter rejects a registry entry if a column is simultaneously marked mapped and unmapped.
