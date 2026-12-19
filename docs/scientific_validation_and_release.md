@@ -31,7 +31,7 @@ Transit Least Squares (TLS) is installed only in the comparison workflow, keepin
 - blind injection trials on the same real light-curve backgrounds;
 - exact-period, harmonic-alias and non-recovery classifications after detector output is returned.
 
-No injection truth is passed to either search. All disagreements are retained. TLS and BLS use different templates and have different assumptions; agreement is not equivalent to independent astrophysical confirmation. The comparison workflow is manually dispatched at `.github/workflows/tess-paired-independent-detectors.yml` and stores the processed inputs, hashes, package versions, and results in one 90-day artifact.
+No injection truth is passed to either search. All disagreements are retained. TLS and BLS use different templates and have different assumptions; agreement is not equivalent to independent astrophysical confirmation. The comparison workflow is available at `.github/workflows/tess-paired-independent-detectors.yml` and stores the processed inputs, hashes, package versions, and results in one 90-day artifact.
 
 The workflow runs automatically when its implementation is merged to main and can also be dispatched manually. The live comparison result must be inspected before detector-performance claims are made. The existing 990-trial, ten-epoch BLS replication is a real-background injection stress experiment, not a second detector and not a signal-free control study.
 
