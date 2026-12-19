@@ -21,7 +21,7 @@ class TessL9859EvidenceReadinessTests(unittest.TestCase):
         tce = {"audit_id":"THE_UNSEEN_TESS_L98_59_EXACT_CONTEXT_TCE_LINKAGE_2026_12_16",
           "summary":{"identity_context_gate_passed":True,"download_or_processing_errors":0,
             "identity_failure_records":0,"detector_evaluation_authorized":False,
-            "exact_context_records_found":1,"supported_same_search_candidate_links":0,
+            "exact_context_records_found":1,"records_processed":1,"supported_same_search_candidate_links":0,
             "precision_limited_only_measurement_links":1,"material_or_unresolved_measurement_conflict_links":0,
             "skipped_different_or_unverified_context_records":2},
           "targets":[{"tic_id":"101","exact_context_tce_numbers":[],"precision_limited_only_count":0,
@@ -70,7 +70,7 @@ class TessL9859EvidenceReadinessTests(unittest.TestCase):
 
     def test_reads_flat_review_flags_from_frozen_source_schema(self):
         with tempfile.TemporaryDirectory() as tmp:
-            frame, source, spoc, exomast = self._fixtures(Path(tmp))
+            frame, source, spoc, exomast, tce = self._fixtures(Path(tmp))
             payload = json.loads(source.read_text())
             payload["targets"] = [
                 {"tic_id": "101", "exofop": "no_matching_entry_in_these_two_snapshots",
