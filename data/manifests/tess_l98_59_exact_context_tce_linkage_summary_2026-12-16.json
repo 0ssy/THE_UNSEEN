@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "audit_id": "THE_UNSEEN_TESS_L98_59_EXACT_CONTEXT_TCE_LINKAGE_2026_12_16",
+  "source_workflow_run_id": 49779278690,
+  "source_workflow_url": "https://github.com/0ssy/THE_UNSEEN/actions/runs/49779278690",
+  "artifact_id": 16989531603,
+  "artifact_name": "tess-l98-59-exact-context-linkage-49779278690",
+  "artifact_zip_sha256": "7227674302355052a72df015708e76909807c3179bf290e1dd4d80907a51e851",
+  "source_manifest": "THE_UNSEEN_TESS_L98_59_EXPANDED_8_TARGET_EXOMAST_AUDIT_2026_12_16",
+  "source_archive_audit_version": "tess-exomast-reference-cohort-audit-0.4.0",
+  "summary": {
+    "exact_context_records_found": 7,
+    "records_processed": 7,
+    "supported_same_search_candidate_links": 0,
+    "same_search_context_with_measurement_conflict": 7,
+    "precision_limited_only_measurement_links": 6,
+    "material_or_unresolved_measurement_conflict_links": 1,
+    "skipped_different_or_unverified_context_records": 101,
+    "download_or_processing_errors": 0,
+    "identity_failure_records": 0,
+    "identity_context_gate_passed": true,
+    "detector_evaluation_authorized": false
+  },
+  "targets": [
+    {"tic_id":"262710157","exact_context_tce_numbers":[],"precision_limited_only_count":0,"material_or_unresolved_conflict_count":0,"skipped_different_context_count":0},
+    {"tic_id":"272232401","exact_context_tce_numbers":[1,2],"precision_limited_only_count":1,"material_or_unresolved_conflict_count":1,"skipped_different_context_count":100},
+    {"tic_id":"287488930","exact_context_tce_numbers":[1],"precision_limited_only_count":1,"material_or_unresolved_conflict_count":0,"skipped_different_context_count":0},
+    {"tic_id":"306472525","exact_context_tce_numbers":[],"precision_limited_only_count":0,"material_or_unresolved_conflict_count":0,"skipped_different_context_count":0},
+    {"tic_id":"306574570","exact_context_tce_numbers":[1],"precision_limited_only_count":1,"material_or_unresolved_conflict_count":0,"skipped_different_context_count":0},
+    {"tic_id":"349374765","exact_context_tce_numbers":[1],"precision_limited_only_count":1,"material_or_unresolved_conflict_count":0,"skipped_different_context_count":0},
+    {"tic_id":"358168697","exact_context_tce_numbers":[1,2],"precision_limited_only_count":2,"material_or_unresolved_conflict_count":0,"skipped_different_context_count":1},
+    {"tic_id":"359912590","exact_context_tce_numbers":[],"precision_limited_only_count":0,"material_or_unresolved_conflict_count":0,"skipped_different_context_count":0}
+  ],
+  "interpretation_limits": [
+    "Exact-context archive correspondence is not independent astronomical validation.",
+    "All seven exact-context records retain strict same_search_context_with_measurement_conflict status; strict tolerances were not relaxed.",
+    "Six records have precision-limited-only mismatch descriptions; these do not change the strict conflict status.",
+    "One record has a material or unresolved mismatch and requires review.",
+    "The 101 different-context records were skipped, not interpreted as non-detections.",
+    "Zero strictly supported same-search candidate links were established by this audit.",
+    "A TCE is an upstream pipeline event, not a confirmed planet or false positive."
+  ]
+}
