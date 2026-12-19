@@ -55,6 +55,12 @@
       "selection_metadata": {
         "reference_status": "unresolved_catalogue_flagged",
         "catalogue_review_flags": ["NASA Exoplanet Archive PSCompPars association: COCONUTS-2 b, imaging discovery", "AAVSO VSX positional match: ASAS J074912-7641.9, ROT, 2.827 d"],
+        "source_adjudication": {
+          "decision": "exclude_from_quiet_control",
+          "status": "source_scope_adjudicated",
+          "reason": "The planet catalogue association is imaging-discovered, not a TESS transit confirmation; the positional VSX record is classified as rotational variability. Neither source establishes a transit in the audited TESS products.",
+          "remaining_limit": "The VSX positional association and its effect on the TESS photometry require expert review; no astrophysical absence or TESS false-positive label is assigned."
+        },
         "selection_origin": "frozen_MAST_TIC_frame",
         "use_in_detector": "not_provided"
       }
@@ -96,6 +102,12 @@
       "selection_metadata": {
         "reference_status": "unresolved_catalogue_flagged",
         "catalogue_review_flags": ["AAVSO VSX positional match: Gaia DR3 5250413836504584576, ROT"],
+        "source_adjudication": {
+          "decision": "exclude_from_quiet_control",
+          "status": "source_scope_adjudicated",
+          "reason": "The AAVSO VSX positional record is classified as a rotational variable.",
+          "remaining_limit": "The positional association and its effect on the TESS photometry require expert review; no TESS signal or physical absence is inferred."
+        },
         "selection_origin": "frozen_MAST_TIC_frame",
         "use_in_detector": "not_provided"
       }
