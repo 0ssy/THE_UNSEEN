@@ -48,25 +48,25 @@ class TessL9859EvidenceReadinessTests(unittest.TestCase):
             self.assertEqual(report["targets"][1]["readiness_state"],"catalogue_review_required")
     def test_rejects_candidate_frame_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
-            frame, source, spoc, exomast=self._fixtures(Path(tmp))
+            frame, source, spoc, exomast, tce=self._fixtures(Path(tmp))
             payload=json.loads(source.read_text()); payload["candidate_frame"]["csv_sha256"]="0"*64
             source.write_text(json.dumps(payload))
             with self.assertRaisesRegex(ValueError,"exact candidate-frame bytes"):
-                build_readiness_report(frame,source,spoc,exomast)
+                build_readiness_report(frame,source,spoc,exomast,tce)
     def test_rejects_sector_scope_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
-            frame, source, spoc, exomast=self._fixtures(Path(tmp))
+            frame, source, spoc, exomast, tce=self._fixtures(Path(tmp))
             payload=json.loads(exomast.read_text()); payload["targets"][0]["sector_ids"]=[1]
             exomast.write_text(json.dumps(payload))
             with self.assertRaisesRegex(ValueError,"sector scope"):
-                build_readiness_report(frame,source,spoc,exomast)
+                build_readiness_report(frame,source,spoc,exomast,tce)
     def test_rejects_incomplete_spoc_audit(self):
         with tempfile.TemporaryDirectory() as tmp:
-            frame, source, spoc, exomast=self._fixtures(Path(tmp))
+            frame, source, spoc, exomast, tce=self._fixtures(Path(tmp))
             payload=json.loads(spoc.read_text()); payload["summary"]["targets_with_download_errors"]=1
             spoc.write_text(json.dumps(payload))
             with self.assertRaisesRegex(ValueError,"unavailable, failed"):
-                build_readiness_report(frame,source,spoc,exomast)
+                build_readiness_report(frame,source,spoc,exomast,tce)
 
     def test_reads_flat_review_flags_from_frozen_source_schema(self):
         with tempfile.TemporaryDirectory() as tmp:
