@@ -313,6 +313,15 @@ def compare_processed_cohort(
         "processed_manifest_sha256": hashlib.sha256(
             manifest_path.read_bytes()
         ).hexdigest(),
+        "retrieval_provenance": {
+            "source_manifest_filename": manifest.get("source_manifest_filename"),
+            "source_manifest_sha256": manifest.get("source_manifest_sha256"),
+            "target_manifest_filename": manifest.get("target_manifest_filename"),
+            "target_manifest_sha256": manifest.get("target_manifest_sha256"),
+            "retrieved_at_utc": manifest.get("retrieved_at_utc"),
+            "unavailable_targets": manifest.get("unavailable_targets", []),
+            "download_errors": manifest.get("download_errors", []),
+        },
         "software": {
             "python": platform.python_version(),
             "numpy": np.__version__,
