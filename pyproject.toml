@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 schema-validation = ["xmlschema>=3.4"]
+detector-comparison = ["transitleastsquares>=1.32"]
 
 [project.scripts]
 unseen-generate-ib1 = "unseen.generate_independent_benchmark:main"
@@ -33,6 +34,7 @@ unseen-evaluate-ib1-seed-sensitivity = "unseen.evaluate_ib1_seed_sensitivity:mai
 unseen-fetch-tess-cohort = "unseen.fetch_tess_cohort:main"
 unseen-preprocess-tess-cohort = "unseen.preprocess_tess_cohort:main"
 unseen-evaluate-tess-injection-cohort = "unseen.evaluate_tess_injection_cohort:main"
+unseen-compare-tess-detectors = "unseen.tess_detector_comparison:main"
 unseen-generate-ib1-ood-stress = "unseen.generate_ib1_ood_stress:main"
 unseen-generate-ib1-ood-stress-v1-1 = "unseen.generate_ib1_ood_stress_v1_1:main"
 unseen-tess-adapter = "unseen.tess_evidence_adapter:main"
@@ -55,8 +57,6 @@ unseen-audit-tess-catalogue-membership = "unseen.audit_tess_catalogue_membership
 unseen-build-tess-tic-sampling-frame = "unseen.mast_tic_sampling_frame:main"
 unseen-build-tess-tic-query-plan-frame = "unseen.build_tess_tic_sampling_frame:main"
 unseen-audit-nea-tic-membership = "unseen.nea_tic_membership_audit:main"
-
-
 unseen-audit-tess-exoplanet-archive-membership = "unseen.tess_exoplanet_archive_membership:main"
 unseen-audit-tess-eb-catalogue-membership = "unseen.tess_eb_catalogue_membership_audit:main"
 unseen-audit-tess-vsx-membership = "unseen.tess_vsx_variable_audit:main"
