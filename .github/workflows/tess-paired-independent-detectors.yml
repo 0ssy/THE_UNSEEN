@@ -7,6 +7,7 @@ on:
       - "data/manifests/tess_l98_59_reference_comparison_v1.json"
       - "src/unseen/tess_detector_comparison.py"
       - "tests/test_tess_detector_comparison.py"
+      - "tests/test_tess_validation_manifest.py"
       - "pyproject.toml"
   workflow_dispatch:
   push:
@@ -35,7 +36,9 @@ jobs:
       - name: Run detector-comparison tests
         env:
           PYTHONPATH: src
-        run: python -m unittest discover -s tests -p "test_tess_detector_comparison.py" -v
+        run: |
+          python -m unittest discover -s tests -p "test_tess_detector_comparison.py" -v
+          python -m unittest discover -s tests -p "test_tess_validation_manifest.py" -v
       - name: Compile comparison module
         env:
           PYTHONPATH: src
