@@ -23,7 +23,7 @@ Sources:
 
 ## 2. Independent detector comparison
 
-The optional `detector-comparison` extra installs Transit Least Squares (TLS). The new CLI `unseen-compare-tess-detectors` runs:
+Transit Least Squares (TLS) is installed only in the comparison workflow, keeping the core project dependencies unchanged. Run the comparison with `python -m unseen.tess_detector_comparison`:
 - Astropy Box Least Squares (box-shaped transit template);
 - Transit Least Squares (limb-darkened physical transit template);
 - both algorithms on identical quality-filtered cadences and period bounds;
