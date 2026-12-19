@@ -9,6 +9,7 @@ on:
       - "docs/tess_l98_59_evidence_readiness.md"
       - "data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv"
       - "data/manifests/tess_l98_59_expanded_exomast_tce_cohort_2026-12-16.json"
+      - "data/manifests/tess_l98_59_exact_context_tce_linkage_summary_2026-12-16.json"
       - "results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json"
       - "results/real_data/tess_l98_59_expanded_spoc_product_availability_2026-12-16.json"
       - ".github/workflows/tess-l98-59-evidence-readiness.yml"
@@ -53,6 +54,7 @@ jobs:
             --source-adjudication results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json \
             --spoc-audit results/real_data/tess_l98_59_expanded_spoc_product_availability_2026-12-16.json \
             --exomast-cohort data/manifests/tess_l98_59_expanded_exomast_tce_cohort_2026-12-16.json \
+            --tce-linkage-summary data/manifests/tess_l98_59_exact_context_tce_linkage_summary_2026-12-16.json \
             --output "$RUNNER_TEMP/tess_l98_59_evidence_readiness_v1.json"
       - name: Upload readiness report
         uses: actions/upload-artifact@v4
