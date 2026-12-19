@@ -81,6 +81,15 @@ def build_readiness_report(candidate_frame: Path, source_adjudication: Path, spo
         if product_count < len(sectors):
             raise ValueError(f"TIC {tic}: product count is smaller than distinct verified sector count")
         flags = list(st.get("review_flags", []))
+        # The committed 2026-12-16 source-adjudication artifact uses flat,
+        # human-readable fields; accept the nested schema in synthetic fixtures
+        # and future normalized reports as well.
+        if st.get("review_flag"):
+            flags.append(str(st["review_flag"]))
+        if st.get("aavso_vsx_status") == "positional_vsx_match_within_query_radius":
+            flags.append("AAVSO VSX positional match requires identity/variability review")
+        if str(st.get("pscomppars", "")).startswith("matched"):
+            flags.append("NASA Exoplanet Archive TIC association requires discovery-method review")
         membership = st.get("source_membership", {})
         if isinstance(membership, dict):
             vsx = membership.get("aavso_vsx", {})
