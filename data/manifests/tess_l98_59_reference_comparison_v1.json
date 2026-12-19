@@ -27,6 +27,11 @@
       "selection_metadata": {
         "reference_status": "confirmed_transiting_planet_host",
         "confirmed_transiting_planets": ["L 98-59 b", "L 98-59 c", "L 98-59 d"],
+        "reference_periods_days": [
+          {"planet": "L 98-59 b", "period_days": 2.2531140, "source": "https://exoplanetarchive.ipac.caltech.edu/overview/L-98-59"},
+          {"planet": "L 98-59 c", "period_days": 3.6906764, "source": "https://exoplanetarchive.ipac.caltech.edu/overview/L-98-59"},
+          {"planet": "L 98-59 d", "period_days": 7.4507290, "source": "https://exoplanetarchive.ipac.caltech.edu/overview/L-98-59"}
+        ],
         "reference_scope": "Host-level positive reference only; transit periods and ephemerides must be evaluated against each product's actual time coverage.",
         "selection_origin": "peer_reviewed_TESS_discovery",
         "reference_sources": [
