@@ -1,4 +1,6 @@
 import unittest
+import sys
+from types import ModuleType
 from unittest.mock import patch
 import numpy as np
 
@@ -37,21 +39,17 @@ class DetectorComparisonTests(unittest.TestCase):
                 self.kwargs = kwargs
                 return FakeResult()
 
-        with patch("transitleastsquares.transitleastsquares", FakeModel, create=True):
-            # The module is optional; inject a lightweight test module.
-            import sys
-            from types import ModuleType
-            fake_module = ModuleType("transitleastsquares")
-            fake_module.transitleastsquares = FakeModel
-            with patch.dict(sys.modules, {"transitleastsquares": fake_module}):
-                result = run_tls(
-                    np.linspace(0, 30, 300),
-                    np.zeros(300),
-                    min_period_days=1,
-                    max_period_days=10,
-                )
+        fake_module = ModuleType("transitleastsquares")
+        fake_module.transitleastsquares = FakeModel
+        with patch.dict(sys.modules, {"transitleastsquares": fake_module}):
+            result = run_tls(
+                np.linspace(0, 30, 300),
+                np.zeros(300),
+                min_period_days=1,
+                max_period_days=10,
+            )
         self.assertEqual(result["period_days"], 2.0)
-        self.assertEqual(result["duration_hours"], 1.92)
+        self.assertAlmostEqual(result["duration_hours"], 1.92)
         self.assertEqual(result["sde"], 12.0)
 
 
