@@ -62,6 +62,7 @@ unseen-audit-tess-eb-catalogue-membership = "unseen.tess_eb_catalogue_membership
 unseen-audit-tess-vsx-membership = "unseen.tess_vsx_variable_audit:main"
 unseen-adjudicate-tess-candidate-sources = "unseen.tess_candidate_source_adjudication:main"
 unseen-audit-tess-spoc-product-cohort = "unseen.audit_tess_spoc_product_cohort:main"
+unseen-audit-tess-l98-59-readiness = "unseen.tess_l98_59_evidence_readiness:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

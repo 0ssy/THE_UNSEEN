@@ -1,0 +1,65 @@
+name: TESS L 98-59 evidence readiness gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/unseen/tess_l98_59_evidence_readiness.py"
+      - "tests/test_tess_l98_59_evidence_readiness.py"
+      - "docs/tess_l98_59_evidence_readiness.md"
+      - "data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv"
+      - "data/manifests/tess_l98_59_expanded_exomast_tce_cohort_2026-12-16.json"
+      - "data/manifests/tess_l98_59_exact_context_tce_linkage_summary_2026-12-16.json"
+      - "results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json"
+      - "results/real_data/tess_l98_59_expanded_spoc_product_availability_2026-12-16.json"
+      - ".github/workflows/tess-l98-59-evidence-readiness.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/unseen/tess_l98_59_evidence_readiness.py"
+      - "tests/test_tess_l98_59_evidence_readiness.py"
+      - "docs/tess_l98_59_evidence_readiness.md"
+      - ".github/workflows/tess-l98-59-evidence-readiness.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -e .
+      - name: Run evidence-readiness regression tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_tess_l98_59_evidence_readiness.py" -v
+      - name: Build fail-closed readiness report from frozen evidence
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unseen.tess_l98_59_evidence_readiness \
+            --candidate-frame data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv \
+            --source-adjudication results/real_data/tess_l98_59_expanded_candidate_source_adjudication_2026-12-16.json \
+            --spoc-audit results/real_data/tess_l98_59_expanded_spoc_product_availability_2026-12-16.json \
+            --exomast-cohort data/manifests/tess_l98_59_expanded_exomast_tce_cohort_2026-12-16.json \
+            --tce-linkage-summary data/manifests/tess_l98_59_exact_context_tce_linkage_summary_2026-12-16.json \
+            --output "$RUNNER_TEMP/tess_l98_59_evidence_readiness_v1.json"
+      - name: Upload readiness report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tess-l98-59-evidence-readiness-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess_l98_59_evidence_readiness_v1.json
+          if-no-files-found: error
+          retention-days: 90
