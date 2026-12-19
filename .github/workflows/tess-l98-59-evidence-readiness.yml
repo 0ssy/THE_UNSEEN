@@ -57,7 +57,7 @@ jobs:
       - name: Upload readiness report
         uses: actions/upload-artifact@v4
         with:
-          name: tess-l98-59-evidence-readiness-\${{ github.run_id }}
-          path: \${{ runner.temp }}/tess_l98_59_evidence_readiness_v1.json
+          name: tess-l98-59-evidence-readiness-${{ github.run_id }}
+          path: ${{ runner.temp }}/tess_l98_59_evidence_readiness_v1.json
           if-no-files-found: error
           retention-days: 90
