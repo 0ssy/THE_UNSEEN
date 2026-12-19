@@ -14,7 +14,7 @@ The comparison manifest is `data/manifests/tess_l98_59_reference_comparison_v1.j
 - catalogue review flags for TIC 272232401 and TIC 359912590;
 - the rule that no catalogue non-match is a quiet-star label.
 
-**Control decision:** zero quiet-star controls are currently admitted. The six candidate-pool targets without a listed catalogue flag remain unresolved, not quiet. The two flagged targets remain in the comparison sample but cannot be represented as quiet controls. A target-level catalogue screen is not sufficient to prove a star has no astrophysical variability or transiting signal.
+**Control decision:** zero quiet-star controls are currently admitted. The six candidate-pool targets without a listed catalogue flag remain unresolved, not quiet. The two flagged targets remain in the comparison sample but are explicitly excluded from quiet-control consideration: TIC 272232401's catalogue planet association is imaging-discovered rather than a TESS transit confirmation and its VSX match is rotational; TIC 359912590 also has a rotational-variable VSX match. These source-scope decisions do not attribute a specific TESS event to either record. A target-level catalogue screen is not sufficient to prove a star has no astrophysical variability or transiting signal.
 
 Sources:
 - Kostov et al. 2019, *The L 98-59 System: Three Transiting, Terrestrial-size Planets Orbiting a Nearby M Dwarf*, AJ 158, 32, DOI: https://doi.org/10.3847/1538-3881/ab2459
