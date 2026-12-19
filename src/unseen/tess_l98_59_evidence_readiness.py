@@ -24,9 +24,9 @@ def _tic(value: object) -> str:
         raise ValueError(f"Invalid TIC identifier: {value!r}")
     return text
 
-def build_readiness_report(candidate_frame: Path, source_adjudication: Path, spoc_audit: Path, exomast_cohort: Path) -> dict:
+def build_readiness_report(candidate_frame: Path, source_adjudication: Path, spoc_audit: Path, exomast_cohort: Path, tce_linkage_summary: Path) -> dict:
     frame_hash = sha256_file(candidate_frame)
-    source, spoc, exomast = (_load(p) for p in (source_adjudication, spoc_audit, exomast_cohort))
+    source, spoc, exomast, tce = (_load(p) for p in (source_adjudication, spoc_audit, exomast_cohort, tce_linkage_summary))
     hashes = {
         "source adjudication": source.get("candidate_frame", {}).get("csv_sha256"),
         "SPOC product audit": spoc.get("provenance", {}).get("candidate_frame_csv_sha256"),
@@ -47,6 +47,13 @@ def build_readiness_report(candidate_frame: Path, source_adjudication: Path, spo
         raise ValueError("Not every target has verified public SPOC products")
     if any(ss.get(k, 0) != 0 for k in ("targets_without_matching_public_products", "targets_with_download_errors", "targets_with_incomplete_inventory_or_integrity", "truncated_target_count")):
         raise ValueError("SPOC audit contains unavailable, failed, incomplete, or truncated targets")
+    ts = tce.get("summary", {})
+    if tce.get("audit_id") != "THE_UNSEEN_TESS_L98_59_EXACT_CONTEXT_TCE_LINKAGE_2026_12_16":
+        raise ValueError("Unexpected exact-context TCE linkage audit identity")
+    if ts.get("identity_context_gate_passed") is not True or ts.get("download_or_processing_errors") != 0 or ts.get("identity_failure_records") != 0:
+        raise ValueError("Exact-context TCE linkage audit did not pass its identity/integrity gate")
+    if ts.get("detector_evaluation_authorized") is not False:
+        raise ValueError("TCE archive linkage must not authorize detector evaluation")
     with candidate_frame.open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))
     if not rows:
@@ -65,7 +72,7 @@ def build_readiness_report(candidate_frame: Path, source_adjudication: Path, spo
                 raise ValueError(f"Duplicate target {identifier} in {key}")
             result[identifier] = item
         return result
-    maps = {"source adjudication": keyed(source, "targets"), "SPOC audit": keyed(spoc, "targets"), "Exo.MAST cohort": keyed(exomast, "targets")}
+    maps = {"source adjudication": keyed(source, "targets"), "SPOC audit": keyed(spoc, "targets"), "Exo.MAST cohort": keyed(exomast, "targets"), "exact-context TCE linkage": keyed(tce, "targets")}
     expected = set(frame_ids)
     for label, mapping in maps.items():
         if set(mapping) != expected:
@@ -99,12 +106,30 @@ def build_readiness_report(candidate_frame: Path, source_adjudication: Path, spo
             if str(pscomp.get("status", "")).startswith("matched"):
                 flags.append("NASA Exoplanet Archive TIC association requires discovery-method review")
         flags = sorted(set(str(v) for v in flags))
+        tce_target = maps["exact-context TCE linkage"][tic]
+        exact_tces = sorted({int(v) for v in tce_target.get("exact_context_tce_numbers", [])})
+        precision_count = int(tce_target.get("precision_limited_only_count", 0))
+        material_count = int(tce_target.get("material_or_unresolved_conflict_count", 0))
+        skipped_count = int(tce_target.get("skipped_different_context_count", 0))
+        if precision_count + material_count != len(exact_tces):
+            raise ValueError(f"TIC {tic}: exact-context TCE accounting does not match TCE-number list")
+        if material_count:
+            tce_state = "identity_verified_material_measurement_conflict"
+        elif precision_count:
+            tce_state = "identity_verified_precision_limited_measurement_conflict"
+        else:
+            tce_state = "no_exact_context_link_established_in_audited_scope"
         output_targets.append({
             "tic_id": tic,
             "readiness_state": "catalogue_review_required" if flags else "candidate_for_independent_review",
             "review_flags": flags,
             "verified_spoc_product_count": product_count,
             "verified_sector_ids": sectors,
+            "exact_context_tce_numbers": exact_tces,
+            "exact_context_tce_linkage_state": tce_state,
+            "precision_limited_only_tce_count": precision_count,
+            "material_or_unresolved_tce_conflict_count": material_count,
+            "different_context_tce_records_skipped": skipped_count,
             "exomast_tce_listing_audit_required": True,
             "independent_light_curve_review_required": True,
             "quiet_star_control_eligible": False,
@@ -118,13 +143,21 @@ def build_readiness_report(candidate_frame: Path, source_adjudication: Path, spo
         "input_audits": {
             "source_adjudication": str(source_adjudication), "source_adjudication_id": source.get("audit_id"),
             "spoc_product_audit": str(spoc_audit), "spoc_product_audit_id": spoc.get("audit_id"),
-            "exomast_tce_cohort": str(exomast_cohort), "exomast_cohort_id": exomast.get("cohort_id")
+            "exomast_tce_cohort": str(exomast_cohort), "exomast_cohort_id": exomast.get("cohort_id"),
+            "exact_context_tce_linkage_summary": str(tce_linkage_summary),
+            "exact_context_tce_linkage_audit_id": tce.get("audit_id"),
+            "exact_context_tce_linkage_artifact_id": tce.get("artifact_id")
         },
         "summary": {
             "candidate_count": len(output_targets),
             "catalogue_review_required": sum(t["readiness_state"] == "catalogue_review_required" for t in output_targets),
             "candidate_for_independent_review": sum(t["readiness_state"] == "candidate_for_independent_review" for t in output_targets),
             "quiet_star_controls_admitted": 0, "positive_detection_labels_admitted": 0,
+            "exact_context_tce_records": ts.get("exact_context_records_found", 0),
+            "strictly_supported_same_search_candidate_links": ts.get("supported_same_search_candidate_links", 0),
+            "precision_limited_only_tce_links": ts.get("precision_limited_only_measurement_links", 0),
+            "material_or_unresolved_tce_conflicts": ts.get("material_or_unresolved_measurement_conflict_links", 0),
+            "different_context_tce_records_skipped": ts.get("skipped_different_or_unverified_context_records", 0),
             "independent_review_complete": False, "detector_evaluation_authorized": False
         },
         "targets": output_targets,
@@ -144,9 +177,10 @@ def main() -> None:
     parser.add_argument("--source-adjudication", type=Path, required=True)
     parser.add_argument("--spoc-audit", type=Path, required=True)
     parser.add_argument("--exomast-cohort", type=Path, required=True)
+    parser.add_argument("--tce-linkage-summary", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    report = build_readiness_report(args.candidate_frame, args.source_adjudication, args.spoc_audit, args.exomast_cohort)
+    report = build_readiness_report(args.candidate_frame, args.source_adjudication, args.spoc_audit, args.exomast_cohort, args.tce_linkage_summary)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report["summary"], indent=2, sort_keys=True))
