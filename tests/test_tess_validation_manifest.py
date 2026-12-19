@@ -23,6 +23,10 @@ class TessReferenceComparisonManifestTests(unittest.TestCase):
             ["L 98-59 b", "L 98-59 c", "L 98-59 d"],
         )
         self.assertEqual(
+            [row["period_days"] for row in positives[0]["selection_metadata"]["reference_periods_days"]],
+            [2.2531140, 3.6906764, 7.4507290],
+        )
+        self.assertEqual(
             by_id["TIC 272232401"]["selection_metadata"]["reference_status"],
             "unresolved_catalogue_flagged",
         )
