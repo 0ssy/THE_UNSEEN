@@ -34,6 +34,14 @@ class TessReferenceComparisonManifestTests(unittest.TestCase):
             by_id["TIC 359912590"]["selection_metadata"]["reference_status"],
             "unresolved_catalogue_flagged",
         )
+        self.assertEqual(
+            by_id["TIC 272232401"]["selection_metadata"]["source_adjudication"]["decision"],
+            "exclude_from_quiet_control",
+        )
+        self.assertEqual(
+            by_id["TIC 359912590"]["selection_metadata"]["source_adjudication"]["decision"],
+            "exclude_from_quiet_control",
+        )
         self.assertTrue(all(
             row.get("selection_metadata", {}).get("reference_status")
             != "catalogue_quiet_comparison"
