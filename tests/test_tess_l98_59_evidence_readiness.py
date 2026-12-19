@@ -18,18 +18,31 @@ class TessL9859EvidenceReadinessTests(unittest.TestCase):
           "targets":[{"tic_id":"101","product_count":2,"sector_ids":[1,2]},{"tic_id":"202","product_count":1,"sector_ids":[3]}]}
         exomast = {"cohort_id":"exomast-test","selection_protocol":{"candidate_frame_csv_sha256":digest},
           "targets":[{"target_id":"TIC 101","sector_ids":[1,2]},{"target_id":"TIC 202","sector_ids":[3]}]}
+        tce = {"audit_id":"THE_UNSEEN_TESS_L98_59_EXACT_CONTEXT_TCE_LINKAGE_2026_12_16",
+          "summary":{"identity_context_gate_passed":True,"download_or_processing_errors":0,
+            "identity_failure_records":0,"detector_evaluation_authorized":False,
+            "exact_context_records_found":1,"supported_same_search_candidate_links":0,
+            "precision_limited_only_measurement_links":1,"material_or_unresolved_measurement_conflict_links":0,
+            "skipped_different_or_unverified_context_records":2},
+          "targets":[{"tic_id":"101","exact_context_tce_numbers":[],"precision_limited_only_count":0,
+            "material_or_unresolved_conflict_count":0,"skipped_different_context_count":0},
+            {"tic_id":"202","exact_context_tce_numbers":[1],"precision_limited_only_count":1,
+            "material_or_unresolved_conflict_count":0,"skipped_different_context_count":2}]}
         paths=[]
-        for name, value in (("source.json",source),("spoc.json",spoc),("exomast.json",exomast)):
+        for name, value in (("source.json",source),("spoc.json",spoc),("exomast.json",exomast),("tce.json",tce)):
             path=root/name; path.write_text(json.dumps(value),encoding="utf-8"); paths.append(path)
         return frame, *paths
     def test_readiness_is_not_a_scientific_label(self):
         with tempfile.TemporaryDirectory() as tmp:
-            frame, source, spoc, exomast=self._fixtures(Path(tmp))
-            report=build_readiness_report(frame,source,spoc,exomast)
+            frame, source, spoc, exomast, tce=self._fixtures(Path(tmp))
+            report=build_readiness_report(frame,source,spoc,exomast,tce)
             self.assertEqual(report["summary"]["candidate_count"],2)
             self.assertEqual(report["summary"]["quiet_star_controls_admitted"],0)
             self.assertEqual(report["summary"]["positive_detection_labels_admitted"],0)
+            self.assertEqual(report["summary"]["exact_context_tce_records"],1)
+            self.assertEqual(report["summary"]["strictly_supported_same_search_candidate_links"],0)
             self.assertFalse(report["summary"]["detector_evaluation_authorized"])
+            self.assertEqual(report["targets"][1]["exact_context_tce_linkage_state"],"identity_verified_precision_limited_measurement_conflict")
             self.assertEqual(report["targets"][0]["readiness_state"],"candidate_for_independent_review")
             self.assertFalse(report["targets"][0]["quiet_star_control_eligible"])
             self.assertEqual(report["targets"][1]["readiness_state"],"catalogue_review_required")
@@ -69,10 +82,19 @@ class TessL9859EvidenceReadinessTests(unittest.TestCase):
                  "aavso_vsx_status": "positional_vsx_match_within_query_radius"},
             ]
             source.write_text(json.dumps(payload))
-            report = build_readiness_report(frame, source, spoc, exomast)
+            report = build_readiness_report(frame, source, spoc, exomast, tce)
             self.assertEqual(report["targets"][0]["readiness_state"], "candidate_for_independent_review")
             self.assertEqual(report["targets"][1]["readiness_state"], "catalogue_review_required")
             self.assertGreaterEqual(len(report["targets"][1]["review_flags"]), 2)
+
+    def test_rejects_tce_identity_gate_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            frame, source, spoc, exomast, tce = self._fixtures(Path(tmp))
+            payload = json.loads(tce.read_text())
+            payload["summary"]["identity_context_gate_passed"] = False
+            tce.write_text(json.dumps(payload))
+            with self.assertRaisesRegex(ValueError, "identity/integrity gate"):
+                build_readiness_report(frame, source, spoc, exomast, tce)
 
 if __name__ == "__main__":
     unittest.main()
