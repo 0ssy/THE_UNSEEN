@@ -120,7 +120,7 @@ def _robustness_variants(time, flux, *, seed, key):
     gap_width = max(0.5, 3.0 * cadence)
     midpoint = float((time.min() + time.max()) / 2.0)
     keep = np.abs(time - midpoint) > gap_width / 2.0
-    variants.append(("one_day_central_gap", time[keep], flux[keep]))
+    variants.append(("central_observation_gap", time[keep], flux[keep]))
 
     cutoff = float(np.median(time))
     keep = time <= cutoff
@@ -334,6 +334,14 @@ def compare_processed_cohort(
                 row.get("baseline_period_agreement") is True for row in records
             ),
             "injection_trial_count": len(trial_rows),
+            "robustness_variant_count": sum(
+                len(row.get("robustness_stress", [])) for row in records
+            ),
+            "robustness_variant_comparison_count": sum(
+                stress.get("status") == "compared"
+                for row in records
+                for stress in row.get("robustness_stress", [])
+            ),
             "astropy_bls": counts("bls"),
             "transit_least_squares": counts("tls"),
             "exact_recovery_agreement_count": sum(
