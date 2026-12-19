@@ -55,5 +55,24 @@ class TessL9859EvidenceReadinessTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"unavailable, failed"):
                 build_readiness_report(frame,source,spoc,exomast)
 
+    def test_reads_flat_review_flags_from_frozen_source_schema(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            frame, source, spoc, exomast = self._fixtures(Path(tmp))
+            payload = json.loads(source.read_text())
+            payload["targets"] = [
+                {"tic_id": "101", "exofop": "no_matching_entry_in_these_two_snapshots",
+                 "pscomppars": "no_matching_record_in_this_snapshot",
+                 "aavso_vsx_status": "no_vsx_entry_within_query_radius"},
+                {"tic_id": "202", "exofop": "no_matching_entry_in_these_two_snapshots",
+                 "pscomppars": "matched_noncontroversial_pscomppars_record",
+                 "review_flag": "PSCompPars imaging association",
+                 "aavso_vsx_status": "positional_vsx_match_within_query_radius"},
+            ]
+            source.write_text(json.dumps(payload))
+            report = build_readiness_report(frame, source, spoc, exomast)
+            self.assertEqual(report["targets"][0]["readiness_state"], "candidate_for_independent_review")
+            self.assertEqual(report["targets"][1]["readiness_state"], "catalogue_review_required")
+            self.assertGreaterEqual(len(report["targets"][1]["review_flags"]), 2)
+
 if __name__ == "__main__":
     unittest.main()
