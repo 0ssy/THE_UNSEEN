@@ -106,6 +106,49 @@ def _stable_seed(seed: int, key: str) -> int:
     return int.from_bytes(digest[:8], "big", signed=False)
 
 
+def _robustness_variants(time, flux, *, seed, key):
+    """Create deterministic, explicitly synthetic perturbations of real data."""
+    time = np.asarray(time, dtype=float)
+    flux = np.asarray(flux, dtype=float)
+    rng = np.random.default_rng(_stable_seed(seed, key))
+    variants = []
+
+    keep = rng.random(time.size) >= 0.20
+    variants.append(("random_20_percent_cadence_loss", time[keep], flux[keep]))
+
+    cadence = float(np.median(np.diff(time))) if time.size > 1 else 0.0
+    gap_width = max(0.5, 3.0 * cadence)
+    midpoint = float((time.min() + time.max()) / 2.0)
+    keep = np.abs(time - midpoint) > gap_width / 2.0
+    variants.append(("one_day_central_gap", time[keep], flux[keep]))
+
+    cutoff = float(np.median(time))
+    keep = time <= cutoff
+    variants.append(("first_half_baseline", time[keep], flux[keep]))
+
+    centered = flux - np.median(flux)
+    robust_sigma = float(1.4826 * np.median(np.abs(centered - np.median(centered))))
+    if not np.isfinite(robust_sigma) or robust_sigma <= 0:
+        robust_sigma = float(np.std(centered))
+    if np.isfinite(robust_sigma) and robust_sigma > 0:
+        noisy = flux + rng.normal(0.0, robust_sigma, size=flux.size)
+        variants.append(("added_white_noise_one_sigma", time.copy(), noisy))
+
+    return [
+        {
+            "name": name,
+            "time": variant_time,
+            "flux": variant_flux,
+            "usable_cadences": int(variant_time.size),
+            "largest_gap_days": (
+                float(np.max(np.diff(variant_time)))
+                if variant_time.size > 1 else None
+            ),
+        }
+        for name, variant_time, variant_flux in variants
+    ]
+
+
 def compare_processed_cohort(
     manifest_path: str | Path,
     *,
@@ -168,6 +211,32 @@ def compare_processed_cohort(
         })
 
         record = records[-1]
+        record["robustness_stress"] = []
+        for stress in _robustness_variants(
+            time, flux, seed=seed, key=f"{loaded['target_id']}|robustness"
+        ):
+            stress_result = {
+                "name": stress["name"],
+                "usable_cadences": stress["usable_cadences"],
+                "largest_gap_days": stress["largest_gap_days"],
+            }
+            if stress["usable_cadences"] < 100:
+                stress_result["status"] = "insufficient_usable_cadences"
+            else:
+                try:
+                    stress_result["paired_search"] = _paired_search(
+                        stress["time"], stress["flux"],
+                        min_period_days=min_period_days,
+                        max_period_days=max_period_days,
+                        duration_grid_hours=duration_grid_hours,
+                        period_grid_size=period_grid_size,
+                    )
+                    stress_result["status"] = "compared"
+                except Exception as exc:
+                    stress_result["status"] = "search_error"
+                    stress_result["error"] = f"{type(exc).__name__}: {exc}"
+            record["robustness_stress"].append(stress_result)
+
         for period in periods_days:
             for depth in depths:
                 for epoch_index in range(int(epochs_per_configuration)):
