@@ -195,6 +195,22 @@ def compare_processed_cohort(
             duration_grid_hours=duration_grid_hours,
             period_grid_size=period_grid_size,
         )
+        centered_flux = flux - float(np.median(flux))
+        robust_scatter = float(
+            1.4826 * np.median(np.abs(centered_flux - np.median(centered_flux)))
+        )
+        rms_scatter = float(np.sqrt(np.mean(centered_flux ** 2)))
+        outlier_fraction = (
+            float(np.mean(np.abs(centered_flux) > 5.0 * robust_scatter))
+            if robust_scatter > 0 else 0.0
+        )
+        variability_summary = {
+            "robust_scatter_ppm": robust_scatter * 1e6,
+            "rms_scatter_ppm": rms_scatter * 1e6,
+            "five_robust_sigma_outlier_fraction": outlier_fraction,
+            "interpretation": "Descriptive light-curve variability only; not a quiet-star label or calibrated noise estimate.",
+        }
+
         reference_period_checks = []
         for reference in (loaded["target_selection_metadata"] or {}).get(
             "reference_periods_days", []
@@ -217,6 +233,7 @@ def compare_processed_cohort(
             "target_id": loaded["target_id"],
             "observation_id": loaded["observation_id"],
             "status": "baseline_compared",
+            "variability_summary": variability_summary,
             "known_positive_reference_period_checks": reference_period_checks,
             "usable_cadences": int(time.size),
             "sector_or_quarter_ids": loaded["sector_or_quarter_ids"],
@@ -391,6 +408,7 @@ def compare_processed_cohort(
             "TLS performs best at approximately constant cadence; gaps and irregular sampling can affect its results.",
             "Injected signals are conditional tests on the selected real light-curve backgrounds.",
             "No detector non-detection establishes physical absence or a quiet-star label.",
+            "Reported photometric scatter is descriptive and is not used to assign quiet-star labels.",
             "No universal sensitivity threshold or population-completeness estimate is inferred.",
         ],
     }
