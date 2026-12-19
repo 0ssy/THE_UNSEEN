@@ -195,10 +195,29 @@ def compare_processed_cohort(
             duration_grid_hours=duration_grid_hours,
             period_grid_size=period_grid_size,
         )
+        reference_period_checks = []
+        for reference in (loaded["target_selection_metadata"] or {}).get(
+            "reference_periods_days", []
+        ):
+            reference_period = float(reference["period_days"])
+            for detector_name in ("astropy_bls", "transit_least_squares"):
+                recovered_period = float(baseline[detector_name]["period_days"])
+                relative_error = (recovered_period - reference_period) / reference_period
+                reference_period_checks.append({
+                    "planet": reference["planet"],
+                    "reference_period_days": reference_period,
+                    "detector": detector_name,
+                    "best_period_days": recovered_period,
+                    "relative_period_error": float(relative_error),
+                    "best_peak_within_tolerance": bool(abs(relative_error) <= tolerance),
+                    "reference_source": reference["source"],
+                })
+
         records.append({
             "target_id": loaded["target_id"],
             "observation_id": loaded["observation_id"],
             "status": "baseline_compared",
+            "known_positive_reference_period_checks": reference_period_checks,
             "usable_cadences": int(time.size),
             "sector_or_quarter_ids": loaded["sector_or_quarter_ids"],
             "selection_rationale": loaded["selection_rationale"],
