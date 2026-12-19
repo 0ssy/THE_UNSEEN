@@ -1,0 +1,68 @@
+# THE UNSEEN scientific validation and release plan
+
+**Status date:** 2026-12-19  
+**Status:** Implementation package prepared; live paired-detector run and independent human review remain external acceptance gates.
+
+## 1. TESS reference cohort
+
+The frozen 8-target matched-parameter candidate frame is now paired with a separate positive reference: TIC 307210830 (L 98-59 / TOI-175). Kostov et al. (2019) report three TESS-transiting planets (b, c and d) and observations in Sectors 2, 5 and 8. The NASA Exoplanet Archive currently lists these planets as confirmed. This is a defensible host-level positive reference; it does not label every signal, cadence, or sector as a detection.
+
+The comparison manifest is `data/manifests/tess_l98_59_reference_comparison_v1.json`. It freezes:
+- the literature-confirmed positive reference and its precise label scope;
+- the eight preselected matched-parameter candidate-pool members;
+- the public SPOC sectors selected from the verified inventory;
+- catalogue review flags for TIC 272232401 and TIC 359912590;
+- the rule that no catalogue non-match is a quiet-star label.
+
+**Control decision:** zero quiet-star controls are currently admitted. The six candidate-pool targets without a listed catalogue flag remain unresolved, not quiet. The two flagged targets remain in the comparison sample but cannot be represented as quiet controls. A target-level catalogue screen is not sufficient to prove a star has no astrophysical variability or transiting signal.
+
+Sources:
+- Kostov et al. 2019, *The L 98-59 System: Three Transiting, Terrestrial-size Planets Orbiting a Nearby M Dwarf*, AJ 158, 32, DOI: https://doi.org/10.3847/1538-3881/ab2459
+- NASA Exoplanet Archive, L 98-59: https://exoplanetarchive.ipac.caltech.edu/overview/L-98-59
+- NASA TESS light-curve product tutorial for TIC 307210830: https://heasarc.gsfc.nasa.gov/docs/tess/LightCurveFile-Object-Tutorial.html
+
+## 2. Independent detector comparison
+
+The optional `detector-comparison` extra installs Transit Least Squares (TLS). The new CLI `unseen-compare-tess-detectors` runs:
+- Astropy Box Least Squares (box-shaped transit template);
+- Transit Least Squares (limb-darkened physical transit template);
+- both algorithms on identical quality-filtered cadences and period bounds;
+- baseline searches before injection;
+- blind injection trials on the same real light-curve backgrounds;
+- exact-period, harmonic-alias and non-recovery classifications after detector output is returned.
+
+No injection truth is passed to either search. All disagreements are retained. TLS and BLS use different templates and have different assumptions; agreement is not equivalent to independent astrophysical confirmation. The comparison workflow is manually dispatched at `.github/workflows/tess-paired-independent-detectors.yml` and stores the processed inputs, hashes, package versions, and results in one 90-day artifact.
+
+The live comparison result must be reviewed before detector-performance claims are made. The existing 990-trial, ten-epoch BLS replication is a real-background injection stress experiment, not a second detector and not a signal-free control study.
+
+References:
+- Astropy Box Least Squares documentation: https://docs.astropy.org/en/stable/timeseries/bls.html
+- Transit Least Squares documentation: https://transitleastsquares.readthedocs.io/en/stable/Python%20interface.html
+
+## 3. Robustness evidence and limits
+
+Already completed:
+- 990 random-phase injection trials on 11 real TESS targets and 21 verified 120-second SPOC products;
+- 400 exact-period recoveries (40.4%), 160 harmonic aliases (16.2%), and 430 non-recoveries (43.4%);
+- large per-target variation, demonstrating why pooled recovery must not conceal observation-window and target heterogeneity;
+- separate synthetic observation-shift/OOD stress tests.
+
+The new paired workflow adds a detector-by-detector real-background injection comparison across the frozen positive-reference and candidate-pool targets. It records usable cadences, baseline, largest gap, and detector outcomes. It does not convert injected-signal recovery into natural population completeness. Mission generalisation still requires separate Kepler/Gaia product-level validation with compatible detection tasks; the prior Gaia live retrieval was blocked by archive maintenance and yielded no product.
+
+## 4. External astronomical review
+
+The review package is `docs/external_astronomical_review.md`. It contains the questions and evidence an independent astronomer must inspect, and a structured response record. It deliberately contains no invented reviewer, affiliation, approval, or sign-off.
+
+**This gate cannot be completed by software or by the project author reviewing their own work.** An independent astronomer must review and sign the record. Until that happens, the external-review gate remains open and the work must not be described as externally validated.
+
+## 5. Reproducibility and publication
+
+The manuscript-ready technical report is `docs/research_report_draft.md`. Reproduction commands and the frozen comparison manifest are included. Each live run records the processed manifest hash, software versions, cohort scope, detector configurations, seeds, product hashes and exclusions.
+
+Publication/release acceptance requires:
+1. the live paired-detector artifact to complete and be inspected;
+2. a defensible independent control cohort, if the paper makes negative-control claims;
+3. an independent astronomical review record;
+4. final author contribution, affiliation, funding, data-rights and release decisions from the human authors.
+
+The report is a draft, not a claim of peer review or publication acceptance.
