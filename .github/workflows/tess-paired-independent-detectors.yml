@@ -77,7 +77,7 @@ jobs:
           python -m unseen.tess_detector_comparison \
             --manifest "${{ runner.temp }}/tess-comparison/processed/processed_cohort_manifest.json" \
             --output "${{ runner.temp }}/tess-comparison/paired_detector_results.json" \
-            --epochs-per-configuration 2 \
+            --epochs-per-configuration 1 \
             --seed 20261219
       - name: Upload complete reproducibility bundle
         uses: actions/upload-artifact@v4
