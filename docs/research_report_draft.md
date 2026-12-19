@@ -31,7 +31,7 @@ Synthetic observation-shift and Bayesian follow-up stress tests are available in
 
 ## 5. Independent detector experiment
 
-A paired comparison between Astropy Box Least Squares and Transit Least Squares has been implemented. Both detectors receive the same processed cadences and period bounds. They are evaluated on the same real light curves and on blind synthetic transit injections into those backgrounds. Detector disagreements and aliases are retained. The live comparison artifact must be generated and inspected before numerical comparison results can be reported.
+A paired comparison between Astropy Box Least Squares and Transit Least Squares has been implemented. Both detectors receive the same processed cadences and period bounds. They are evaluated on the same real light curves and on blind synthetic transit injections into those backgrounds. Each background is also tested under deterministic 20% cadence loss, a central observing gap, first-half baseline truncation, and one-sigma added white noise. Detector disagreements and aliases are retained. The live comparison artifact must be generated and inspected before numerical comparison results can be reported.
 
 ## 6. Limitations
 
