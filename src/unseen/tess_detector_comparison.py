@@ -65,8 +65,8 @@ def run_tls(time, relative_flux, *, min_period_days, max_period_days):
         "transit_time": float(result.T0),
         "sde": float(result.SDE),
         "sde_raw": float(result.SDE_raw),
-        "searched_period_min_days": float(min_period_days),
-        "searched_period_max_days": float(max_period_days),
+        "searched_period_min_days": float(np.min(result.periods)),
+        "searched_period_max_days": float(np.max(result.periods)),
         "algorithm": "Transit Least Squares; physical transit template",
     }
 
