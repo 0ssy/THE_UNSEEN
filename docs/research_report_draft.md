@@ -49,11 +49,12 @@ A paired comparison between Astropy Box Least Squares and Transit Least Squares 
 Install the optional comparison dependency and run:
 
 ```bash
-python -m pip install -e ".[detector-comparison]"
+python -m pip install -e .
+python -m pip install "transitleastsquares>=1.32"
 python -m unittest discover -s tests -p "test_tess_detector_comparison.py" -v
 ```
 
-Dispatch `.github/workflows/tess-paired-independent-detectors.yml` from GitHub Actions to retrieve the frozen target manifest, preprocess public SPOC light curves, run the paired comparison and upload a reproducibility artifact. The artifact preserves raw retrieval metadata, processed data, product hashes, package versions, random seed and per-trial outcomes.
+Run `python -m unseen.tess_detector_comparison --manifest PROCESSED_MANIFEST --output RESULTS.json` or dispatch `.github/workflows/tess-paired-independent-detectors.yml` from GitHub Actions to retrieve the frozen target manifest, preprocess public SPOC light curves, run the paired comparison and upload a reproducibility artifact. The artifact preserves raw retrieval metadata, processed data, product hashes, package versions, random seed and per-trial outcomes.
 
 ## 8. External review and release
 
