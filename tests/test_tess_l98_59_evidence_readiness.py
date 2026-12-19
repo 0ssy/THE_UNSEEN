@@ -96,5 +96,14 @@ class TessL9859EvidenceReadinessTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "identity/integrity gate"):
                 build_readiness_report(frame, source, spoc, exomast, tce)
 
+    def test_rejects_inconsistent_global_tce_accounting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            frame, source, spoc, exomast, tce = self._fixtures(Path(tmp))
+            payload = json.loads(tce.read_text())
+            payload["summary"]["skipped_different_or_unverified_context_records"] = 3
+            tce.write_text(json.dumps(payload))
+            with self.assertRaisesRegex(ValueError, "skipped TCE counts"):
+                build_readiness_report(frame, source, spoc, exomast, tce)
+
 if __name__ == "__main__":
     unittest.main()
