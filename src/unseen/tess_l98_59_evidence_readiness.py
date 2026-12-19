@@ -54,6 +54,10 @@ def build_readiness_report(candidate_frame: Path, source_adjudication: Path, spo
         raise ValueError("Exact-context TCE linkage audit did not pass its identity/integrity gate")
     if ts.get("detector_evaluation_authorized") is not False:
         raise ValueError("TCE archive linkage must not authorize detector evaluation")
+    if ts.get("records_processed") != ts.get("exact_context_records_found"):
+        raise ValueError("Exact-context TCE record accounting is incomplete")
+    if ts.get("precision_limited_only_measurement_links", 0) + ts.get("material_or_unresolved_measurement_conflict_links", 0) != ts.get("exact_context_records_found"):
+        raise ValueError("Exact-context TCE measurement-conflict accounting is inconsistent")
     with candidate_frame.open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))
     if not rows:
@@ -136,6 +140,12 @@ def build_readiness_report(candidate_frame: Path, source_adjudication: Path, spo
             "positive_detection_label_eligible": False,
             "interpretation": "Archive and catalogue screening only; not a quiet-star control, confirmed positive, or validated negative."
         })
+    if sum(t["precision_limited_only_tce_count"] for t in output_targets) != ts.get("precision_limited_only_measurement_links", 0):
+        raise ValueError("Per-target precision-limited TCE counts do not match audit summary")
+    if sum(t["material_or_unresolved_tce_conflict_count"] for t in output_targets) != ts.get("material_or_unresolved_measurement_conflict_links", 0):
+        raise ValueError("Per-target material TCE conflict counts do not match audit summary")
+    if sum(t["different_context_tce_records_skipped"] for t in output_targets) != ts.get("skipped_different_or_unverified_context_records", 0):
+        raise ValueError("Per-target skipped TCE counts do not match audit summary")
     return {
         "schema_version": "1.0",
         "report_id": "THE_UNSEEN_TESS_L98_59_EVIDENCE_READINESS_GATE_V1",
