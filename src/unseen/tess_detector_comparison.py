@@ -14,6 +14,7 @@ import platform
 from pathlib import Path
 
 import numpy as np
+import astropy
 
 from unseen.evaluate_tess_injection_cohort import (
     classify_period_recovery,
@@ -199,6 +200,12 @@ def compare_processed_cohort(
             "observation_id": loaded["observation_id"],
             "status": "baseline_compared",
             "usable_cadences": int(time.size),
+            "sector_or_quarter_ids": loaded["sector_or_quarter_ids"],
+            "selection_rationale": loaded["selection_rationale"],
+            "target_selection_metadata": loaded["target_selection_metadata"],
+            "source_products": loaded["source_products"],
+            "processed_files": loaded["files"],
+            "observation_summary": loaded["summary"],
             "baseline_days": loaded["summary"]["baseline_days"],
             "largest_gap_days": loaded["summary"]["largest_gap_days"],
             "baseline": baseline,
@@ -309,6 +316,7 @@ def compare_processed_cohort(
         "software": {
             "python": platform.python_version(),
             "numpy": np.__version__,
+            "astropy": astropy.__version__,
             "transitleastsquares": tls_version,
         },
         "protocol": {
