@@ -33,7 +33,7 @@ The optional `detector-comparison` extra installs Transit Least Squares (TLS). T
 
 No injection truth is passed to either search. All disagreements are retained. TLS and BLS use different templates and have different assumptions; agreement is not equivalent to independent astrophysical confirmation. The comparison workflow is manually dispatched at `.github/workflows/tess-paired-independent-detectors.yml` and stores the processed inputs, hashes, package versions, and results in one 90-day artifact.
 
-The live comparison result must be reviewed before detector-performance claims are made. The existing 990-trial, ten-epoch BLS replication is a real-background injection stress experiment, not a second detector and not a signal-free control study.
+The workflow runs automatically when its implementation is merged to main and can also be dispatched manually. The live comparison result must be inspected before detector-performance claims are made. The existing 990-trial, ten-epoch BLS replication is a real-background injection stress experiment, not a second detector and not a signal-free control study.
 
 References:
 - Astropy Box Least Squares documentation: https://docs.astropy.org/en/stable/timeseries/bls.html
@@ -47,7 +47,7 @@ Already completed:
 - large per-target variation, demonstrating why pooled recovery must not conceal observation-window and target heterogeneity;
 - separate synthetic observation-shift/OOD stress tests.
 
-The new paired workflow adds a detector-by-detector real-background injection comparison across the frozen positive-reference and candidate-pool targets. It records usable cadences, baseline, largest gap, and detector outcomes. It does not convert injected-signal recovery into natural population completeness. Mission generalisation still requires separate Kepler/Gaia product-level validation with compatible detection tasks; the prior Gaia live retrieval was blocked by archive maintenance and yielded no product.
+The new paired workflow adds a detector-by-detector real-background injection comparison across the frozen positive-reference and candidate-pool targets. It also applies deterministic robustness perturbations to each real background: 20% random cadence loss, a central observing gap, first-half baseline truncation, and one-sigma added white noise where the baseline scatter is measurable. It records usable cadences, largest gap, and paired detector outcomes for each condition. These are controlled perturbations of real backgrounds, not new observations or natural-population completeness estimates. Mission generalisation still requires separate Kepler/Gaia product-level validation with compatible detection tasks; the prior Gaia live retrieval was blocked by archive maintenance and yielded no product.
 
 ## 4. External astronomical review
 
