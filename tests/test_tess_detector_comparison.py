@@ -42,6 +42,7 @@ class DetectorComparisonTests(unittest.TestCase):
             T0 = 100.5
             SDE = 12.0
             SDE_raw = 11.0
+            periods = np.linspace(1.0, 10.0, 200)
 
         class FakeModel:
             def __init__(self, time, flux, verbose=False):
