@@ -2,6 +2,11 @@
 
 THE UNSEEN is an evidence-reasoning research prototype for astronomical signal searches. It separates observation quality from upstream detector results and limits interpretation to a declared search scope. It is not a validated astronomical discovery system.
 
+
+## Current validation and release status (2026-12-20)
+
+The merged-main regression suite passed on Python 3.10, 3.11 and 3.12. The paired TESS BLS/TLS experiment completed on nine observations (81 injections; 36 robustness variants), and the expanded archive audit verified 147 public SPOC 120-second products across 44 sectors for eight candidate targets. These are conditional engineering/validation results, not calibrated population completeness or false-alarm performance. No quiet-star controls are admitted and independent astronomical review remains outstanding. See [the updated technical report](docs/research_report_draft.md), [validation and release status](docs/scientific_validation_and_release.md), and the [machine-readable result summary](results/real_data/tess_paired_detector_comparison_2026-12-20_summary.json). Review requests are tracked in [issue #58](https://github.com/0ssy/THE_UNSEEN/issues/58).
+
 The repository preserves the legacy synthetic V3 benchmark and model, TESS pilot and injection/recovery work, UERE, standardized mission adapters, and the newer IB1 independent benchmark. See [`docs/architecture.md`](docs/architecture.md) for component boundaries, [`docs/closeout_status.md`](docs/closeout_status.md) for ordered phase status, and [`docs/nasa_tess_operational_readiness.md`](docs/nasa_tess_operational_readiness.md) for the evidence-backed NASA/TESS use case and next validation gates.
 
 The [L 98-59 matched-candidate screen](docs/tess_matched_control_selection_protocol.md) documents a position-constrained TIC candidate frame; it is explicitly not a quiet-star label or final cohort.
