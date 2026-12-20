@@ -33,7 +33,7 @@ Transit Least Squares (TLS) is installed only in the comparison workflow, keepin
 
 No injection truth is passed to either search. All disagreements are retained. TLS and BLS use different templates and have different assumptions; agreement is not equivalent to independent astrophysical confirmation. The comparison workflow is available at `.github/workflows/tess-paired-independent-detectors.yml` and stores the processed inputs, hashes, package versions, and results in one 90-day artifact.
 
-The workflow runs automatically when its implementation is merged to main and can also be dispatched manually. The live comparison result must be inspected before detector-performance claims are made. The existing 990-trial, ten-epoch BLS replication is a real-background injection stress experiment, not a second detector and not a signal-free control study.
+The workflow ran successfully on main on 2026-12-20 ([run 50595824129](https://github.com/0ssy/THE_UNSEEN/actions/runs/50595824129)). It evaluated nine observations, 81 blind injections and 36 robustness perturbations. BLS: 58 exact recoveries, 9 harmonic aliases, 14 non-recoveries. TLS: 67 exact recoveries, 0 harmonic aliases, 14 non-recoveries. Both methods exactly recovered 58 trials. Top-period baseline agreement occurred for 5/9 observations. The L 98-59 reference best-peak check matched planet c for both methods but did not match b or d. These conditional results do not establish population completeness, calibrated false-alarm rates or a complete multi-planet recovery capability. The existing 990-trial, ten-epoch BLS replication is a real-background injection stress experiment, not a second detector and not a signal-free control study. A compact machine-readable summary is at `results/real_data/tess_paired_detector_comparison_2026-12-20_summary.json`; the full artifact is retained by the workflow for 90 days.
 
 References:
 - Astropy Box Least Squares documentation: https://docs.astropy.org/en/stable/timeseries/bls.html
@@ -66,3 +66,12 @@ Publication/release acceptance requires:
 4. final author contribution, affiliation, funding, data-rights and release decisions from the human authors.
 
 The report is a draft, not a claim of peer review or publication acceptance.
+
+
+## 6. Verified post-merge archive audit
+
+The expanded candidate SPOC product audit completed successfully on 2026-12-20 ([run 50594681528](https://github.com/0ssy/THE_UNSEEN/actions/runs/50594681528)). It verified 147 public SPOC 120-second light-curve products across 44 sectors for all eight candidate targets, with no download errors, incomplete inventory/integrity states, or targets lacking a matching public product. This is archive/product verification only. It does not establish quiet-star status, planet-free status, detector completeness, or physical absence. The complete audit and downloaded files are retained in the workflow artifact for 90 days.
+
+## 7. Current release gate
+
+The merged-main regression suite passed on Python 3.10, 3.11 and 3.12 ([run 50595824116](https://github.com/0ssy/THE_UNSEEN/actions/runs/50595824116)). A public independent-review request is tracked in [issue #58](https://github.com/0ssy/THE_UNSEEN/issues/58). The human-review gate remains open; no quiet-star controls are admitted. The repository may be shared as a clearly labelled research-prototype software project, but the technical report must not be described as peer reviewed, publication-ready or externally validated.
