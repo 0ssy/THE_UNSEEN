@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "run_date_utc": "2026-12-20",
+  "main_commit": "5549db834e5a1aa0f2c5392ec2d799e2fa9dd911",
+  "workflow_runs": {
+    "regression": {
+      "id": 50595824116,
+      "url": "https://github.com/0ssy/THE_UNSEEN/actions/runs/50595824116",
+      "conclusion": "success",
+      "python_versions": [
+        "3.10",
+        "3.11",
+        "3.12"
+      ]
+    },
+    "paired_detector": {
+      "id": 50595824129,
+      "url": "https://github.com/0ssy/THE_UNSEEN/actions/runs/50595824129",
+      "conclusion": "success",
+      "artifact": "tess-paired-detector-comparison-50595824129"
+    },
+    "expanded_spoc_audit": {
+      "id": 50594681528,
+      "url": "https://github.com/0ssy/THE_UNSEEN/actions/runs/50594681528",
+      "conclusion": "success",
+      "artifact": "tess-l98-59-expanded-candidate-spoc-products"
+    }
+  },
+  "expanded_spoc_audit": {
+    "target_count": 8,
+    "verified_public_products": 147,
+    "sector_count": 44,
+    "targets_with_download_errors": 0,
+    "targets_with_incomplete_inventory_or_integrity": 0,
+    "targets_without_matching_public_products": 0,
+    "manifest_sha256": "caeddc6db65daa8543c9279cfffb2a1c38bb6f0fef13b96309896cbc056549e7",
+    "audit_sha256": "6d84c70bbbab128a7ffa38ed10777e79f669151e00938a5f3e8c2de9501eebeb"
+  },
+  "paired_detector": {
+    "observation_count": 9,
+    "injection_trial_count": 81,
+    "robustness_variant_count": 36,
+    "baseline_period_agreement_count": 5,
+    "astropy_bls": {
+      "exact_period_recovery": 58,
+      "harmonic_alias": 9,
+      "not_recovered": 14,
+      "exact_rate": 0.7160493827
+    },
+    "transit_least_squares": {
+      "exact_period_recovery": 67,
+      "harmonic_alias": 0,
+      "not_recovered": 14,
+      "exact_rate": 0.8271604938
+    },
+    "both_exact_period_recovery_count": 58,
+    "l98_59_reference_period_checks": {
+      "total_detector_planet_checks": 6,
+      "within_tolerance": 2,
+      "recovered_best_peak": [
+        "L 98-59 c"
+      ],
+      "not_recovered_as_best_peak": [
+        "L 98-59 b",
+        "L 98-59 d"
+      ]
+    },
+    "limitations": [
+      "Conditional injection recovery on selected real backgrounds, not population completeness.",
+      "Best-peak reference check, not a multi-planet search or independent planet validation.",
+      "No quiet-star controls admitted; descriptive scatter is not a quietness label.",
+      "No calibrated false-alarm rate or mission-wide sensitivity threshold."
+    ]
+  },
+  "scientific_status": {
+    "quiet_star_controls_admitted": 0,
+    "external_astronomical_review": "not completed",
+    "publication_status": "technical report draft; not peer reviewed",
+    "release_scope": "research prototype software and reproducibility materials only"
+  }
+}

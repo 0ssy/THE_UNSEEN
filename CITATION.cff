@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use THE UNSEEN, please cite this software release."
+title: "THE UNSEEN: Evidence-aware reasoning for astronomical signal searches"
+type: software
+version: 0.1.0
+date-released: "2026-12-20"
+repository-code: "https://github.com/0ssy/THE_UNSEEN"
+license: MIT
+authors:
+  - family-names: Odari
+    given-names: Joseph

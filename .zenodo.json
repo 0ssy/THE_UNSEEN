@@ -1,0 +1,21 @@
+{
+  "upload_type": "software",
+  "title": "THE UNSEEN: Evidence-aware reasoning for astronomical signal searches",
+  "description": "Research-prototype software for evidence-aware reasoning about astronomical non-detections, observing incompleteness, detector evidence and follow-up. This release is not a validated astronomical discovery system; its TESS validation results are conditional on the documented cohort and injection protocol, and independent astronomical review remains outstanding.",
+  "creators": [
+    {
+      "name": "Joseph Odari"
+    }
+  ],
+  "version": "0.1.0",
+  "license": "MIT",
+  "keywords": [
+    "astronomy",
+    "astrophysics",
+    "TESS",
+    "transit detection",
+    "reproducible research",
+    "machine learning",
+    "evidence reasoning"
+  ]
+}
