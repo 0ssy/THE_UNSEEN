@@ -28,14 +28,9 @@ COMPARATOR_VERSION = "tess-independent-detectors-0.1.0"
 
 def run_tls(time, relative_flux, *, min_period_days, max_period_days):
     """Run the independent physical-template Transit Least Squares search."""
-    try:
-        from transitleastsquares import transitleastsquares
-    except ImportError as exc:
-        raise RuntimeError(
-            "Install the optional detector-comparison extra: "
-            "pip install -e '.[detector-comparison]'"
-        ) from exc
-
+    # Validate caller inputs before importing the optional TLS dependency.
+    # This keeps deterministic input-contract tests independent of optional
+    # scientific packages and gives invalid inputs the correct error first.
     time = np.asarray(time, dtype=float)
     relative_flux = np.asarray(relative_flux, dtype=float)
     valid = np.isfinite(time) & np.isfinite(relative_flux)
@@ -44,6 +39,14 @@ def run_tls(time, relative_flux, *, min_period_days, max_period_days):
         raise ValueError("TLS requires at least 100 finite usable cadences.")
     if not 0 < float(min_period_days) < float(max_period_days):
         raise ValueError("Invalid TLS period range.")
+
+    try:
+        from transitleastsquares import transitleastsquares
+    except ImportError as exc:
+        raise RuntimeError(
+            "Install the optional detector-comparison extra: "
+            "pip install -e '.[detector-comparison]'"
+        ) from exc
 
     model = transitleastsquares(time, 1.0 + relative_flux, verbose=False)
     result = model.power(
