@@ -30,13 +30,14 @@
   "study_arms": {
     "conventional_baseline": {
       "method": "target_specific_injection_recovery_completeness",
-      "inputs": "same_public_observations_preprocessing_detector_and_signal_domain_as_uere",
+      "inputs": "same_public_observations_preprocessing_detector_and_target_specific_calibration_summary_as_uere",
       "uncertainty": "binomial_interval_per_target_and_signal_cell",
-      "threshold_selection": "development_targets_only_then_freeze"
+      "threshold_selection": "development_targets_only_then_freeze",
+      "heldout_target_calibration": "separate_calibration_injections_disjoint_from_confirmatory_trials"
     },
     "uere": {
       "method": "frozen_evidence_to_claim_profile",
-      "inputs": "public_evidence_observation_metrics_detector_output_search_scope_and_provenance",
+      "inputs": "same_public_observations_detector_outputs_and_target_specific_calibration_summary_plus_public_evidence_search_scope_and_provenance",
       "forbidden_inputs": ["injection_truth", "hidden_labels", "future_observations", "post_search_evaluation_results"],
       "output_type": "categorical_not_probability",
       "missing_evidence_rule": "unknown_never_counts_as_passed"
@@ -47,6 +48,7 @@
     "all_sectors_for_target_same_partition": true,
     "holdout_access": "confirmatory_only_after_code_profiles_metrics_and_thresholds_frozen",
     "truth_join": "after_both_arms_outputs_are_written_and_hashed",
+    "heldout_target_calibration_trials_disjoint_from_confirmatory_trials": true,
     "no_detector_output_based_target_selection": true
   },
   "primary_endpoint": {
