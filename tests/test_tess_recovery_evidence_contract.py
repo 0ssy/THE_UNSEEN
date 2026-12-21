@@ -109,5 +109,32 @@ class TessRecoveryEvidenceContractTests(unittest.TestCase):
             self.validate(payload)
 
 
+    def test_rejects_truth_leakage_in_every_nested_object(self):
+        mutations = (
+            ("detector", "injection_truth"),
+            ("calibration", "confirmatory_labels"),
+            ("calibration", "hidden_outcomes"),
+            ("provenance", "ground_truth"),
+        )
+        for section, field in mutations:
+            payload = valid_summary()
+            payload[section][field] = ["must-not-enter"]
+            with self.subTest(section=section, field=field):
+                with self.assertRaisesRegex(ValueError, "unexpected fields"):
+                    self.validate(payload)
+
+    def test_rejects_timezone_naive_retrieval_timestamp(self):
+        payload = valid_summary()
+        payload["provenance"]["retrieved_at"] = "2026-12-21T00:00:00"
+        with self.assertRaisesRegex(ValueError, "explicit timezone"):
+            self.validate(payload)
+
+    def test_rejects_unknown_confidence_interval_fields(self):
+        payload = valid_summary()
+        payload["calibration"]["confidence_interval"]["truth"] = "leak"
+        with self.assertRaisesRegex(ValueError, "unexpected fields"):
+            self.validate(payload)
+
+
 if __name__ == "__main__":
     unittest.main()
