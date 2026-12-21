@@ -702,6 +702,36 @@ def _cluster_bootstrap_difference(
     }
 
 
+def _summarize_observation_probability(rows: list[dict]) -> list[dict]:
+    """Report window-function observation probability separately from recovery."""
+    groups = defaultdict(list)
+    for row in rows:
+        key = (
+            float(row["period_days"]),
+            float(row["depth_ppm"]),
+            float(row["duration_hours"]),
+        )
+        groups[key].append(row)
+    summaries = []
+    for (period, depth, duration), group in sorted(groups.items()):
+        observed_count = sum(row["status"] == "evaluated" for row in group)
+        not_observed_count = sum(row["status"] == "not_observed" for row in group)
+        total = observed_count + not_observed_count
+        summaries.append({
+            "period_days": period,
+            "depth_ppm": depth,
+            "duration_hours": duration,
+            "randomized_epoch_count": total,
+            "observed_epoch_count": observed_count,
+            "not_observed_epoch_count": not_observed_count,
+            "window_observation_probability": (
+                float(observed_count / total) if total else None
+            ),
+            "target_count": len({row["target_id"] for row in group}),
+        })
+    return summaries
+
+
 def _summarize(rows: list[dict], *, bootstrap_iterations: int, seed: int) -> list[dict]:
     groups = defaultdict(list)
     for row in rows:
@@ -936,6 +966,7 @@ def evaluate_tess_tiara_transfer(
             "skipped_targets": len(skipped),
             "archive_or_metadata_states": len(availability),
         },
+        "window_observation_probability_by_signal_cell": _summarize_observation_probability(trials),
         "summary_by_observed_transit_count": _summarize(
             evaluated,
             bootstrap_iterations=bootstrap_iterations,
