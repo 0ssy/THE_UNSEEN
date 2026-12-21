@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+import hashlib
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -753,11 +754,18 @@ def evaluate_tess_tiara_transfer(
                         })
     evaluated = [row for row in trials if row["status"] == "evaluated"]
     not_observed = [row for row in trials if row["status"] == "not_observed"]
+    manifest_hashes = {
+        Path(path).name: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        for path in manifest_paths
+    }
     result = {
         "schema_version": "1.0",
         "study_id": "THE_UNSEEN_TESS_TIARA_TRANSFER_PILOT_V1",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "input_manifests": [str(Path(path).resolve()) for path in manifest_paths],
+        "input_manifests": [Path(path).name for path in manifest_paths],
+        "input_manifest_sha256": manifest_hashes,
+        "random_seed": int(seed),
+        "bootstrap_iterations": int(bootstrap_iterations),
         "target_count_requested": len(requested_target_ids),
         "requested_target_ids": requested_target_ids,
         "target_count_with_usable_products": len(target_ids) - len(skipped),
@@ -782,9 +790,16 @@ def evaluate_tess_tiara_transfer(
             "depths_ppm": [float(value) for value in depths_ppm],
             "durations_hours": [float(value) for value in durations_hours],
         },
+        "injection_model": {
+            "shape": "trapezoid",
+            "ingress_fraction_per_side": 0.1,
+            "limb_darkening": False,
+            "finite_exposure_integration": False,
+            "event_match_tolerance": "max(half the injected transit duration, half a 30-minute detector cadence)",
+        },
         "detector": {
             "name": "monofind-style single-event threshold detector",
-            "method": "30-minute bins; split at gaps >2.4 h; five-pass 48 h Savitzky-Golay flattening; event requires three consecutive points >3 raw median absolute deviations below median",
+            "method": "quality flag = 0; normalize each continuous segment; split at gaps >2.4 h; five-pass 48 h Savitzky-Golay flattening; event requires three consecutive 30-minute points >3 raw median absolute deviations below median",
             "source": "Hawthorn et al. 2024, TESS duotransit search method",
             "not_equivalent_to": [
                 "SPOC TPS",
