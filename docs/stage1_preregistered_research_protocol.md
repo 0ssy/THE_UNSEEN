@@ -56,6 +56,8 @@ The baseline must distinguish detection efficiency conditional on a signal being
 
 The UERE profile must not be tuned on held-out targets. The current categorical UERE output is not a probability and must not be scored with Brier score or ECE.
 
+**Implementation gap:** the current UERE schema/profile has not yet been shown to ingest a target-specific empirical recovery summary with calibration-set provenance and uncertainty. Stage 2/3 must define and test this evidence contract before the comparison is runnable. Until then, this is a proposed arm specification, not an implemented UERE capability.
+
 ## 5. Data separation and leakage prevention
 
 - Split at target level before confirmatory injections. All sectors and derived observations for one target belong to one partition.
