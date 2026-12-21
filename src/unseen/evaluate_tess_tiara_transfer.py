@@ -784,7 +784,7 @@ def evaluate_tess_tiara_transfer(
         },
         "detector": {
             "name": "monofind-style single-event threshold detector",
-            "method": "30-minute bins; split at gaps >2.4 h; five-pass 48 h Savitzky-Golay flattening; event requires three consecutive points >3 robust MAD below median",
+            "method": "30-minute bins; split at gaps >2.4 h; five-pass 48 h Savitzky-Golay flattening; event requires three consecutive points >3 raw median absolute deviations below median",
             "source": "Hawthorn et al. 2024, TESS duotransit search method",
             "not_equivalent_to": [
                 "SPOC TPS",
