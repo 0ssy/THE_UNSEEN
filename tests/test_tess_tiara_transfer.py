@@ -15,10 +15,18 @@ from unseen.evaluate_tess_tiara_transfer import (
     tiara_gamma_probability,
     tiara_snr,
     evaluate_tess_tiara_transfer,
+    _classify_event_pattern,
 )
 
 
 class TiaraTransferTests(unittest.TestCase):
+    def test_event_pattern_classification_matches_tiara_mono_duo_true_duo_trio_multi(self):
+        self.assertEqual(_classify_event_pattern(1, {"cycle1": 1, "cycle3": 0}), "MONO")
+        self.assertEqual(_classify_event_pattern(2, {"cycle1": 2, "cycle3": 0}), "DUO")
+        self.assertEqual(_classify_event_pattern(2, {"cycle1": 1, "cycle3": 1}), "TRUE_DUO")
+        self.assertEqual(_classify_event_pattern(3, {"cycle1": 2, "cycle3": 1}), "TRIO")
+        self.assertEqual(_classify_event_pattern(4, {"cycle1": 2, "cycle3": 2}), "MULTI")
+
     def test_tiara_coefficients_preserve_extrapolation_provenance(self):
         self.assertEqual(tiara_coefficients(1)["source"], "TIaRA linear extrapolation")
         self.assertEqual(tiara_coefficients(2)["source"], "TIaRA linear extrapolation")
@@ -194,7 +202,7 @@ class TiaraTransferTests(unittest.TestCase):
             self.assertTrue(output_path.is_file())
             self.assertEqual(result["target_count_with_usable_products"], 1)
             self.assertGreater(result["status_counts"]["evaluated"], 0)
-            self.assertTrue(result["summary_by_observed_transit_count"])
+            self.assertTrue(result["summary_by_observed_transit_count"])\n            self.assertTrue(result["summary_by_event_pattern"])
             self.assertIn("threshold_7_3_brier_score", result["summary_by_observed_transit_count"][0])
             self.assertIn("threshold_20_brier_score", result["summary_by_observed_transit_count"][0])
             self.assertEqual(
