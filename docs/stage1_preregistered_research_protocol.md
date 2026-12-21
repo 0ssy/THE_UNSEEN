@@ -56,7 +56,9 @@ The baseline must distinguish detection efficiency conditional on a signal being
 
 The UERE profile must not be tuned on held-out targets. The current categorical UERE output is not a probability and must not be scored with Brier score or ECE.
 
-**Implementation gap:** the current UERE schema/profile has not yet been shown to ingest a target-specific empirical recovery summary with calibration-set provenance and uncertainty. Stage 2/3 must define and test this evidence contract before the comparison is runnable. Until then, this is a proposed arm specification, not an implemented UERE capability.
+**Stage 1 interface resolution:** the required calibration-evidence payload is now specified and validated by `src/unseen/tess_recovery_evidence_contract.py`. The contract requires target and exact search-scope identity; detector name/version/configuration hash; a disjoint calibration-set ID and unique calibration trial IDs; integer trial/recovery counts; a recovery fraction consistent with those counts; a recomputed Wilson 95% interval; source-product SHA-256 hashes; pipeline version; and retrieval timestamp. Unknown or extra fields—including injection truth and labels—are rejected. Automated tests cover valid input, target/scope mismatch, duplicate trials, count/fraction/interval inconsistencies, invalid provenance and truth-field leakage.
+
+This resolves the **Stage 1 design/interface ambiguity**, not the full UERE integration. The existing UERE `ObservationMetrics` model does not yet consume this structured recovery summary as a first-class field. Wiring it into the assessment engine and demonstrating end-to-end paired-arm execution remain explicit Stage 2 implementation tasks. The interface must not be described as an already integrated UERE capability.
 
 ## 5. Data separation and leakage prevention
 
