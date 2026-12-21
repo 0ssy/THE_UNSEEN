@@ -282,7 +282,36 @@ def _lightcurve_to_frame(light_curve, fits_path, *, time_system="BTJD"):
             "Flux values are read directly from the FITS SAP_FLUX column; "
             "PDCSAP_FLUX is not present in this product."
         )
+    def header_float(keyword):
+        for header in (table_hdu.header, primary_header):
+            value = header.get(keyword)
+            if value is None:
+                continue
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                continue
+            if np.isfinite(number):
+                return number
+        return None
+
+    cdpp_2h_ppm = header_float("CDPP2_0")
+    crowdsap_fraction = header_float("CROWDSAP")
+    exposure_days = header_float("EXPOSURE")
+    sorted_good_times = np.sort(time_values[np.isfinite(time_values) & np.isfinite(flux)])
+    cadence_days = (
+        float(np.median(np.diff(sorted_good_times)))
+        if sorted_good_times.size > 1
+        else None
+    )
+
     metadata = {
+        "cdpp_2h_ppm": cdpp_2h_ppm,
+        "cdpp_2h_header_keyword": "CDPP2_0" if cdpp_2h_ppm is not None else None,
+        "crowdsap_fraction": crowdsap_fraction,
+        "crowdsap_header_keyword": "CROWDSAP" if crowdsap_fraction is not None else None,
+        "exposure_days": exposure_days,
+        "median_cadence_days": cadence_days,
         "flux_field": flux_field,
         "flux_semantics_verified": True,
         "flux_selection_method": "direct_FITS_column_read_PDCSAP_preferred",
