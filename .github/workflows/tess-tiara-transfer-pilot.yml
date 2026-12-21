@@ -127,10 +127,10 @@ jobs:
         run: |
           python -m unseen.preprocess_tess_cohort \
             --manifest "$RUNNER_TEMP/tess-tiara-transfer/cycle1_30min/raw/raw_cohort_manifest.json" \
-            --output-dir "$RUNNER_TEMP/tess-tiara-transfer/year1_2_30min/processed"
+            --output-dir "$RUNNER_TEMP/tess-tiara-transfer/cycle1_30min/processed"
           python -m unseen.preprocess_tess_cohort \
             --manifest "$RUNNER_TEMP/tess-tiara-transfer/cycle3_10min/raw/raw_cohort_manifest.json" \
-            --output-dir "$RUNNER_TEMP/tess-tiara-transfer/year3_4_10min/processed"
+            --output-dir "$RUNNER_TEMP/tess-tiara-transfer/cycle3_10min/processed"
 
       - name: Run empirical TESS event-recovery calibration
         env:
@@ -138,8 +138,8 @@ jobs:
         run: |
           python -m unseen.evaluate_tess_tiara_transfer \
             --manifest \
-              "$RUNNER_TEMP/tess-tiara-transfer/year1_2_30min/processed/processed_cohort_manifest.json" \
-              "$RUNNER_TEMP/tess-tiara-transfer/year3_4_10min/processed/processed_cohort_manifest.json" \
+              "$RUNNER_TEMP/tess-tiara-transfer/cycle1_30min/processed/processed_cohort_manifest.json" \
+              "$RUNNER_TEMP/tess-tiara-transfer/cycle3_10min/processed/processed_cohort_manifest.json" \
             --output "$RUNNER_TEMP/tess-tiara-transfer/tiara_transfer_pilot_results.json" \
             --trials-per-cell 3 \
             --seed 20261221 \
@@ -178,12 +178,12 @@ jobs:
         with:
           name: tess-tiara-transfer-pilot-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/tess-tiara-transfer/year1_2_30min/raw/raw_cohort_manifest.json
-            ${{ runner.temp }}/tess-tiara-transfer/year1_2_30min/processed/processed_cohort_manifest.json
-            ${{ runner.temp }}/tess-tiara-transfer/year1_2_30min/processed/**/*.csv
-            ${{ runner.temp }}/tess-tiara-transfer/year3_4_10min/raw/raw_cohort_manifest.json
-            ${{ runner.temp }}/tess-tiara-transfer/year3_4_10min/processed/processed_cohort_manifest.json
-            ${{ runner.temp }}/tess-tiara-transfer/year3_4_10min/processed/**/*.csv
+            ${{ runner.temp }}/tess-tiara-transfer/cycle1_30min/raw/raw_cohort_manifest.json
+            ${{ runner.temp }}/tess-tiara-transfer/cycle1_30min/processed/processed_cohort_manifest.json
+            ${{ runner.temp }}/tess-tiara-transfer/cycle1_30min/processed/**/*.csv
+            ${{ runner.temp }}/tess-tiara-transfer/cycle3_10min/raw/raw_cohort_manifest.json
+            ${{ runner.temp }}/tess-tiara-transfer/cycle3_10min/processed/processed_cohort_manifest.json
+            ${{ runner.temp }}/tess-tiara-transfer/cycle3_10min/processed/**/*.csv
             ${{ runner.temp }}/tess-tiara-transfer/tiara_transfer_pilot_results.json
             ${{ runner.temp }}/tess-tiara-transfer/tiara_transfer_pilot_summary.json
           if-no-files-found: error
