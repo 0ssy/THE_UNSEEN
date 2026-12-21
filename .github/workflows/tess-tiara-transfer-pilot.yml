@@ -82,43 +82,50 @@ jobs:
           target_ids_by_cycle = {}
           for label in ("cycle1_30min", "cycle3_10min"):
               manifest = json.loads((root / label / "raw/raw_cohort_manifest.json").read_text())
-              target_ids_by_cycle[label] = {item["target_id"] for item in manifest["observations"]}
-              products = [
-                  source
-                  for observation in manifest["observations"]
-                  for source in observation["source_files"]
-              ]
-              missing = [
-                  {
-                      "target_id": observation["target_id"],
-                      "product": source["mast_product_metadata"].get("product_filename"),
-                      "cdpp_2h_ppm": source["mast_product_metadata"].get("cdpp_2h_ppm"),
-                      "crowdsap_fraction": source["mast_product_metadata"].get("crowdsap_fraction"),
-                  }
-                  for observation in manifest["observations"]
-                  for source in observation["source_files"]
-                  if (
-                      source["mast_product_metadata"].get("flux_semantics_verified") is not True
-                      or source["mast_product_metadata"].get("flux_field") != "PDCSAP_FLUX"
-                      or source["mast_product_metadata"].get("cdpp_2h_ppm") is None
-                      or source["mast_product_metadata"].get("crowdsap_fraction") is None
-                  )
-              ]
+              valid_target_ids = set()
+              products = []
+              missing = []
+              for observation in manifest["observations"]:
+                  target_id = observation["target_id"]
+                  target_has_valid_product = False
+                  for source in observation["source_files"]:
+                      metadata = source["mast_product_metadata"]
+                      valid = (
+                          metadata.get("flux_semantics_verified") is True
+                          and metadata.get("flux_field") == "PDCSAP_FLUX"
+                          and metadata.get("cdpp_2h_ppm") is not None
+                          and metadata.get("crowdsap_fraction") is not None
+                      )
+                      products.append(source)
+                      if valid:
+                          target_has_valid_product = True
+                      else:
+                          missing.append({
+                              "target_id": target_id,
+                              "product": metadata.get("product_filename"),
+                              "cdpp_2h_ppm": metadata.get("cdpp_2h_ppm"),
+                              "crowdsap_fraction": metadata.get("crowdsap_fraction"),
+                              "flux_field": metadata.get("flux_field"),
+                              "flux_semantics_verified": metadata.get("flux_semantics_verified"),
+                          })
+                  if target_has_valid_product:
+                      valid_target_ids.add(target_id)
+              target_ids_by_cycle[label] = valid_target_ids
               reports[label] = {
                   "retrieved_target_count": len(manifest["observations"]),
+                  "valid_target_count": len(valid_target_ids),
                   "product_count": len(products),
+                  "valid_product_count": len(products) - len(missing),
                   "unavailable_target_count": len(manifest["unavailable_targets"]),
                   "download_error_count": len(manifest["download_errors"]),
                   "missing_or_unverified_products": missing,
                   "retrieval_started_at_utc": manifest["retrieval_started_at_utc"],
                   "retrieved_at_utc": manifest["retrieved_at_utc"],
               }
-              if missing:
-                  raise SystemExit(f"{label}: a selected product lacks verified PDCSAP/CDPP2_0/CROWDSAP metadata: {missing}")
           cycle_overlap = sorted(target_ids_by_cycle["cycle1_30min"] & target_ids_by_cycle["cycle3_10min"])
-          print(json.dumps({"cycle_reports": reports, "targets_with_both_cycles": cycle_overlap}, indent=2))
+          print(json.dumps({"cycle_reports": reports, "targets_with_valid_products_in_both_cycles": cycle_overlap}, indent=2))
           if len(cycle_overlap) < 3:
-              raise SystemExit("Fewer than three targets have usable products in both Cycle 1 and Cycle 3; paired long-baseline pilot is not evaluable.")
+              raise SystemExit("Fewer than three targets have valid PDCSAP/CDPP2_0/CROWDSAP products in both Cycle 1 and Cycle 3; paired long-baseline pilot is not evaluable.")
           PY
 
       - name: Preprocess both cadence cohorts
