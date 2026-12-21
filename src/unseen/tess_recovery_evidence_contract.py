@@ -22,6 +22,11 @@ def _require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
+def _reject_unknown_fields(value: Mapping[str, Any], allowed: set[str], path: str) -> None:
+    extra = set(value) - allowed
+    _require(not extra, f"unexpected fields in {path} are forbidden: {sorted(extra)}")
+
+
 def _wilson_interval(successes: int, trials: int) -> tuple[float, float]:
     """Return the two-sided 95% Wilson score interval."""
     p = successes / trials
@@ -59,6 +64,7 @@ def validate_tess_recovery_summary(
 
     detector = summary.get("detector")
     _require(isinstance(detector, Mapping), "detector must be an object")
+    _reject_unknown_fields(detector, {"name", "version", "config_sha256"}, "detector")
     _require(bool(detector.get("name")) and bool(detector.get("version")),
              "detector name and version are required")
     _require(isinstance(detector.get("config_sha256"), str)
@@ -67,6 +73,11 @@ def validate_tess_recovery_summary(
 
     calibration = summary.get("calibration")
     _require(isinstance(calibration, Mapping), "calibration must be an object")
+    _reject_unknown_fields(
+        calibration,
+        {"set_id", "trial_ids", "n_trials", "n_recovered", "recovery_fraction", "confidence_interval"},
+        "calibration",
+    )
     _require(bool(calibration.get("set_id")), "calibration set_id is required")
     trial_ids = calibration.get("trial_ids")
     _require(isinstance(trial_ids, list) and trial_ids,
@@ -91,6 +102,7 @@ def validate_tess_recovery_summary(
 
     interval = calibration.get("confidence_interval")
     _require(isinstance(interval, Mapping), "confidence_interval must be an object")
+    _reject_unknown_fields(interval, {"method", "lower", "upper"}, "calibration.confidence_interval")
     _require(interval.get("method") == "wilson_95",
              "confidence_interval method must be wilson_95")
     lower, upper = interval.get("lower"), interval.get("upper")
@@ -106,6 +118,11 @@ def validate_tess_recovery_summary(
 
     provenance = summary.get("provenance")
     _require(isinstance(provenance, Mapping), "provenance must be an object")
+    _reject_unknown_fields(
+        provenance,
+        {"product_sha256", "pipeline_version", "retrieved_at"},
+        "provenance",
+    )
     product_hashes = provenance.get("product_sha256")
     _require(isinstance(product_hashes, Mapping) and product_hashes,
              "provenance.product_sha256 must contain source-product hashes")
@@ -118,9 +135,13 @@ def validate_tess_recovery_summary(
     retrieved_at = provenance.get("retrieved_at")
     _require(isinstance(retrieved_at, str), "provenance.retrieved_at is required")
     try:
-        datetime.fromisoformat(retrieved_at.replace("Z", "+00:00"))
+        parsed_retrieved_at = datetime.fromisoformat(retrieved_at.replace("Z", "+00:00"))
     except ValueError as exc:
         raise ValueError("provenance.retrieved_at must be ISO-8601") from exc
+    _require(
+        parsed_retrieved_at.tzinfo is not None and parsed_retrieved_at.utcoffset() is not None,
+        "provenance.retrieved_at must include an explicit timezone",
+    )
 
     return {
         "target_id": expected_target_id,
