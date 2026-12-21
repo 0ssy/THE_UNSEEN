@@ -147,3 +147,35 @@ No external reviewer has endorsed this audit. Independent astronomer review rema
 - The Stage 1 scoping synthesis is at `docs/stage1_scientific_framing_and_literature_review.md`.
 - The TESS injection workflow and its limitations are at `docs/tess_injection_cohort.md`.
 - This audit supplements those documents; it does not silently amend the frozen Stage 1 protocol or claim a new confirmatory study.
+
+
+## 10. A concrete TESS-specific calibration question surfaced by the comparator review
+
+The full TIaRA TESS 1 methods and limitations identify a narrower empirical question worth investigating, but it does **not** rescue the novelty claim for UERE.
+
+TIaRA uses real TESS timestamps to model the observing window, measured light-curve noise and dilution. However, it does not run a full injection-and-recovery detector search for each simulated event. It estimates detection from an SNR model and applies an incomplete-gamma detection-probability function developed using Kepler results. In its limitations section, the authors explicitly note that Kepler and TESS observe different stellar populations and have different light-curve properties; they call for a TESS-specific study analogous to the Kepler DR25 work. They also linearly extrapolate detection efficiency for mono- and duotransit events and note that this extrapolation is not based on the same rigorous testing used for three-or-more-transit events.
+
+This yields a concrete candidate research question:
+
+> For a declared TESS light-curve product family and a fixed transit-search pipeline, how different are empirically measured TESS recovery probabilities for one-, two- and three-or-more-event signals from probabilities obtained by transferring a Kepler-calibrated detection function?
+
+This could be a scientifically useful **TESS completeness-calibration study** if executed with a defensible detector, enough independently selected targets, target-level holdout, realistic injection epochs and durations, and uncertainty that accounts for clustering by target. It would need to compare empirical TESS injections directly with the Kepler-derived function, including mono-/duotransit strata, and report where the transferred function is calibrated or miscalibrated.
+
+But this is not a capability that UERE uniquely provides. Conventional injection–recovery is precisely the established method capable of testing and correcting this transfer. A successful study would support a new empirical TESS sensitivity result or a reproducible calibration dataset, not a claim that an evidence-reasoning framework supersedes completeness analysis.
+
+### Feasibility questions before adopting this pivot
+
+1. Can the study execute a detector/search pipeline that is scientifically comparable to the pipeline whose efficiency is being claimed? Running BLS/TLS on public SPOC light curves is not equivalent to re-running the SPOC pixel-level pipeline.
+2. Can the injection model preserve the product's cadence, quality masks, sector boundaries, gaps, dilution and time-dependent noise without silently changing the observational background?
+3. Can one-event and two-event recovery be defined without reusing a multi-transit period-search criterion that is structurally incapable of finding those events?
+4. Can a sufficiently large target-level sample and injection budget be assembled before the analysis is frozen?
+5. Is the question already answered by a later TESS-specific empirical completeness study not yet captured in this focused review?
+
+Until these questions are answered, this is a **candidate pivot only**, not the project's adopted research question and not a reason to begin coding.
+
+### Source-specific notes
+
+- TIaRA §2.4 describes the Kepler-derived incomplete-gamma detection-probability function.
+- TIaRA §§5.6–5.8 discuss transit-shape approximations, transfer of Kepler detection efficiency to TESS, mono-/duotransit extrapolation and the limits of the selected SPOC FFI target sample.
+- The authors specifically call for TESS-specific empirical work to improve detection-efficiency and false-positive characterization.
+
