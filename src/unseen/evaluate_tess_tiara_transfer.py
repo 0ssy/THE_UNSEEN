@@ -754,15 +754,19 @@ def evaluate_tess_tiara_transfer(
                         })
     evaluated = [row for row in trials if row["status"] == "evaluated"]
     not_observed = [row for row in trials if row["status"] == "not_observed"]
-    manifest_hashes = {
-        Path(path).name: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    manifest_labels = [
+        f"{Path(path).parent.parent.name}/{Path(path).name}"
         for path in manifest_paths
+    ]
+    manifest_hashes = {
+        label: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        for label, path in zip(manifest_labels, manifest_paths)
     }
     result = {
         "schema_version": "1.0",
         "study_id": "THE_UNSEEN_TESS_TIARA_TRANSFER_PILOT_V1",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "input_manifests": [Path(path).name for path in manifest_paths],
+        "input_manifests": manifest_labels,
         "input_manifest_sha256": manifest_hashes,
         "random_seed": int(seed),
         "bootstrap_iterations": int(bootstrap_iterations),
