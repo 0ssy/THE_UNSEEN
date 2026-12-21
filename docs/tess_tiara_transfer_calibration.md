@@ -66,7 +66,7 @@ where:
 - \(\Delta T\) is cadence in hours;
 - \(\sigma\) is the 2-hour CDPP noise from the SPOC FITS header, CDPP2_0, converted from ppm to relative flux.
 
-The effective transit count uses the trapezoid approximation described by TIaRA:
+The effective transit count and SNR are calculated on the original native cadence arrays before event-search binning. Thus, Cycle 1 uses 30-minute cadence and Cycle 3 uses 10-minute cadence in the TIaRA SNR equation; the Cycle 3 data are binned only for the monofind-style event detector. The effective transit count uses the trapezoid approximation described by TIaRA:
 
 \[
 N_{\mathrm{trans,eff}} =
@@ -110,10 +110,10 @@ This endpoint measures event recovery, not orbital-period recovery or astrophysi
 
 The first execution uses the existing 11-target THE_UNSEEN development cohort. It is deliberately purposive and is used only to verify archive retrieval, header extraction, injection logic, event matching and output integrity. It is not a random or representative TESS sample.
 
-The retrieval workflow requests all available public SPOC products (up to 20 per target) in the relevant southern-ecliptic sectors at each of the two FFI cadences:
+The retrieval workflow requests all available public SPOC products (up to 20 per target) in the southern-ecliptic sectors used by the published duotransit search:
 
-- 1800-second products (30-minute FFI);
-- 600-second products (10-minute FFI).
+- 1800-second products (30-minute FFI; Sectors 1–13, Cycle 1);
+- 600-second products (10-minute FFI; Sectors 27–38, Cycle 3).
 
 The FITS header values CDPP2_0 and CROWDSAP are mandatory for the gamma calculation. A product missing either value or lacking verified PDCSAP flux is excluded from the calibration run and reported as an availability/metadata state; it is not labelled as a non-detection.
 
