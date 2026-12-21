@@ -45,25 +45,25 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m pytest tests/test_tess_tiara_transfer.py tests/test_fetch_tess_cohort.py -q
+          python -m unittest discover -s tests -p "test_tess_tiara_transfer.py" -v\n          python -m unittest discover -s tests -p "test_fetch_tess_cohort.py" -v
 
-      - name: Retrieve Year 1/2 30-minute SPOC FFI light curves
+      - name: Retrieve Cycle 1 30-minute SPOC FFI light curves
         env:
           PYTHONPATH: src
         run: |
           python -m unseen.fetch_tess_cohort \
             --target-manifest data/manifests/tess_tiara_ffi_pilot_targets.example.json \
-            --output-dir "$RUNNER_TEMP/tess-tiara-transfer/year1_2_30min/raw" \
+            --output-dir "$RUNNER_TEMP/tess-tiara-transfer/cycle1_30min/raw" \
             --max-products-per-target 2 \
             --exptime-seconds 1800
 
-      - name: Retrieve Year 3/4 10-minute SPOC FFI light curves
+      - name: Retrieve Cycle 3 10-minute SPOC FFI light curves
         env:
           PYTHONPATH: src
         run: |
           python -m unseen.fetch_tess_cohort \
             --target-manifest data/manifests/tess_tiara_ffi_pilot_targets.example.json \
-            --output-dir "$RUNNER_TEMP/tess-tiara-transfer/year3_4_10min/raw" \
+            --output-dir "$RUNNER_TEMP/tess-tiara-transfer/cycle3_10min/raw" \
             --max-products-per-target 2 \
             --exptime-seconds 600
 
