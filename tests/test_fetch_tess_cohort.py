@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+from astropy.io import fits  # Initialize Astropy before sys.modules patching in tests.
 
 from unseen.fetch_tess_cohort import (
     _lightcurve_to_frame,
