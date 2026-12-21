@@ -1,9 +1,8 @@
-"""Validated contract for target-specific TESS injection-recovery calibration evidence.
+"""Validated, signal-cell-specific TESS injection-recovery calibration evidence.
 
-This module validates a *calibration summary* that may be supplied to both
-study arms. It deliberately does not accept confirmatory truth or labels.
-It is a Stage 1 interface specification; it does not yet wire this payload
-into the UERE assessment engine.
+This validates calibration-only summaries for one target. It intentionally
+contains no confirmatory outcomes or injection truth. The contract is an
+interface specification and is not yet wired into the UERE assessment engine.
 """
 from __future__ import annotations
 
@@ -37,25 +36,98 @@ def _wilson_interval(successes: int, trials: int) -> tuple[float, float]:
     return max(0.0, centre - half), min(1.0, centre + half)
 
 
+def _validate_cell(cell: Mapping[str, Any], index: int) -> dict:
+    path = f"calibration.cells[{index}]"
+    _require(isinstance(cell, Mapping), f"{path} must be an object")
+    _reject_unknown_fields(
+        cell,
+        {
+            "cell_id", "period_days", "transit_depth_fraction", "duration_hours",
+            "trial_ids", "n_trials", "n_recovered", "recovery_fraction",
+            "confidence_interval",
+        },
+        path,
+    )
+    _require(isinstance(cell.get("cell_id"), str) and bool(cell["cell_id"].strip()),
+             f"{path}.cell_id must be a non-empty string")
+    for key in ("period_days", "transit_depth_fraction", "duration_hours"):
+        value = cell.get(key)
+        _require(type(value) in (int, float) and math.isfinite(value) and value > 0,
+                 f"{path}.{key} must be a finite positive number")
+
+    trial_ids = cell.get("trial_ids")
+    _require(isinstance(trial_ids, list) and trial_ids,
+             f"{path}.trial_ids must be a non-empty list")
+    _require(all(isinstance(item, str) and item.strip() for item in trial_ids),
+             f"{path}.trial_ids must contain non-empty strings")
+    _require(len(trial_ids) == len(set(trial_ids)),
+             f"{path}.trial_ids must be unique within the cell")
+
+    n_trials = cell.get("n_trials")
+    n_recovered = cell.get("n_recovered")
+    _require(type(n_trials) is int and n_trials > 0,
+             f"{path}.n_trials must be a positive integer")
+    _require(type(n_recovered) is int and 0 <= n_recovered <= n_trials,
+             f"{path}.n_recovered must be an integer between zero and n_trials")
+    _require(n_trials == len(trial_ids),
+             f"{path}.n_trials must equal the number of trial_ids")
+
+    fraction = cell.get("recovery_fraction")
+    _require(type(fraction) in (int, float) and math.isfinite(fraction),
+             f"{path}.recovery_fraction must be finite")
+    expected_fraction = n_recovered / n_trials
+    _require(math.isclose(float(fraction), expected_fraction, rel_tol=0, abs_tol=1e-12),
+             f"{path}.recovery_fraction does not equal n_recovered / n_trials")
+
+    interval = cell.get("confidence_interval")
+    _require(isinstance(interval, Mapping), f"{path}.confidence_interval must be an object")
+    _reject_unknown_fields(interval, {"method", "lower", "upper"}, f"{path}.confidence_interval")
+    _require(interval.get("method") == "wilson_95",
+             f"{path}.confidence_interval method must be wilson_95")
+    lower, upper = interval.get("lower"), interval.get("upper")
+    _require(type(lower) in (int, float) and type(upper) in (int, float),
+             f"{path}.confidence_interval bounds must be numeric")
+    _require(math.isfinite(lower) and math.isfinite(upper)
+             and 0 <= lower <= fraction <= upper <= 1,
+             f"{path}.confidence_interval bounds must contain recovery_fraction within [0, 1]")
+    expected_lower, expected_upper = _wilson_interval(n_recovered, n_trials)
+    _require(math.isclose(lower, expected_lower, abs_tol=1e-9)
+             and math.isclose(upper, expected_upper, abs_tol=1e-9),
+             f"{path}.confidence_interval does not match the declared Wilson 95% method")
+
+    return {
+        "cell_id": cell["cell_id"],
+        "period_days": float(cell["period_days"]),
+        "transit_depth_fraction": float(cell["transit_depth_fraction"]),
+        "duration_hours": float(cell["duration_hours"]),
+        "trial_ids": list(trial_ids),
+        "n_trials": n_trials,
+        "n_recovered": n_recovered,
+        "recovery_fraction": float(fraction),
+        "confidence_interval": {
+            "method": "wilson_95", "lower": float(lower), "upper": float(upper)
+        },
+    }
+
+
 def validate_tess_recovery_summary(
     summary: Mapping[str, Any],
     *,
     expected_target_id: str,
     expected_search_scope: str,
 ) -> dict:
-    """Validate a provenance-complete calibration summary for one TESS target.
+    """Validate per-signal-cell calibration evidence for one TESS target.
 
-    The summary is an aggregate over calibration injections only. Confirmatory
-    trial truth, labels, and outcomes must remain in the evaluator's separate
-    truth store and must never be included here.
+    Each cell is a separate period/depth/duration configuration. Trial IDs
+    must be unique across the entire calibration set. Confirmatory truth and
+    outcomes remain in the evaluator's separate truth store.
     """
     _require(isinstance(summary, Mapping), "summary must be a JSON object")
-    allowed = {
-        "schema_version", "target_id", "search_scope", "detector",
-        "calibration", "provenance",
-    }
-    extra = set(summary) - allowed
-    _require(not extra, f"unexpected fields are forbidden: {sorted(extra)}")
+    _reject_unknown_fields(
+        summary,
+        {"schema_version", "target_id", "search_scope", "detector", "calibration", "provenance"},
+        "summary",
+    )
     _require(summary.get("schema_version") == "1.0", "schema_version must be '1.0'")
     _require(isinstance(expected_target_id, str) and bool(expected_target_id.strip()),
              "expected_target_id must be a non-empty string")
@@ -80,54 +152,37 @@ def validate_tess_recovery_summary(
     _require(isinstance(calibration, Mapping), "calibration must be an object")
     _reject_unknown_fields(
         calibration,
-        {"set_id", "trial_ids", "n_trials", "n_recovered", "recovery_fraction", "confidence_interval"},
+        {"set_id", "random_seed", "injection_config_sha256", "cells"},
         "calibration",
     )
     _require(isinstance(calibration.get("set_id"), str) and bool(calibration["set_id"].strip()),
              "calibration set_id must be a non-empty string")
-    trial_ids = calibration.get("trial_ids")
-    _require(isinstance(trial_ids, list) and trial_ids,
-             "calibration trial_ids must be a non-empty list")
-    _require(all(isinstance(item, str) and item for item in trial_ids),
-             "calibration trial_ids must contain non-empty strings")
-    _require(len(trial_ids) == len(set(trial_ids)),
-             "calibration trial_ids must be unique")
-    n_trials = calibration.get("n_trials")
-    n_recovered = calibration.get("n_recovered")
-    _require(type(n_trials) is int and n_trials > 0,
-             "n_trials must be a positive integer")
-    _require(type(n_recovered) is int and 0 <= n_recovered <= n_trials,
-             "n_recovered must be an integer between zero and n_trials")
-    _require(n_trials == len(trial_ids),
-             "n_trials must equal the number of calibration trial_ids")
-    fraction = calibration.get("recovery_fraction")
-    _require(type(fraction) in (int, float) and math.isfinite(fraction),
-             "recovery_fraction must be finite")
-    _require(math.isclose(float(fraction), n_recovered / n_trials, rel_tol=0, abs_tol=1e-12),
-             "recovery_fraction does not equal n_recovered / n_trials")
+    _require(type(calibration.get("random_seed")) is int and calibration["random_seed"] >= 0,
+             "calibration.random_seed must be a non-negative integer")
+    _require(isinstance(calibration.get("injection_config_sha256"), str)
+             and bool(_SHA256.fullmatch(calibration["injection_config_sha256"])),
+             "calibration.injection_config_sha256 must be a lowercase SHA-256 digest")
 
-    interval = calibration.get("confidence_interval")
-    _require(isinstance(interval, Mapping), "confidence_interval must be an object")
-    _reject_unknown_fields(interval, {"method", "lower", "upper"}, "calibration.confidence_interval")
-    _require(interval.get("method") == "wilson_95",
-             "confidence_interval method must be wilson_95")
-    lower, upper = interval.get("lower"), interval.get("upper")
-    _require(type(lower) in (int, float) and type(upper) in (int, float),
-             "confidence interval bounds must be numeric")
-    _require(math.isfinite(lower) and math.isfinite(upper)
-             and 0 <= lower <= fraction <= upper <= 1,
-             "confidence interval bounds must contain recovery_fraction within [0, 1]")
-    expected_lower, expected_upper = _wilson_interval(n_recovered, n_trials)
-    _require(math.isclose(lower, expected_lower, abs_tol=1e-9)
-             and math.isclose(upper, expected_upper, abs_tol=1e-9),
-             "confidence interval does not match the declared Wilson 95% method")
+    raw_cells = calibration.get("cells")
+    _require(isinstance(raw_cells, list) and raw_cells,
+             "calibration.cells must be a non-empty list")
+    cells = [_validate_cell(cell, index) for index, cell in enumerate(raw_cells)]
+    cell_ids = [cell["cell_id"] for cell in cells]
+    _require(len(cell_ids) == len(set(cell_ids)), "calibration cell_id values must be unique")
+    signal_cells = [
+        (cell["period_days"], cell["transit_depth_fraction"], cell["duration_hours"])
+        for cell in cells
+    ]
+    _require(len(signal_cells) == len(set(signal_cells)),
+             "calibration signal cells must be unique")
+    all_trial_ids = [trial_id for cell in cells for trial_id in cell["trial_ids"]]
+    _require(len(all_trial_ids) == len(set(all_trial_ids)),
+             "calibration trial_ids must be unique across all signal cells")
 
     provenance = summary.get("provenance")
     _require(isinstance(provenance, Mapping), "provenance must be an object")
     _reject_unknown_fields(
-        provenance,
-        {"product_sha256", "pipeline_version", "retrieved_at"},
-        "provenance",
+        provenance, {"product_sha256", "pipeline_version", "retrieved_at"}, "provenance"
     )
     product_hashes = provenance.get("product_sha256")
     _require(isinstance(product_hashes, Mapping) and product_hashes,
@@ -145,20 +200,16 @@ def validate_tess_recovery_summary(
         parsed_retrieved_at = datetime.fromisoformat(retrieved_at.replace("Z", "+00:00"))
     except ValueError as exc:
         raise ValueError("provenance.retrieved_at must be ISO-8601") from exc
-    _require(
-        parsed_retrieved_at.tzinfo is not None and parsed_retrieved_at.utcoffset() is not None,
-        "provenance.retrieved_at must include an explicit timezone",
-    )
+    _require(parsed_retrieved_at.tzinfo is not None and parsed_retrieved_at.utcoffset() is not None,
+             "provenance.retrieved_at must include an explicit timezone")
 
     return {
         "target_id": expected_target_id,
         "search_scope": expected_search_scope,
         "calibration_set_id": calibration["set_id"],
-        "n_trials": n_trials,
-        "n_recovered": n_recovered,
-        "recovery_fraction": float(fraction),
-        "confidence_interval": {"method": "wilson_95", "lower": float(lower), "upper": float(upper)},
-        "calibration_trial_ids": list(trial_ids),
+        "random_seed": calibration["random_seed"],
+        "injection_config_sha256": calibration["injection_config_sha256"],
+        "cells": cells,
         "detector": dict(detector),
         "provenance": dict(provenance),
     }
