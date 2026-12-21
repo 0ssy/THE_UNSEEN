@@ -43,6 +43,9 @@
       "missing_evidence_rule": "unknown_never_counts_as_passed"
     }
   },
+  "implementation_gaps": [
+    "Current UERE schema/profile has not yet been shown to ingest a target-specific empirical recovery summary with calibration-set provenance and uncertainty; define and test this evidence contract before confirmatory comparison."
+  ],
   "split": {
     "unit": "target",
     "all_sectors_for_target_same_partition": true,
