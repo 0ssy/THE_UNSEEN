@@ -320,12 +320,15 @@ def _bin_to_30min(frame: pd.DataFrame) -> pd.DataFrame:
 def _load_products(manifest_paths: list[str]) -> tuple[dict, list[dict]]:
     products_by_target: dict[str, list[dict]] = defaultdict(list)
     availability = []
+    requested_target_ids = set()
     for manifest_name in manifest_paths:
         manifest_path = Path(manifest_name).resolve()
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if manifest.get("schema_version") != "1.0":
             raise ValueError(f"Unsupported processed cohort manifest: {manifest_path}")
         for unavailable in manifest.get("unavailable_targets", []):
+            if unavailable.get("target_id"):
+                requested_target_ids.add(str(unavailable["target_id"]))
             availability.append({
                 "manifest": str(manifest_path),
                 "target_id": unavailable.get("target_id"),
@@ -333,6 +336,8 @@ def _load_products(manifest_paths: list[str]) -> tuple[dict, list[dict]]:
                 "reason": unavailable.get("status", "archive_unavailable"),
             })
         for failed in manifest.get("download_errors", []):
+            if failed.get("target_id"):
+                requested_target_ids.add(str(failed["target_id"]))
             availability.append({
                 "manifest": str(manifest_path),
                 "target_id": failed.get("target_id"),
@@ -341,6 +346,7 @@ def _load_products(manifest_paths: list[str]) -> tuple[dict, list[dict]]:
             })
         for observation in manifest.get("observations", []):
             target_id = str(observation["target_id"])
+            requested_target_ids.add(target_id)
             processed_files = observation.get("processed_files", [])
             source_products = observation.get("source_products", [])
             if len(processed_files) != len(source_products):
@@ -425,7 +431,7 @@ def _load_products(manifest_paths: list[str]) -> tuple[dict, list[dict]]:
                     "cadence_hours": DETECTOR_CADENCE_HOURS,
                     "manifest": str(manifest_path),
                 })
-    return products_by_target, availability
+    return products_by_target, availability, sorted(requested_target_ids)
 
 
 def _combine_target_products(products: list[dict]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -640,7 +646,7 @@ def evaluate_tess_tiara_transfer(
         raise ValueError("At least one processed cohort manifest is required.")
     if trials_per_cell < 1:
         raise ValueError("trials_per_cell must be positive.")
-    products_by_target, availability = _load_products(manifest_paths)
+    products_by_target, availability, requested_target_ids = _load_products(manifest_paths)
     target_ids = sorted(products_by_target)
     if max_targets is not None:
         target_ids = target_ids[: int(max_targets)]
@@ -724,8 +730,10 @@ def evaluate_tess_tiara_transfer(
         "study_id": "THE_UNSEEN_TESS_TIARA_TRANSFER_PILOT_V1",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "input_manifests": [str(Path(path).resolve()) for path in manifest_paths],
-        "target_count_requested": len(target_ids),
+        "target_count_requested": len(requested_target_ids),
+        "requested_target_ids": requested_target_ids,
         "target_count_with_usable_products": len(target_ids) - len(skipped),
+        "target_product_inventory": {\n            target_id: [\n                {\n                    "sector_id": product.get("sector_id"),\n                    "product_filename": product.get("product_filename"),\n                    "native_cadence_hours": product.get("native_cadence_hours"),\n                    "cdpp_2h_ppm": product.get("cdpp_2h_ppm"),\n                    "crowdsap_fraction": product.get("crowdsap_fraction"),\n                    "source_sha256": product.get("source_sha256"),\n                    "processed_sha256": product.get("processed_sha256"),\n                }\n                for product in products_by_target[target_id]\n            ]\n            for target_id in target_ids\n        },
         "trials_per_signal_cell": int(trials_per_cell),
         "grid": {
             "periods_days": [float(value) for value in periods_days],
