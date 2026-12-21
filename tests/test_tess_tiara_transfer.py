@@ -45,6 +45,14 @@ class TiaraTransferTests(unittest.TestCase):
         )
         expected = 0.001 * 0.8 * np.sqrt(2) / 0.0001
         self.assertAlmostEqual(value, expected)
+        snr_10min = tiara_snr(
+            depth_fraction=0.001,
+            effective_in_transit_points=12,
+            cadence_hours=1.0 / 6.0,
+            cdpp_2h_ppm=100,
+            crowdsap_fraction=0.8,
+        )
+        self.assertAlmostEqual(value, snr_10min)
 
     def test_tiara_snr_rejects_invalid_inputs(self):
         valid = {
