@@ -197,6 +197,8 @@ class TiaraTransferTests(unittest.TestCase):
                         "mast_product_metadata": {
                             "cdpp_2h_ppm": 100.0,
                             "crowdsap_fraction": 0.95,
+                            "flux_field": "PDCSAP_FLUX",
+                            "flux_semantics_verified": True,
                         },
                     }],
                 }],
