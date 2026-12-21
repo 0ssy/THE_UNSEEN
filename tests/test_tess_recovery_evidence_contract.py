@@ -144,5 +144,29 @@ class TessRecoveryEvidenceContractTests(unittest.TestCase):
             self.assertLessEqual(lower, upper)
 
 
+    def test_rejects_non_string_detector_and_provenance_identity_fields(self):
+        payload = valid_summary()
+        payload["detector"]["name"] = 7
+        with self.assertRaisesRegex(ValueError, "detector name and version"):
+            self.validate(payload)
+        payload = valid_summary()
+        payload["calibration"]["set_id"] = 17
+        with self.assertRaisesRegex(ValueError, "set_id"):
+            self.validate(payload)
+        payload = valid_summary()
+        payload["provenance"]["pipeline_version"] = 1
+        with self.assertRaisesRegex(ValueError, "pipeline_version"):
+            self.validate(payload)
+
+    def test_rejects_non_string_expected_identity_arguments(self):
+        payload = valid_summary()
+        with self.assertRaisesRegex(ValueError, "expected_target_id"):
+            validate_tess_recovery_summary(
+                payload,
+                expected_target_id=123,
+                expected_search_scope="period=1-10d;depth=0.1-0.5%;duration=1-4h",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
