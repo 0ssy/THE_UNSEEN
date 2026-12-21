@@ -462,6 +462,94 @@ def _combine_target_products(products: list[dict]) -> tuple[np.ndarray, np.ndarr
     )
 
 
+def _cycle_name(sector_id) -> str:
+    try:
+        sector = int(sector_id)
+    except (TypeError, ValueError):
+        return "other"
+    if 1 <= sector <= 13:
+        return "cycle1"
+    if 27 <= sector <= 38:
+        return "cycle3"
+    return "other"
+
+
+def _count_events_by_cycle(
+    products: list[dict],
+    transit_centres: np.ndarray,
+    duration_hours: float,
+) -> dict:
+    counts = {"cycle1": 0, "cycle3": 0}
+    for centre in np.asarray(transit_centres, dtype=float):
+        seen_cycles = set()
+        for product in products:
+            cycle = _cycle_name(product.get("sector_id"))
+            if cycle not in counts:
+                continue
+            weights = effective_transit_weights(
+                product["native_time"],
+                np.asarray([centre]),
+                duration_hours,
+            )[0]
+            if float(np.sum(weights)) > 0:
+                seen_cycles.add(cycle)
+        for cycle in seen_cycles:
+            counts[cycle] += 1
+    return counts
+
+
+def _classify_event_pattern(n_transits: int, cycle_counts: dict) -> str:
+    if n_transits == 0:
+        return "NOT_OBSERVED"
+    if n_transits == 1:
+        return "MONO"
+    if n_transits == 2:
+        if cycle_counts.get("cycle1") == 1 and cycle_counts.get("cycle3") == 1:
+            return "TRUE_DUO"
+        return "DUO"
+    if n_transits == 3:
+        return "TRIO"
+    return "MULTI"
+
+
+def _summarize_by_event_pattern(
+    rows: list[dict],
+    *,
+    bootstrap_iterations: int,
+    seed: int,
+) -> list[dict]:
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["event_pattern"]].append(row)
+    summaries = []
+    for pattern, group in sorted(groups.items()):
+        observed = np.asarray([float(row["signal_recovered"]) for row in group])
+        predicted = np.asarray([float(row["tiara_probability"]) for row in group])
+        clipped = np.clip(predicted, 1e-9, 1 - 1e-9)
+        threshold_7_3 = np.asarray([float(row["snr_threshold_7_3_probability"]) for row in group])
+        threshold_20 = np.asarray([float(row["snr_threshold_20_probability"]) for row in group])
+        summaries.append({
+            "event_pattern": pattern,
+            "trial_count": len(group),
+            "target_count": len({row["target_id"] for row in group}),
+            "empirical_recovery_rate": float(np.mean(observed)),
+            "mean_tiara_probability": float(np.mean(predicted)),
+            "empirical_minus_tiara": float(np.mean(observed) - np.mean(predicted)),
+            "tiara_brier_score": float(np.mean((predicted - observed) ** 2)),
+            "tiara_log_loss": float(-np.mean(
+                observed * np.log(clipped) + (1 - observed) * np.log(1 - clipped)
+            )),
+            "threshold_7_3_empirical_minus_prediction": float(np.mean(observed) - np.mean(threshold_7_3)),
+            "threshold_20_empirical_minus_prediction": float(np.mean(observed) - np.mean(threshold_20)),
+            "cluster_bootstrap_difference_95pct": _cluster_bootstrap_difference(
+                group,
+                iterations=bootstrap_iterations,
+                seed=seed + len(summaries) + 100,
+            ),
+        })
+    return summaries
+
+
 def _trial_snr_and_events(
     products: list[dict],
     *,
@@ -473,7 +561,7 @@ def _trial_snr_and_events(
 ) -> tuple[float, np.ndarray, float]:
     all_times = np.concatenate([product["native_time"] for product in products])
     if all_times.size == 0:
-        return 0.0, np.zeros(0, dtype=float), 0.0
+        return 0.0, np.zeros(0, dtype=float), 0.0, {"cycle1": 0, "cycle3": 0}
     _, all_centres = periodic_trapezoid_model(
         all_times,
         period_days=period_days,
@@ -501,7 +589,7 @@ def _trial_snr_and_events(
             observed_centres.append(float(centre))
     observed_centres = np.asarray(observed_centres, dtype=float)
     if observed_centres.size == 0:
-        return 0.0, observed_centres, 0.0
+        return 0.0, observed_centres, 0.0, {"cycle1": 0, "cycle3": 0}
 
     for product in products:
         weights = effective_transit_weights(
@@ -522,7 +610,8 @@ def _trial_snr_and_events(
             product["crowdsap_fraction"],
         )
         snr_squared += product_snr**2
-    return float(np.sqrt(snr_squared)), observed_centres, total_effective_points
+    cycle_counts = _count_events_by_cycle(products, observed_centres, duration_hours)
+    return float(np.sqrt(snr_squared)), observed_centres, total_effective_points, cycle_counts
 
 
 def _inject_and_detect(
@@ -550,7 +639,7 @@ def _inject_and_detect(
     if injected_centres is None:
         return 0, 0, 0, []
     # Keep only centres with at least one usable in-transit cadence across products.
-    _, observed_centres, _ = _trial_snr_and_events(
+    _, observed_centres, _, _ = _trial_snr_and_events(
         products,
         period_days=period_days,
         epoch_btjd=epoch_btjd,
@@ -694,7 +783,7 @@ def evaluate_tess_tiara_transfer(
                 for duration in durations_hours:
                     for replicate in range(int(trials_per_cell)):
                         epoch = float(rng.uniform(t_min, t_min + float(period)))
-                        snr, observed_centres, n_eff = _trial_snr_and_events(
+                        snr, observed_centres, n_eff, cycle_counts = _trial_snr_and_events(
                             products,
                             period_days=float(period),
                             epoch_btjd=epoch,
@@ -712,6 +801,9 @@ def evaluate_tess_tiara_transfer(
                                 "epoch_btjd": epoch,
                                 "status": "not_observed",
                                 "n_transits_observed": 0,
+                                "n_transits_cycle1": 0,
+                                "n_transits_cycle3": 0,
+                                "event_pattern": "NOT_OBSERVED",
                                 "effective_in_transit_points": 0.0,
                                 "tiara_snr": 0.0,
                                 "tiara_probability": None,
@@ -741,6 +833,9 @@ def evaluate_tess_tiara_transfer(
                             "epoch_btjd": epoch,
                             "status": "evaluated",
                             "n_transits_observed": n_observed,
+                            "n_transits_cycle1": int(cycle_counts["cycle1"]),
+                            "n_transits_cycle3": int(cycle_counts["cycle3"]),
+                            "event_pattern": _classify_event_pattern(n_observed, cycle_counts),
                             "effective_in_transit_points": float(n_eff),
                             "tiara_snr": float(snr),
                             "tiara_probability": tiara_gamma_probability(snr, n_observed),
@@ -836,6 +931,18 @@ def evaluate_tess_tiara_transfer(
             bootstrap_iterations=bootstrap_iterations,
             seed=seed,
         ),
+        "summary_by_event_pattern": _summarize_by_event_pattern(
+            evaluated,
+            bootstrap_iterations=bootstrap_iterations,
+            seed=seed,
+        ),
+        "event_pattern_definitions": {
+            "MONO": "one observed event",
+            "DUO": "two observed events not split one-per-Cycle-1-and-Cycle-3",
+            "TRUE_DUO": "exactly one observed event in Cycle 1 and one in Cycle 3",
+            "TRIO": "three observed events",
+            "MULTI": "four or more observed events",
+        },
         "skipped_targets": skipped,
         "availability_states": availability,
         "trials": trials,
