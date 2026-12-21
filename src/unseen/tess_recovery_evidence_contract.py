@@ -57,16 +57,21 @@ def validate_tess_recovery_summary(
     extra = set(summary) - allowed
     _require(not extra, f"unexpected fields are forbidden: {sorted(extra)}")
     _require(summary.get("schema_version") == "1.0", "schema_version must be '1.0'")
-    _require(summary.get("target_id") == expected_target_id and bool(expected_target_id),
+    _require(isinstance(expected_target_id, str) and bool(expected_target_id.strip()),
+             "expected_target_id must be a non-empty string")
+    _require(isinstance(expected_search_scope, str) and bool(expected_search_scope.strip()),
+             "expected_search_scope must be a non-empty string")
+    _require(summary.get("target_id") == expected_target_id,
              "target_id does not match the expected target")
-    _require(summary.get("search_scope") == expected_search_scope and bool(expected_search_scope),
+    _require(summary.get("search_scope") == expected_search_scope,
              "search_scope does not match the frozen search scope")
 
     detector = summary.get("detector")
     _require(isinstance(detector, Mapping), "detector must be an object")
     _reject_unknown_fields(detector, {"name", "version", "config_sha256"}, "detector")
-    _require(bool(detector.get("name")) and bool(detector.get("version")),
-             "detector name and version are required")
+    _require(isinstance(detector.get("name"), str) and bool(detector["name"].strip())
+             and isinstance(detector.get("version"), str) and bool(detector["version"].strip()),
+             "detector name and version must be non-empty strings")
     _require(isinstance(detector.get("config_sha256"), str)
              and bool(_SHA256.fullmatch(detector["config_sha256"])),
              "detector.config_sha256 must be a lowercase SHA-256 digest")
@@ -78,7 +83,8 @@ def validate_tess_recovery_summary(
         {"set_id", "trial_ids", "n_trials", "n_recovered", "recovery_fraction", "confidence_interval"},
         "calibration",
     )
-    _require(bool(calibration.get("set_id")), "calibration set_id is required")
+    _require(isinstance(calibration.get("set_id"), str) and bool(calibration["set_id"].strip()),
+             "calibration set_id must be a non-empty string")
     trial_ids = calibration.get("trial_ids")
     _require(isinstance(trial_ids, list) and trial_ids,
              "calibration trial_ids must be a non-empty list")
@@ -130,8 +136,9 @@ def validate_tess_recovery_summary(
                  and isinstance(value, str) and bool(_SHA256.fullmatch(value))
                  for key, value in product_hashes.items()),
              "every source product must have a lowercase SHA-256 digest")
-    _require(bool(provenance.get("pipeline_version")),
-             "provenance.pipeline_version is required")
+    _require(isinstance(provenance.get("pipeline_version"), str)
+             and bool(provenance["pipeline_version"].strip()),
+             "provenance.pipeline_version must be a non-empty string")
     retrieved_at = provenance.get("retrieved_at")
     _require(isinstance(retrieved_at, str), "provenance.retrieved_at is required")
     try:
