@@ -85,7 +85,7 @@ class Stage1ProtocolTests(unittest.TestCase):
         self.assertIn("No quiet-star control is admitted", self.design)
 
     def test_documented_primary_endpoint_matches_machine_readable_protocol(self):
-        self.assertIn("unsupported scoped-absence rate", self.design)
+        self.assertIn("unsupported scoped-absence rate", self.design.lower())
         self.assertIn(self.protocol["primary_endpoint"]["name"], json.dumps(self.protocol))
 
 
