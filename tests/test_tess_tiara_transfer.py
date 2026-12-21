@@ -16,10 +16,23 @@ from unseen.evaluate_tess_tiara_transfer import (
     tiara_snr,
     evaluate_tess_tiara_transfer,
     _classify_event_pattern,
+    _count_events_by_cycle,
 )
 
 
 class TiaraTransferTests(unittest.TestCase):
+    def test_true_duo_counts_one_event_in_each_observing_cycle(self):
+        products = [
+            {"sector_id": "1", "native_time": np.asarray([0.0])},
+            {"sector_id": "27", "native_time": np.asarray([100.0])},
+        ]
+        counts = _count_events_by_cycle(
+            products,
+            np.asarray([0.0, 100.0]),
+            duration_hours=2.0,
+        )
+        self.assertEqual(counts, {"cycle1": 1, "cycle3": 1})
+
     def test_event_pattern_classification_matches_tiara_mono_duo_true_duo_trio_multi(self):
         self.assertEqual(_classify_event_pattern(1, {"cycle1": 1, "cycle3": 0}), "MONO")
         self.assertEqual(_classify_event_pattern(2, {"cycle1": 2, "cycle3": 0}), "DUO")
