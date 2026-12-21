@@ -1,0 +1,1 @@
+Temporary branch-only trigger for the Stage 1 regression suite. This file is not part of PR #60 and is not intended for merge into main.
