@@ -37,6 +37,8 @@ class Stage1ProtocolTests(unittest.TestCase):
         arms = self.protocol["study_arms"]
         self.assertIn("same_public_observations", arms["conventional_baseline"]["inputs"])
         self.assertIn("same_public_observations", arms["uere"]["inputs"])
+        self.assertIn("same_public_observations", arms["conventional_baseline"]["inputs"])
+        self.assertIn("same_public_observations", arms["uere"]["inputs"])
         self.assertTrue({
             "injection_truth", "hidden_labels", "future_observations",
             "post_search_evaluation_results"
@@ -48,6 +50,7 @@ class Stage1ProtocolTests(unittest.TestCase):
         self.assertTrue(split["all_sectors_for_target_same_partition"])
         self.assertEqual(split["truth_join"], "after_both_arms_outputs_are_written_and_hashed")
         self.assertTrue(split["no_detector_output_based_target_selection"])
+        self.assertTrue(split["heldout_target_calibration_trials_disjoint_from_confirmatory_trials"])
 
     def test_categorical_uere_is_not_scored_as_probabilistic(self):
         calibration = self.protocol["probability_calibration"]
