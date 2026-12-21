@@ -104,7 +104,7 @@ Signal-level recovery is defined before running the pilot:
 - one observed event: at least one injected event is matched;
 - two or more observed events: at least two injected events are matched.
 
-This endpoint measures event recovery, not orbital-period recovery or astrophysical validation. The gamma model predicts a detection-and-vetting probability; the monofind-style detector does not reproduce the complete vetting stage. Any disagreement is therefore a detector-specific transfer stress test, not a direct replication of TIaRA's complete pipeline.
+This endpoint measures event recovery, not orbital-period recovery or astrophysical validation. The output separately classifies MONO (one event), DUO (two events not split across Cycle 1 and Cycle 3), TRUE_DUO (one event in each cycle), TRIO (three events) and MULTI (four or more events), matching the event-count distinctions in the published TIaRA result tables. The gamma model predicts a detection-and-vetting probability; the monofind-style detector does not reproduce the complete vetting stage. Any disagreement is therefore a detector-specific transfer stress test, not a direct replication of TIaRA's complete pipeline.
 
 ## 6. Pilot sample and execution
 
@@ -121,7 +121,7 @@ The default development grid uses five periods, three depths, three durations an
 
 ## 7. Metrics and uncertainty
 
-The output reports, separately for each observed transit count, and compares the gamma transfer with the two fixed-SNR threshold baselines TIaRA records (SNR ≥ 7.3 and SNR ≥ 20):
+The output reports, separately for each observed transit count and event pattern (MONO, DUO, TRUE_DUO, TRIO and MULTI), and compares the gamma transfer with the two fixed-SNR threshold baselines TIaRA records (SNR ≥ 7.3 and SNR ≥ 20):
 
 - number of injection trials and number of distinct target TICs;
 - empirical event-recovery fraction;
