@@ -79,8 +79,10 @@ jobs:
 
           root = Path(os.environ["RUNNER_TEMP"]) / "tess-tiara-transfer"
           reports = {}
-          for label in ("year1_2_30min", "year3_4_10min"):
+          target_ids_by_cycle = {}
+          for label in ("cycle1_30min", "cycle3_10min"):
               manifest = json.loads((root / label / "raw/raw_cohort_manifest.json").read_text())
+              target_ids_by_cycle[label] = {item["target_id"] for item in manifest["observations"]}
               products = [
                   source
                   for observation in manifest["observations"]
@@ -113,9 +115,10 @@ jobs:
               }
               if missing:
                   raise SystemExit(f"{label}: a selected product lacks verified PDCSAP/CDPP2_0/CROWDSAP metadata: {missing}")
-          print(json.dumps(reports, indent=2))
-          if sum(report["retrieved_target_count"] for report in reports.values()) == 0:
-              raise SystemExit("No public TESS SPOC FFI products were retrieved.")
+          cycle_overlap = sorted(target_ids_by_cycle["cycle1_30min"] & target_ids_by_cycle["cycle3_10min"])
+          print(json.dumps({"cycle_reports": reports, "targets_with_both_cycles": cycle_overlap}, indent=2))
+          if len(cycle_overlap) < 3:
+              raise SystemExit("Fewer than three targets have usable products in both Cycle 1 and Cycle 3; paired long-baseline pilot is not evaluable.")
           PY
 
       - name: Preprocess both cadence cohorts
@@ -123,10 +126,10 @@ jobs:
           PYTHONPATH: src
         run: |
           python -m unseen.preprocess_tess_cohort \
-            --manifest "$RUNNER_TEMP/tess-tiara-transfer/year1_2_30min/raw/raw_cohort_manifest.json" \
+            --manifest "$RUNNER_TEMP/tess-tiara-transfer/cycle1_30min/raw/raw_cohort_manifest.json" \
             --output-dir "$RUNNER_TEMP/tess-tiara-transfer/year1_2_30min/processed"
           python -m unseen.preprocess_tess_cohort \
-            --manifest "$RUNNER_TEMP/tess-tiara-transfer/year3_4_10min/raw/raw_cohort_manifest.json" \
+            --manifest "$RUNNER_TEMP/tess-tiara-transfer/cycle3_10min/raw/raw_cohort_manifest.json" \
             --output-dir "$RUNNER_TEMP/tess-tiara-transfer/year3_4_10min/processed"
 
       - name: Run empirical TESS event-recovery calibration
