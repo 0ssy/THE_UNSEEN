@@ -84,6 +84,18 @@ The first part is a software property that can be tested. The second is the scie
 | TESS follow-up coordination | Coordinates complementary observations and limits duplication | Demonstrate an independently validated information-value improvement before claiming follow-up optimization |
 | UERE evidence records | Separate observations, detector outputs, unknowns, scope and provenance | Prove better reproducibility or decision quality against a specified baseline |
 
+## 4.1 Directly relevant TESS search and vetting systems
+
+The closest existing TESS systems must be treated as substantive comparators, not background citations:
+
+- **SPOC / TESS Science Processing Operations Center:** the mission pipeline produces calibrated light curves, threshold-crossing events and Data Validation products. UERE is not a replacement for this detection and validation chain.
+- **MIT Quick-Look Pipeline (QLP):** searches multi-sector full-frame-image light curves and delivers candidate/vetting reports. Its current public documentation also records photometry and quality-flag changes; product version and sector provenance therefore belong in any reproducible evidence record.
+- **TESS Exoplanet Vetter (TEV):** the TESS Science Office describes this as the source of truth for TOIs and the TOI promotion process; it ingests SPOC and QLP candidates and now hosts a TCE catalogue. Catalogue membership and dispositions are time-varying and must be snapshotted with retrieval date/version.
+- **LEO-Vetter (Kunimoto et al. 2025):** a fully automated flux- and pixel-level vetting framework explicitly designed to support TESS occurrence-rate studies. This is a particularly close comparator for candidate vetting and false-positive discrimination. THE_UNSEEN must not claim novel vetting capability without a direct task-level comparison against LEO-Vetter or a clear explanation of why the research question is outside its scope.
+- **Injection–recovery completeness workflows:** established Kepler DR25 and TESS occurrence-rate analyses already estimate detection efficiency across injected signal parameters. UERE's possible contribution is limited to the downstream evidence-to-claim interpretation and provenance/unknown handling, which remains a hypothesis to test.
+
+These systems are not interchangeable. The study must compare only on overlapping tasks and available inputs; no claim is made that every system exposes an identical API or can be executed on every selected target.
+
 ## 5. Evaluation design required to test the contribution
 
 ### 5.1 Conventional baseline
@@ -151,6 +163,17 @@ Consequently, the first injection-based comparison can evaluate **conditional re
 
 **Stage 1 status:** protocol drafted and automated checks added; scientific acceptance remains provisional until the literature review and design are independently reviewed. This document does not claim Stage 1 has received external scientific approval.
 
+## Comparator matrix and novelty boundary
+
+| System / method | Established role | Required treatment in this study |
+|---|---|---|
+| SPOC | Mission pipeline, TCE production and Data Validation | Use as the primary public product/detection context; do not claim to replace it |
+| QLP | Independent TESS FFI photometry and multi-sector transit search | Record as an alternative pipeline context; do not pool QLP and SPOC products without a compatibility plan |
+| TEV / TCE catalogue | TESS Science Office TOI/TCE curation and dispositions | Use as dated reference metadata, not as a complete negative-label source |
+| LEO-Vetter | Automated flux- and pixel-level candidate vetting for occurrence-rate studies | Compare scope and outputs explicitly; avoid duplicate novelty claims |
+| Conventional injection–recovery | Target/signal-specific empirical recovery efficiency | Primary quantitative baseline |
+| UERE | Proposed evidence-to-claim layer | Must demonstrate incremental safety or auditability beyond the above |
+
 ## References
 
 1. Christiansen, J. L. et al. (2020), “Measuring Transit Signal Recovery in the Kepler Pipeline. IV. Completeness of the DR25 Planet Candidate Catalog,” *AJ*, 160, 159. https://doi.org/10.3847/1538-3881/abab0b
@@ -162,5 +185,8 @@ Consequently, the first injection-based comparison can evaluate **conditional re
 7. “False Alarms Revealed in a Planet Search of TESS Light Curves” (2023), *RNAAS*. https://doi.org/10.3847/2515-5172/acb149
 8. NASA TESS Follow-up Observing Program, overview and working-group charter. https://tess.mit.edu/followup/
 9. Stassun, K. G. et al. (2019), “The Revised TESS Input Catalog and Candidate Target List,” *AJ*, 158, 138. https://doi.org/10.3847/1538-3881/ab3467
+10. Kunimoto, M. et al. (2025), “LEO-Vetter: Fully Automated Flux- and Pixel-level Vetting of TESS Planet Candidates to Support Occurrence Rates,” *AJ*, 170, 280. https://doi.org/10.3847/1538-3881/ae070a
+11. MIT TESS Science Office, “Quick-Look Pipeline (QLP)” documentation and data-release notes. https://tess.mit.edu/qlp/
+12. TESS Science Office, “TESS Exoplanet Vetter (TEV) Website” and TOI/TCE catalogue documentation. https://tess.mit.edu/toi-releases/tess-exoplanet-vetter-tev-website/
 
-**Review note:** This is a focused initial literature map, not an exhaustive systematic search. Before manuscript submission, expand it with direct comparison to current TESS search/vetting systems, including LEO-Vetter and other applicable public pipelines, and verify full bibliographic metadata and version-specific claims.
+**Review note:** This is a focused, reproducible starting map, not an exhaustive systematic review. LEO-Vetter, QLP and TEV are now explicitly included as close TESS comparators. A systematic search strategy, screening log, complete version-specific implementation comparison and astronomer review are still required before manuscript claims or cohort freeze.
