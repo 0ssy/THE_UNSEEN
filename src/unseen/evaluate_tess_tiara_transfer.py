@@ -540,7 +540,17 @@ def _summarize_by_event_pattern(
                 observed * np.log(clipped) + (1 - observed) * np.log(1 - clipped)
             )),
             "threshold_7_3_empirical_minus_prediction": float(np.mean(observed) - np.mean(threshold_7_3)),
+            "threshold_7_3_brier_score": float(np.mean((threshold_7_3 - observed) ** 2)),
+            "threshold_7_3_log_loss": float(-np.mean(
+                observed * np.log(np.clip(threshold_7_3, 1e-9, 1 - 1e-9))
+                + (1 - observed) * np.log(np.clip(1 - threshold_7_3, 1e-9, 1 - 1e-9))
+            )),
             "threshold_20_empirical_minus_prediction": float(np.mean(observed) - np.mean(threshold_20)),
+            "threshold_20_brier_score": float(np.mean((threshold_20 - observed) ** 2)),
+            "threshold_20_log_loss": float(-np.mean(
+                observed * np.log(np.clip(threshold_20, 1e-9, 1 - 1e-9))
+                + (1 - observed) * np.log(np.clip(1 - threshold_20, 1e-9, 1 - 1e-9))
+            )),
             "cluster_bootstrap_difference_95pct": _cluster_bootstrap_difference(
                 group,
                 iterations=bootstrap_iterations,
