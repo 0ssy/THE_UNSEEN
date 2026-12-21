@@ -1,0 +1,113 @@
+"""Tests for the Stage 1 TESS calibration-evidence interface contract."""
+import unittest
+
+from unseen.tess_recovery_evidence_contract import (
+    _wilson_interval,
+    validate_tess_recovery_summary,
+)
+
+
+def valid_summary():
+    lower, upper = _wilson_interval(8, 10)
+    return {
+        "schema_version": "1.0",
+        "target_id": "TIC-123",
+        "search_scope": "period=1-10d;depth=0.1-0.5%;duration=1-4h",
+        "detector": {
+            "name": "Astropy BLS",
+            "version": "6.1.0",
+            "config_sha256": "a" * 64,
+        },
+        "calibration": {
+            "set_id": "TIC-123-cal-v1",
+            "trial_ids": [f"cal-{i}" for i in range(10)],
+            "n_trials": 10,
+            "n_recovered": 8,
+            "recovery_fraction": 0.8,
+            "confidence_interval": {
+                "method": "wilson_95",
+                "lower": lower,
+                "upper": upper,
+            },
+        },
+        "provenance": {
+            "product_sha256": {"sector-1.fits": "b" * 64},
+            "pipeline_version": "test-pipeline-1",
+            "retrieved_at": "2026-12-21T00:00:00Z",
+        },
+    }
+
+
+class TessRecoveryEvidenceContractTests(unittest.TestCase):
+    def validate(self, payload):
+        return validate_tess_recovery_summary(
+            payload,
+            expected_target_id="TIC-123",
+            expected_search_scope="period=1-10d;depth=0.1-0.5%;duration=1-4h",
+        )
+
+    def test_accepts_valid_provenance_complete_calibration_summary(self):
+        result = self.validate(valid_summary())
+        self.assertEqual(result["n_trials"], 10)
+        self.assertEqual(result["n_recovered"], 8)
+        self.assertAlmostEqual(result["recovery_fraction"], 0.8)
+
+    def test_rejects_target_or_search_scope_mismatch(self):
+        payload = valid_summary()
+        payload["target_id"] = "TIC-OTHER"
+        with self.assertRaisesRegex(ValueError, "target_id"):
+            self.validate(payload)
+        payload = valid_summary()
+        payload["search_scope"] = "different-scope"
+        with self.assertRaisesRegex(ValueError, "search_scope"):
+            self.validate(payload)
+
+    def test_rejects_confirmatory_truth_or_unknown_fields(self):
+        payload = valid_summary()
+        payload["injection_truth"] = [True] * 10
+        with self.assertRaisesRegex(ValueError, "unexpected fields"):
+            self.validate(payload)
+
+    def test_rejects_duplicate_or_mismatched_calibration_trials(self):
+        payload = valid_summary()
+        payload["calibration"]["trial_ids"][1] = "cal-0"
+        with self.assertRaisesRegex(ValueError, "unique"):
+            self.validate(payload)
+        payload = valid_summary()
+        payload["calibration"]["n_trials"] = 9
+        with self.assertRaisesRegex(ValueError, "equal"):
+            self.validate(payload)
+
+    def test_rejects_incorrect_recovery_fraction_and_confidence_interval(self):
+        payload = valid_summary()
+        payload["calibration"]["recovery_fraction"] = 0.7
+        with self.assertRaisesRegex(ValueError, "recovery_fraction"):
+            self.validate(payload)
+        payload = valid_summary()
+        payload["calibration"]["confidence_interval"]["lower"] = 0.79
+        with self.assertRaisesRegex(ValueError, "Wilson"):
+            self.validate(payload)
+
+    def test_rejects_missing_or_invalid_source_provenance(self):
+        payload = valid_summary()
+        payload["provenance"]["product_sha256"] = {}
+        with self.assertRaisesRegex(ValueError, "product_sha256"):
+            self.validate(payload)
+        payload = valid_summary()
+        payload["provenance"]["product_sha256"]["sector-1.fits"] = "not-a-hash"
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            self.validate(payload)
+
+    def test_rejects_nonpositive_or_inconsistent_counts(self):
+        payload = valid_summary()
+        payload["calibration"]["n_recovered"] = 11
+        with self.assertRaisesRegex(ValueError, "between zero"):
+            self.validate(payload)
+        payload = valid_summary()
+        payload["calibration"]["n_trials"] = 0
+        with self.assertRaisesRegex(ValueError, "positive integer"):
+            self.validate(payload)
+
+
+if __name__ == "__main__":
+    unittest.main()
