@@ -212,6 +212,9 @@ class TessCohortFetcherTests(unittest.TestCase):
             table = fits.BinTableHDU.from_columns(columns)
             table.header["TIMEUNIT"] = "d"
             table.header["TIMESYS"] = "TDB"
+            table.header["CDPP2_0"] = 125.0
+            table.header["CROWDSAP"] = 0.875
+            table.header["EXPOSURE"] = 0.0204
             fits.HDUList([primary, table]).writeto(path)
             light_curve = SimpleNamespace(
                 time=SimpleNamespace(value=time),
