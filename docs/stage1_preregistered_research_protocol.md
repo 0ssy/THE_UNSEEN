@@ -38,15 +38,16 @@ All hypotheses are falsifiable. If UERE never supports a specific conclusion, H1
 2. Inject the prespecified transit signal configurations at random epochs.
 3. Run the declared detector without access to injection truth.
 4. Estimate recovery fraction per target and signal cell, with binomial uncertainty intervals.
-5. Produce a conventional completeness summary and apply a predeclared interpretation rule. The rule and its operating threshold must be selected using development targets only, then frozen before held-out evaluation.
-6. Do not call a non-detection a physical absence. At most, report that a signal is disfavoured within the tested search domain and assumptions.
+5. For each held-out target, derive a separate target-specific calibration summary from calibration injections whose epochs/configurations are disjoint from the confirmatory evaluation injections. This estimates detectability for that target; it does not train or tune the decision rule.
+6. Produce a conventional completeness summary and apply a predeclared interpretation rule. Select the rule and operating threshold using development targets only, then freeze them before held-out evaluation.
+7. Do not call a non-detection a physical absence. At most, report that a signal is disfavoured within the tested search domain and assumptions.
 
 The baseline must distinguish detection efficiency conditional on a signal being present and transiting from event-window coverage, vetting completeness and geometric transit probability.
 
 ### Arm B — UERE evidence-to-claim workflow
 
-1. Use the identical observations and detector outputs as Arm A.
-2. Supply UERE with the public evidence record, observation metrics, detector output, exact search scope, method version and provenance.
+1. Use the identical observations, preprocessing, detector outputs and separate target-specific calibration-injection summaries as Arm A.
+2. Supply UERE with the public evidence record, observation metrics, detector output, the same empirical recovery summary supplied to Arm A, exact search scope, method version and provenance.
 3. Do not supply injection truth, hidden labels, future observations or post-search outcome fields.
 4. Use a versioned TESS profile whose fields and thresholds are calibrated on development targets only.
 5. Preserve unknown values as unknown; missing fields must not count as passed quality criteria.
@@ -59,9 +60,11 @@ The UERE profile must not be tuned on held-out targets. The current categorical 
 
 - Split at target level before confirmatory injections. All sectors and derived observations for one target belong to one partition.
 - Development targets may be used for method design, threshold calibration and debugging.
-- Held-out targets may be used once for confirmatory evaluation after all code, profiles, signal distributions and metric definitions are frozen.
+- Held-out targets may supply a separate, predeclared calibration-injection subset to estimate that target's recovery curve; those calibration trials are not part of the confirmatory metric denominator.
+- Held-out confirmatory injection outcomes may be evaluated once, after all code, profiles, signal distributions and metric definitions are frozen. They may not be used to tune the profile or baseline threshold.
 - Injection truth and labels must be stored separately from the evidence files supplied to either method.
-- Both arms must receive identical public observations and detector outputs.
+- Both arms must receive identical public observations, detector outputs and target-specific calibration-injection summaries.
+- For each held-out target, calibration injections and confirmatory evaluation injections must be disjoint by epoch and trial ID. Calibration summaries are inputs to both arms; confirmatory injection truth is never an input.
 - The evaluator may join hidden truth only after both arms' outputs are written and hashed.
 - Do not select targets based on the success or failure of detector runs.
 - Record exclusions and failed downloads; do not silently drop inconvenient targets or trials.
