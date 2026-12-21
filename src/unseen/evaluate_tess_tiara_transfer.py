@@ -568,7 +568,7 @@ def _trial_snr_and_events(
     depth_fraction: float,
     duration_hours: float,
     ingress_fraction: float = 0.1,
-) -> tuple[float, np.ndarray, float]:
+) -> tuple[float, np.ndarray, float, dict]:
     all_times = np.concatenate([product["native_time"] for product in products])
     if all_times.size == 0:
         return 0.0, np.zeros(0, dtype=float), 0.0, {"cycle1": 0, "cycle3": 0}
@@ -580,11 +580,9 @@ def _trial_snr_and_events(
         duration_hours=duration_hours,
         ingress_fraction=ingress_fraction,
     )
-    event_weights = []
     snr_squared = 0.0
     total_effective_points = 0.0
     observed_centres = []
-    duration_days = duration_hours / 24.0
     for centre in all_centres:
         total_for_event = 0.0
         for product in products:
