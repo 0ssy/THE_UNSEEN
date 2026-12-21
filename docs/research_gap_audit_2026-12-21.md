@@ -171,7 +171,7 @@ But this is not a capability that UERE uniquely provides. Conventional injection
 4. Can a sufficiently large target-level sample and injection budget be assembled before the analysis is frozen?
 5. Is the question already answered by a later TESS-specific empirical completeness study not yet captured in this focused review?
 
-Until these questions are answered, this is a **candidate pivot only**, not the project's adopted research question and not a reason to begin coding.
+The project has now adopted this as the next empirical TESS study, retaining the long-period detectability/completeness-calibration direction. This is not a pivot to a different project and does not claim a new UERE method. The implementation and pilot protocol are documented in `docs/tess_tiara_transfer_calibration.md`; the current 11-target run is a feasibility pilot only.
 
 ### Source-specific notes
 

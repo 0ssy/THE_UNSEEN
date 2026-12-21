@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0",
+  "cohort_id": "THE_UNSEEN_TESS_TIARA_FFI_DEVELOPMENT_PILOT",
+  "protocol_version": "1.0",
+  "purpose": "Exploratory implementation pilot for TESS long-period event recovery and the TIaRA Kepler-derived gamma detection-probability transfer. Uses the existing 11-target purposive development cohort only; not a representative sample or confirmatory evaluation.",
+  "selection_method": "Inherited purposive 11-target development sample. No new scientific labels or quiet-star controls are assigned.",
+  "maximum_products_per_target_per_cadence": 20,
+  "targets": [
+    {
+      "target_id": "TIC 25155310",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 307210830",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 150428135",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 24265684",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 346418409",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 257605131",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 55650590",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 259962054",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 220479565",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 420112589",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    },
+    {
+      "target_id": "TIC 198212955",
+      "selection_rationale": "Retained from the existing 11-target THE_UNSEEN real-light-curve development cohort solely to test the long-period TESS FFI retrieval and injection-recovery implementation. The cohort is purposive, not random or representative; host/catalogue context is not a signal-level truth label.",
+      "selection_metadata": {
+        "selection_origin": "existing_THE_UNSEEN_11_target_development_cohort",
+        "ground_truth_status": "not_assigned",
+        "detector_use": "not_provided"
+      }
+    }
+  ],
+  "limitations": [
+    "Target selection is not random and does not represent the TESS target population.",
+    "A known planet host, TCE record, or false-positive context is not a label for every signal in the light curve.",
+    "Injection recovery is conditional on these real photometric backgrounds and does not establish astrophysical absence.",
+    "The pilot detector is a published monofind-style event finder, not SPOC TPS, QLP, or the TESS Single Transit Search pipeline.",
+    "The pilot is exploratory and must not be reported as a population completeness estimate."
+  ]
+}

@@ -282,7 +282,42 @@ def _lightcurve_to_frame(light_curve, fits_path, *, time_system="BTJD"):
             "Flux values are read directly from the FITS SAP_FLUX column; "
             "PDCSAP_FLUX is not present in this product."
         )
+    def header_float(keywords):
+        if isinstance(keywords, str):
+            keywords = (keywords,)
+        for keyword in keywords:
+            for header in (table_hdu.header, primary_header):
+                value = header.get(keyword)
+                if value is None:
+                    continue
+                try:
+                    number = float(value)
+                except (TypeError, ValueError):
+                    continue
+                if np.isfinite(number):
+                    return number, keyword
+        return None, None
+
+    cdpp_2h_ppm, cdpp_2h_header_keyword = header_float(
+        ("CDPP2_0", "CDPP_20", "CDPP_2_0")
+    )
+    crowdsap_fraction, crowdsap_header_keyword = header_float("CROWDSAP")
+    exposure_days, exposure_header_keyword = header_float("EXPOSURE")
+    sorted_good_times = np.sort(time_values[np.isfinite(time_values) & np.isfinite(flux)])
+    cadence_days = (
+        float(np.median(np.diff(sorted_good_times)))
+        if sorted_good_times.size > 1
+        else None
+    )
+
     metadata = {
+        "cdpp_2h_ppm": cdpp_2h_ppm,
+        "cdpp_2h_header_keyword": cdpp_2h_header_keyword,
+        "crowdsap_fraction": crowdsap_fraction,
+        "crowdsap_header_keyword": crowdsap_header_keyword,
+        "exposure_header_keyword": exposure_header_keyword,
+        "exposure_days": exposure_days,
+        "median_cadence_days": cadence_days,
         "flux_field": flux_field,
         "flux_semantics_verified": True,
         "flux_selection_method": "direct_FITS_column_read_PDCSAP_preferred",
@@ -351,6 +386,8 @@ def fetch_tess_cohort(
     fits_dir.mkdir(parents=True, exist_ok=True)
 
     # Imported here so the selection/provenance helpers remain testable without MAST access.
+    from astroquery.mast import conf as mast_conf
+    mast_conf.timeout = 300
     import lightkurve as lk
     from lightkurve import LightCurve
 
@@ -384,10 +421,16 @@ def fetch_tess_cohort(
             "max_products_per_target": int(max_products_per_target),
         }
         try:
+            print(
+                f"[{target_index + 1}/{len(targets)}] Searching MAST for {target_id} "
+                f"(sectors={target_sectors}, exptime={exptime_seconds}s)...",
+                flush=True,
+            )
             search = lk.search_lightcurve(
                 target_id,
                 mission="TESS",
                 author=author,
+                exptime=exptime_seconds,
             )
             search_table = search.table.to_pandas().reset_index(drop=True)
             selected, selection_counts = select_public_spoc_products(
@@ -396,6 +439,11 @@ def fetch_tess_cohort(
                 sector_ids=target_sectors,
             )
             selected = selected.head(int(max_products_per_target)).reset_index(drop=True)
+            print(
+                f"[{target_index + 1}/{len(targets)}] {target_id}: "
+                f"{len(selected)} matching public products selected.",
+                flush=True,
+            )
             if selected.empty:
                 unavailable_targets.append({
                     "target_id": target_id,
@@ -413,6 +461,11 @@ def fetch_tess_cohort(
 
             selected_indices = selected["_search_index"].astype(int).to_list()
             selected_search = search[selected_indices]
+            print(
+                f"[{target_index + 1}/{len(targets)}] {target_id}: downloading "
+                f"{len(selected)} SPOC light curves...",
+                flush=True,
+            )
             downloaded = selected_search.download_all(
                 download_dir=str(fits_dir),
                 quality_bitmask="none",
@@ -420,6 +473,11 @@ def fetch_tess_cohort(
             if downloaded is None:
                 raise RuntimeError("MAST download returned no light curves.")
             light_curves = [downloaded] if isinstance(downloaded, LightCurve) else list(downloaded)
+            print(
+                f"[{target_index + 1}/{len(targets)}] {target_id}: "
+                f"{len(light_curves)} light curves downloaded.",
+                flush=True,
+            )
             if len(light_curves) != len(selected):
                 raise RuntimeError(
                     "Downloaded light-curve count ({}) does not match selected product count ({}); "

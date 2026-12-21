@@ -161,7 +161,7 @@ def fake_lightkurve_module(frame):
     module = ModuleType("lightkurve")
     module.LightCurve = FakeLightCurve
 
-    def search_lightcurve(target_id, *, mission, author):
+    def search_lightcurve(target_id, *, mission, author, exptime=None):
         if mission != "TESS" or author != "SPOC":
             raise AssertionError("Unexpected MAST query arguments.")
         return FakeSearch(frame)
@@ -212,6 +212,9 @@ class TessCohortFetcherTests(unittest.TestCase):
             table = fits.BinTableHDU.from_columns(columns)
             table.header["TIMEUNIT"] = "d"
             table.header["TIMESYS"] = "TDB"
+            table.header["CDPP2_0"] = 125.0
+            table.header["CROWDSAP"] = 0.875
+            table.header["EXPOSURE"] = 0.0204
             fits.HDUList([primary, table]).writeto(path)
             light_curve = SimpleNamespace(
                 time=SimpleNamespace(value=time),
@@ -226,6 +229,11 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertEqual(metadata["time_reference_bjd"], 2457000.0)
         self.assertEqual(metadata["time_scale_in_fits"], "TDB")
         self.assertEqual(metadata["flux_column_unit"], "electron/s")
+        self.assertEqual(metadata["cdpp_2h_ppm"], 125.0)
+        self.assertEqual(metadata["cdpp_2h_header_keyword"], "CDPP2_0")
+        self.assertEqual(metadata["crowdsap_fraction"], 0.875)
+        self.assertEqual(metadata["exposure_days"], 0.0204)
+        self.assertGreater(metadata["median_cadence_days"], 0.0)
 
     def test_sap_fallback_is_explicit_when_pdcsap_is_absent(self):
         from astropy.io import fits
