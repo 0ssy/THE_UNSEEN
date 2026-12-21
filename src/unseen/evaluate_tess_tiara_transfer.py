@@ -733,7 +733,21 @@ def evaluate_tess_tiara_transfer(
         "target_count_requested": len(requested_target_ids),
         "requested_target_ids": requested_target_ids,
         "target_count_with_usable_products": len(target_ids) - len(skipped),
-        "target_product_inventory": {\n            target_id: [\n                {\n                    "sector_id": product.get("sector_id"),\n                    "product_filename": product.get("product_filename"),\n                    "native_cadence_hours": product.get("native_cadence_hours"),\n                    "cdpp_2h_ppm": product.get("cdpp_2h_ppm"),\n                    "crowdsap_fraction": product.get("crowdsap_fraction"),\n                    "source_sha256": product.get("source_sha256"),\n                    "processed_sha256": product.get("processed_sha256"),\n                }\n                for product in products_by_target[target_id]\n            ]\n            for target_id in target_ids\n        },
+        "target_product_inventory": {
+            target_id: [
+                {
+                    "sector_id": product.get("sector_id"),
+                    "product_filename": product.get("product_filename"),
+                    "native_cadence_hours": product.get("native_cadence_hours"),
+                    "cdpp_2h_ppm": product.get("cdpp_2h_ppm"),
+                    "crowdsap_fraction": product.get("crowdsap_fraction"),
+                    "source_sha256": product.get("source_sha256"),
+                    "processed_sha256": product.get("processed_sha256"),
+                }
+                for product in products_by_target[target_id]
+            ]
+            for target_id in target_ids
+        },
         "trials_per_signal_cell": int(trials_per_cell),
         "grid": {
             "periods_days": [float(value) for value in periods_days],
