@@ -100,5 +100,14 @@ class Stage1ProtocolTests(unittest.TestCase):
         self.assertIn("truth-field leakage", self.design)
 
 
+    def test_machine_readable_protocol_points_to_validated_recovery_contract(self):
+        contract = self.protocol["stage_1_interface_contract"]
+        self.assertEqual(contract["status"], "specified_and_unit_tested_not_integrated_into_uere_engine")
+        self.assertTrue(contract["calibration_only"])
+        self.assertFalse(contract["truth_and_confirmatory_labels_allowed"])
+        self.assertEqual(contract["uncertainty_method"], "wilson_95")
+        self.assertIn("EvidenceReasoningEngine", " ".join(self.protocol["implementation_gaps"]))
+
+
 if __name__ == "__main__":
     unittest.main()
