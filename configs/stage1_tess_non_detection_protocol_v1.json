@@ -144,7 +144,12 @@
     "https://doi.org/10.3847/1538-4365/abefe1",
     "https://doi.org/10.3847/2515-5172/acb149",
     "https://tess.mit.edu/followup/",
-    "https://doi.org/10.3847/1538-3881/ab3467"
+    "https://doi.org/10.3847/1538-3881/ab3467",
+    "https://doi.org/10.3847/1538-3881/ae070a",
+    "https://doi.org/10.3847/2515-5172/abca2e",
+    "https://tess.mit.edu/qlp/",
+    "https://tess.mit.edu/toi-releases/tess-exoplanet-vetter-tev-website/",
+    "https://doi.org/10.1117/12.2312898"
   ],
   "stage_1_interface_contract": {
     "module": "src/unseen/tess_recovery_evidence_contract.py",
@@ -162,5 +167,29 @@
     ],
     "uncertainty_method": "wilson_95",
     "truth_and_confirmatory_labels_allowed": false
+  },
+  "literature_review": {
+    "status": "focused_scoping_review_not_systematic",
+    "search_date": "2026-12-21",
+    "search_families": [
+      "Kepler DR25 injection-recovery completeness",
+      "TESS injection-recovery completeness",
+      "SPOC pipeline and Data Validation",
+      "TESS Quick-Look Pipeline",
+      "TESS Exoplanet Vetter and TCE catalogue",
+      "LEO-Vetter flux- and pixel-level vetting",
+      "TESS follow-up coordination"
+    ],
+    "primary_quantitative_comparator": "conventional_target_specific_injection_recovery",
+    "adjacent_comparators": [
+      "SPOC",
+      "QLP",
+      "TEV",
+      "LEO-Vetter"
+    ],
+    "limitations": [
+      "Not a PRISMA-style systematic review.",
+      "Formal screening log and independent novelty review remain pre-publication tasks."
+    ]
   }
 }
