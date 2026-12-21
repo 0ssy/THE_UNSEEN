@@ -89,5 +89,16 @@ class Stage1ProtocolTests(unittest.TestCase):
         self.assertIn(self.protocol["primary_endpoint"]["name"], json.dumps(self.protocol))
 
 
+    def test_literature_map_names_closest_tess_systems(self):
+        for system in ("LEO-Vetter", "SPOC", "QLP", "TEV"):
+            self.assertIn(system, self.framing)
+        self.assertIn("not an exhaustive systematic review", self.framing.lower())
+
+    def test_recovery_evidence_contract_is_documented_as_interface_not_integration(self):
+        self.assertIn("tess_recovery_evidence_contract.py", self.design)
+        self.assertIn("does not yet consume", self.design)
+        self.assertIn("truth-field leakage", self.design)
+
+
 if __name__ == "__main__":
     unittest.main()
