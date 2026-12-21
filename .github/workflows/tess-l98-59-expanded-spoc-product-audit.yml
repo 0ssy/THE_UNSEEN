@@ -7,7 +7,19 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - "data/manifests/tess_l98_59_expanded_spoc_product_cohort_2026-12-16.json"
+      - "data/manifests/tess_l98_59_expanded_candidate_frame_2026-12-16.csv"
+      - "src/unseen/fetch_tess_cohort.py"
+      - "src/unseen/audit_tess_spoc_product_cohort.py"
+      - "tests/test_audit_tess_spoc_product_cohort.py"
+      - "pyproject.toml"
+      - "requirements*.txt"
   workflow_dispatch:
+
+concurrency:
+  group: tess-spoc-product-audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
