@@ -109,5 +109,15 @@ class Stage1ProtocolTests(unittest.TestCase):
         self.assertIn("EvidenceReasoningEngine", " ".join(self.protocol["implementation_gaps"]))
 
 
+    def test_scoping_review_has_reproducible_search_and_screening_record(self):
+        for phrase in ("Literature search and screening record", "2026-12-21",
+                       "Kepler DR25 injection recovery completeness",
+                       "TESS Exoplanet Vetter TEV TCE catalogue",
+                       "LEO-Vetter TESS flux pixel level vetting"):
+            self.assertIn(phrase, self.framing)
+        self.assertIn("not a PRISMA-style systematic review", self.framing)
+        self.assertIn("independent design-review sign-off remains an external gate", self.framing)
+
+
 if __name__ == "__main__":
     unittest.main()
