@@ -228,7 +228,12 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertFalse(metadata["lightkurve_flux_array_used"])
         self.assertEqual(metadata["time_reference_bjd"], 2457000.0)
         self.assertEqual(metadata["time_scale_in_fits"], "TDB")
-        self.assertEqual(metadata["flux_column_unit"], "electron/s")\n        self.assertEqual(metadata["cdpp_2h_ppm"], 125.0)\n        self.assertEqual(metadata["cdpp_2h_header_keyword"], "CDPP2_0")\n        self.assertEqual(metadata["crowdsap_fraction"], 0.875)\n        self.assertEqual(metadata["exposure_days"], 0.0204)\n        self.assertGreater(metadata["median_cadence_days"], 0.0)
+        self.assertEqual(metadata["flux_column_unit"], "electron/s")
+        self.assertEqual(metadata["cdpp_2h_ppm"], 125.0)
+        self.assertEqual(metadata["cdpp_2h_header_keyword"], "CDPP2_0")
+        self.assertEqual(metadata["crowdsap_fraction"], 0.875)
+        self.assertEqual(metadata["exposure_days"], 0.0204)
+        self.assertGreater(metadata["median_cadence_days"], 0.0)
 
     def test_sap_fallback_is_explicit_when_pdcsap_is_absent(self):
         from astropy.io import fits
