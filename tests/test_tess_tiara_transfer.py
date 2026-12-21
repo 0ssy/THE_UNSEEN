@@ -186,6 +186,9 @@ class TiaraTransferTests(unittest.TestCase):
             self.assertTrue(output_path.is_file())
             self.assertEqual(result["target_count_with_usable_products"], 1)
             self.assertGreater(result["status_counts"]["evaluated"], 0)
+            self.assertTrue(result["summary_by_observed_transit_count"])
+            self.assertIn("threshold_7_3_brier_score", result["summary_by_observed_transit_count"][0])
+            self.assertIn("threshold_20_brier_score", result["summary_by_observed_transit_count"][0])
             self.assertEqual(
                 json.loads(output_path.read_text())["study_id"],
                 "THE_UNSEEN_TESS_TIARA_TRANSFER_PILOT_V1",
