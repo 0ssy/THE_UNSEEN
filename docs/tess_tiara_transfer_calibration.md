@@ -95,8 +95,8 @@ The pilot uses a monofind-style event detector based on Hawthorn et al. (2024):
 4. Bin the 10-minute FFI products to 30-minute samples so the 10-minute and 30-minute products use a common event-search cadence.
 5. Split each light curve at gaps longer than 2.4 hours.
 6. Apply five iterations of a 48-hour Savitzky–Golay flattening procedure.
-7. Identify an event when at least three consecutive 30-minute samples are more than 3 robust MAD below the flattened median.
-8. Inject periodic trapezoidal transit signals into the real flux backgrounds. The current development model uses a simple trapezoid and omits limb darkening; this is an explicit limitation.
+7. Identify an event when at least three consecutive 30-minute samples are more than 3 raw median absolute deviations below the flattened median.
+8. Inject periodic trapezoidal transit signals into the real flux backgrounds. The current development model uses a simple trapezoid with ingress/egress each fixed at 10% of the total duration and omits limb darkening and finite-exposure integration; this is an explicit limitation.
 9. Match detected event centres to injected event centres only after the blind search has run.
 
 Signal-level recovery is defined before running the pilot:
