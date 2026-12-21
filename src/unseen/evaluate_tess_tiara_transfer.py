@@ -322,7 +322,7 @@ def _bin_to_30min(frame: pd.DataFrame) -> pd.DataFrame:
     return result
 
 
-def _load_products(manifest_paths: list[str]) -> tuple[dict, list[dict]]:
+def _load_products(manifest_paths: list[str]) -> tuple[dict[str, list[dict]], list[dict], list[str]]:
     products_by_target: dict[str, list[dict]] = defaultdict(list)
     availability = []
     requested_target_ids = set()
@@ -360,6 +360,18 @@ def _load_products(manifest_paths: list[str]) -> tuple[dict, list[dict]]:
                 )
             for processed_name, source in zip(processed_files, source_products):
                 metadata = source.get("mast_product_metadata") or {}
+                if (
+                    metadata.get("flux_semantics_verified") is not True
+                    or metadata.get("flux_field") != "PDCSAP_FLUX"
+                ):
+                    availability.append({
+                        "manifest": str(manifest_path),
+                        "target_id": target_id,
+                        "status": "unverified_flux_semantics",
+                        "reason": "Only verified SPOC PDCSAP_FLUX products are admitted to this calibration pilot",
+                        "product": source.get("source_filename"),
+                    })
+                    continue
                 cdpp = metadata.get("cdpp_2h_ppm")
                 crowdsap = metadata.get("crowdsap_fraction")
                 if cdpp is None or crowdsap is None:
@@ -429,6 +441,8 @@ def _load_products(manifest_paths: list[str]) -> tuple[dict, list[dict]]:
                     "native_cadence_hours": float(native_cadence_days) * 24.0,
                     "cdpp_2h_ppm": cdpp,
                     "crowdsap_fraction": crowdsap,
+                    "flux_field": metadata.get("flux_field"),
+                    "flux_semantics_verified": metadata.get("flux_semantics_verified"),
                     "sector_id": source.get("sector_id"),
                     "product_filename": source.get("source_filename"),
                     "source_sha256": source.get("source_sha256"),
@@ -914,6 +928,8 @@ def evaluate_tess_tiara_transfer(
                     "native_cadence_hours": product.get("native_cadence_hours"),
                     "cdpp_2h_ppm": product.get("cdpp_2h_ppm"),
                     "crowdsap_fraction": product.get("crowdsap_fraction"),
+                    "flux_field": product.get("flux_field"),
+                    "flux_semantics_verified": product.get("flux_semantics_verified"),
                     "source_sha256": product.get("source_sha256"),
                     "processed_sha256": product.get("processed_sha256"),
                 }
@@ -1017,7 +1033,9 @@ def main():
         "target_count_requested": result["target_count_requested"],
         "target_count_with_usable_products": result["target_count_with_usable_products"],
         "status_counts": result["status_counts"],
+        "window_observation_probability_by_signal_cell": result["window_observation_probability_by_signal_cell"],
         "summary_by_observed_transit_count": result["summary_by_observed_transit_count"],
+        "summary_by_event_pattern": result["summary_by_event_pattern"],
     }, indent=2))
 
 
