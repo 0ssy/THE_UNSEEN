@@ -196,11 +196,15 @@ def _flatten_segment(times: np.ndarray, flux: np.ndarray) -> np.ndarray | None:
         return None
     order = np.argsort(times)
     times, flux = times[order], flux[order]
+    segment_baseline = float(np.median(flux))
+    if not np.isfinite(segment_baseline) or segment_baseline <= 0:
+        return None
+    normalized_flux = flux / segment_baseline
     window = 97  # 48 h at 30 min cadence, rounded to an odd window.
-    clean = flux.copy()
+    clean = normalized_flux.copy()
     for _ in range(FLATTEN_ITERATIONS):
         trend = savgol_filter(clean, window_length=window, polyorder=2, mode="interp")
-        detrended = flux / trend
+        detrended = normalized_flux / trend
         residual = detrended - np.median(detrended)
         sigma = _robust_sigma(residual)
         if sigma <= np.finfo(float).eps:
@@ -208,10 +212,10 @@ def _flatten_segment(times: np.ndarray, flux: np.ndarray) -> np.ndarray | None:
         outliers = np.abs(residual) > SIGMA_CLIP * sigma
         if not np.any(outliers):
             break
-        clean = flux.copy()
+        clean = normalized_flux.copy()
         clean[outliers] = trend[outliers]
     trend = savgol_filter(clean, window_length=window, polyorder=2, mode="interp")
-    flattened = flux / trend
+    flattened = normalized_flux / trend
     return flattened
 
 
