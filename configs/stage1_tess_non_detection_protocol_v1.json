@@ -63,7 +63,7 @@
     }
   },
   "implementation_gaps": [
-    "The validated calibration-recovery evidence contract is not yet a first-class input to EvidenceCase or EvidenceReasoningEngine; end-to-end UERE integration and paired-arm execution are Stage 2 implementation work."
+    "The validated per-signal-cell calibration-recovery evidence contract is not yet a first-class input to EvidenceCase or EvidenceReasoningEngine; end-to-end UERE integration and paired-arm execution are Stage 2 implementation work."
   ],
   "split": {
     "unit": "target",
@@ -156,16 +156,36 @@
     "test": "tests/test_tess_recovery_evidence_contract.py",
     "status": "specified_and_unit_tested_not_integrated_into_uere_engine",
     "calibration_only": true,
+    "granularity": "one_empirical_recovery_summary_per_period_depth_duration_signal_cell",
+    "required_calibration_fields": [
+      "set_id",
+      "random_seed",
+      "injection_config_sha256",
+      "cell_id",
+      "period_days",
+      "transit_depth_fraction",
+      "duration_hours",
+      "trial_ids",
+      "n_trials",
+      "n_recovered",
+      "recovery_fraction",
+      "wilson_95_confidence_interval"
+    ],
     "required_provenance": [
       "target_id",
       "search_scope",
       "detector_config_sha256",
-      "calibration_trial_ids",
       "source_product_sha256",
       "pipeline_version",
-      "retrieved_at"
+      "retrieved_at_with_timezone"
     ],
-    "uncertainty_method": "wilson_95",
+    "constraints": [
+      "cell_ids_unique",
+      "signal_cells_unique",
+      "calibration_trial_ids_unique_across_cells",
+      "unknown_fields_rejected_at_all_nested_levels",
+      "confirmatory_truth_and_labels_forbidden"
+    ],
     "truth_and_confirmatory_labels_allowed": false
   },
   "literature_review": {
