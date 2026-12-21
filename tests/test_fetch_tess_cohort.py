@@ -161,7 +161,7 @@ def fake_lightkurve_module(frame):
     module = ModuleType("lightkurve")
     module.LightCurve = FakeLightCurve
 
-    def search_lightcurve(target_id, *, mission, author):
+    def search_lightcurve(target_id, *, mission, author, exptime=None):
         if mission != "TESS" or author != "SPOC":
             raise AssertionError("Unexpected MAST query arguments.")
         return FakeSearch(frame)
