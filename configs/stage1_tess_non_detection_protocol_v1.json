@@ -19,9 +19,23 @@
     ]
   },
   "signal_domain": {
-    "period_days": [1.0, 2.0, 4.0, 7.0, 10.0],
-    "transit_depth_fraction": [0.001, 0.003, 0.005],
-    "duration_hours": [1.0, 2.0, 4.0],
+    "period_days": [
+      1,
+      2,
+      4,
+      7,
+      10
+    ],
+    "transit_depth_fraction": [
+      0.001,
+      0.003,
+      0.005
+    ],
+    "duration_hours": [
+      1,
+      2,
+      4
+    ],
     "epoch_sampling": "random_phase_with_recorded_seed",
     "domain_status": "proposed_development_grid_subject_to_pre_holdout_feasibility_review",
     "interpretation_limit": "Not a universal TESS sensitivity envelope or a physical planet population."
@@ -38,13 +52,18 @@
     "uere": {
       "method": "frozen_evidence_to_claim_profile",
       "inputs": "same_public_observations_detector_outputs_and_target_specific_calibration_summary_plus_public_evidence_search_scope_and_provenance",
-      "forbidden_inputs": ["injection_truth", "hidden_labels", "future_observations", "post_search_evaluation_results"],
+      "forbidden_inputs": [
+        "injection_truth",
+        "hidden_labels",
+        "future_observations",
+        "post_search_evaluation_results"
+      ],
       "output_type": "categorical_not_probability",
       "missing_evidence_rule": "unknown_never_counts_as_passed"
     }
   },
   "implementation_gaps": [
-    "Current UERE schema/profile has not yet been shown to ingest a target-specific empirical recovery summary with calibration-set provenance and uncertainty; define and test this evidence contract before confirmatory comparison."
+    "The validated calibration-recovery evidence contract is not yet a first-class input to EvidenceCase or EvidenceReasoningEngine; end-to-end UERE integration and paired-arm execution are Stage 2 implementation work."
   ],
   "split": {
     "unit": "target",
@@ -58,7 +77,12 @@
     "name": "unsupported_scoped_absence_rate_on_positive_injected_trials",
     "numerator": "positive_injected_trials_assessed_as_absence_supported_within_scope",
     "denominator": "eligible_positive_injected_trials",
-    "report": ["numerator", "denominator", "target_stratified_rates", "95_percent_uncertainty_interval"],
+    "report": [
+      "numerator",
+      "denominator",
+      "target_stratified_rates",
+      "95_percent_uncertainty_interval"
+    ],
     "clustering": "multiple_injections_within_target_are_not_independent_target_samples"
   },
   "secondary_endpoints": [
@@ -121,5 +145,22 @@
     "https://doi.org/10.3847/2515-5172/acb149",
     "https://tess.mit.edu/followup/",
     "https://doi.org/10.3847/1538-3881/ab3467"
-  ]
+  ],
+  "stage_1_interface_contract": {
+    "module": "src/unseen/tess_recovery_evidence_contract.py",
+    "test": "tests/test_tess_recovery_evidence_contract.py",
+    "status": "specified_and_unit_tested_not_integrated_into_uere_engine",
+    "calibration_only": true,
+    "required_provenance": [
+      "target_id",
+      "search_scope",
+      "detector_config_sha256",
+      "calibration_trial_ids",
+      "source_product_sha256",
+      "pipeline_version",
+      "retrieved_at"
+    ],
+    "uncertainty_method": "wilson_95",
+    "truth_and_confirmatory_labels_allowed": false
+  }
 }
