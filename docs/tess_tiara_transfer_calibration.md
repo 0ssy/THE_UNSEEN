@@ -110,7 +110,7 @@ This endpoint measures event recovery, not orbital-period recovery or astrophysi
 
 The first execution uses the existing 11-target THE_UNSEEN development cohort. It is deliberately purposive and is used only to verify archive retrieval, header extraction, injection logic, event matching and output integrity. It is not a random or representative TESS sample.
 
-The retrieval workflow requests at most two public SPOC products per target at each of the two FFI cadences:
+The retrieval workflow requests all available public SPOC products (up to 20 per target) in the relevant southern-ecliptic sectors at each of the two FFI cadences:
 
 - 1800-second products (30-minute FFI);
 - 600-second products (10-minute FFI).
