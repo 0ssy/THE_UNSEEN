@@ -105,7 +105,10 @@ class Stage1ProtocolTests(unittest.TestCase):
         self.assertEqual(contract["status"], "specified_and_unit_tested_not_integrated_into_uere_engine")
         self.assertTrue(contract["calibration_only"])
         self.assertFalse(contract["truth_and_confirmatory_labels_allowed"])
-        self.assertEqual(contract["uncertainty_method"], "wilson_95")
+        self.assertEqual(contract["granularity"],
+                         "one_empirical_recovery_summary_per_period_depth_duration_signal_cell")
+        self.assertIn("signal_cells_unique", contract["constraints"])
+        self.assertIn("calibration_trial_ids_unique_across_cells", contract["constraints"])
         self.assertIn("EvidenceReasoningEngine", " ".join(self.protocol["implementation_gaps"]))
 
 
