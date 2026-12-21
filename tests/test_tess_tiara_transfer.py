@@ -215,6 +215,10 @@ class TiaraTransferTests(unittest.TestCase):
             self.assertTrue(output_path.is_file())
             self.assertEqual(result["target_count_with_usable_products"], 1)
             self.assertGreater(result["status_counts"]["evaluated"], 0)
+            self.assertTrue(result["window_observation_probability_by_signal_cell"])
+            self.assertTrue(
+                0.0 <= result["window_observation_probability_by_signal_cell"][0]["window_observation_probability"] <= 1.0
+            )
             self.assertTrue(result["summary_by_observed_transit_count"])
             self.assertTrue(result["summary_by_event_pattern"])
             self.assertIn("threshold_7_3_brier_score", result["summary_by_event_pattern"][0])
