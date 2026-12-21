@@ -121,14 +121,14 @@ The default development grid uses five periods, three depths, three durations an
 
 ## 7. Metrics and uncertainty
 
-The output reports, separately for each observed transit count:
+The output reports, separately for each observed transit count, and compares the gamma transfer with the two fixed-SNR threshold baselines TIaRA records (SNR ≥ 7.3 and SNR ≥ 20):
 
 - number of injection trials and number of distinct target TICs;
 - empirical event-recovery fraction;
 - mean TIaRA gamma probability;
 - empirical-minus-predicted difference;
 - Brier score and log loss;
-- target-cluster bootstrap interval for the empirical-minus-predicted difference.
+- target-cluster bootstrap interval for the empirical-minus-gamma difference.\n- Brier score, log loss and empirical-minus-prediction differences for both fixed-threshold rules.
 
 The bootstrap resamples target TICs as clusters, retaining all trials from each sampled target. Individual injection trials from the same light curve are not treated as independent targets.
 
