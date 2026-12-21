@@ -89,7 +89,7 @@ def test_periodic_trapezoid_model_returns_expected_centres_and_flux():
         depth_fraction=0.01,
         duration_hours=2.0,
     )
-    assert 0.99 in pytest.approx(model)
+    assert np.any(np.isclose(model, 0.99))
     assert np.any(np.isclose(centres, 0.0))
     assert np.any(np.isclose(centres, 2.0))
 
