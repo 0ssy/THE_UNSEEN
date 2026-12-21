@@ -1,6 +1,10 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from unseen.evaluate_tess_tiara_transfer import (
     detect_monofind_events,
@@ -10,6 +14,7 @@ from unseen.evaluate_tess_tiara_transfer import (
     tiara_coefficients,
     tiara_gamma_probability,
     tiara_snr,
+    evaluate_tess_tiara_transfer,
 )
 
 
@@ -133,6 +138,58 @@ class TiaraTransferTests(unittest.TestCase):
             duration_hours=2.0,
         )
         self.assertEqual(matches, [])
+
+    def test_evaluator_writes_target_clustered_calibration_result(self):
+        rng = np.random.default_rng(44)
+        cadence_days = 0.5 / 24.0
+        times = np.arange(0.0, 12.0, cadence_days)
+        relative_flux = rng.normal(0.0, 0.0001, size=len(times))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            product_dir = root / "TIC_100001"
+            product_dir.mkdir()
+            product_path = product_dir / "sector1_processed.csv"
+            pd.DataFrame({
+                "time": times,
+                "relative_flux": relative_flux,
+                "usable_for_initial_analysis": True,
+            }).to_csv(product_path, index=False)
+            manifest_path = root / "processed_cohort_manifest.json"
+            manifest_path.write_text(json.dumps({
+                "schema_version": "1.0",
+                "cohort_id": "SYNTHETIC-TIARA-TEST",
+                "observations": [{
+                    "target_id": "TIC 100001",
+                    "processed_files": ["TIC_100001/sector1_processed.csv"],
+                    "source_products": [{
+                        "processed_path": "TIC_100001/sector1_processed.csv",
+                        "median_cadence_days": cadence_days,
+                        "sector_id": "1",
+                        "mast_product_metadata": {
+                            "cdpp_2h_ppm": 100.0,
+                            "crowdsap_fraction": 0.95,
+                        },
+                    }],
+                }],
+            }))
+            output_path = root / "results.json"
+            result = evaluate_tess_tiara_transfer(
+                [str(manifest_path)],
+                output_path=str(output_path),
+                trials_per_cell=2,
+                seed=7,
+                periods_days=(4.0,),
+                depths_ppm=(3000.0,),
+                durations_hours=(4.0,),
+                bootstrap_iterations=50,
+            )
+            self.assertTrue(output_path.is_file())
+            self.assertEqual(result["target_count_with_usable_products"], 1)
+            self.assertGreater(result["status_counts"]["evaluated"], 0)
+            self.assertEqual(
+                json.loads(output_path.read_text())["study_id"],
+                "THE_UNSEEN_TESS_TIARA_TRANSFER_PILOT_V1",
+            )
 
 
 if __name__ == "__main__":
