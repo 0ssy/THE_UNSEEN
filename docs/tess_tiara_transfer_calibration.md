@@ -132,6 +132,8 @@ The output reports, separately for each observed transit count and event pattern
 
 The bootstrap resamples target TICs as clusters, retaining all trials from each sampled target. Individual injection trials from the same light curve are not treated as independent targets.
 
+The randomized-epoch fraction with at least one in-transit cadence is reported separately as a window-observation probability for each period/depth/duration cell. This is conditional on an injected transiting signal and is not geometric transit probability. It is not multiplied into the conditional event-recovery calibration metrics.
+
 The pilot does not estimate a false-positive rate because it contains injected signals only and has no independently adjudicated signal-free cohort. It does not estimate planet occurrence, geometric transit probability, or physical planet probability.
 
 ## 8. Confirmatory-study requirements
