@@ -136,5 +136,13 @@ class TessRecoveryEvidenceContractTests(unittest.TestCase):
             self.validate(payload)
 
 
+    def test_wilson_interval_is_ordered_and_bounded(self):
+        for successes, trials in ((0, 10), (5, 10), (10, 10)):
+            lower, upper = _wilson_interval(successes, trials)
+            self.assertGreaterEqual(lower, 0.0)
+            self.assertLessEqual(upper, 1.0)
+            self.assertLessEqual(lower, upper)
+
+
 if __name__ == "__main__":
     unittest.main()
