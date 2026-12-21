@@ -161,6 +161,7 @@ jobs:
               "target_count_with_usable_products": results["target_count_with_usable_products"],
               "status_counts": results["status_counts"],
               "summary_by_observed_transit_count": results["summary_by_observed_transit_count"],
+              "summary_by_event_pattern": results["summary_by_event_pattern"],
               "skipped_targets": results["skipped_targets"],
               "availability_state_count": len(results["availability_states"]),
               "scientific_scope": results["tiara_transfer_model"]["limitations"],
