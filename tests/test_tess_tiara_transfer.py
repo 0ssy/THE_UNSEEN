@@ -203,7 +203,8 @@ class TiaraTransferTests(unittest.TestCase):
             self.assertEqual(result["target_count_with_usable_products"], 1)
             self.assertGreater(result["status_counts"]["evaluated"], 0)
             self.assertTrue(result["summary_by_observed_transit_count"])
-            self.assertTrue(result["summary_by_event_pattern"])\n            self.assertIn("threshold_7_3_brier_score", result["summary_by_event_pattern"][0])
+            self.assertTrue(result["summary_by_event_pattern"])
+            self.assertIn("threshold_7_3_brier_score", result["summary_by_event_pattern"][0])
             self.assertIn("threshold_7_3_brier_score", result["summary_by_observed_transit_count"][0])
             self.assertIn("threshold_20_brier_score", result["summary_by_observed_transit_count"][0])
             self.assertEqual(
