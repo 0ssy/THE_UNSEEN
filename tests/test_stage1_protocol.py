@@ -119,5 +119,17 @@ class Stage1ProtocolTests(unittest.TestCase):
         self.assertIn("independent design-review sign-off remains an external gate", self.framing)
 
 
+    def test_machine_readable_literature_map_matches_documented_comparators(self):
+        literature = self.protocol["literature_review"]
+        self.assertEqual(literature["status"], "focused_scoping_review_not_systematic")
+        self.assertEqual(literature["primary_quantitative_comparator"],
+                         "conventional_target_specific_injection_recovery")
+        for system in ("SPOC", "QLP", "TEV", "LEO-Vetter"):
+            self.assertIn(system, literature["adjacent_comparators"])
+        for doi in ("10.3847/1538-3881/ae070a", "10.3847/2515-5172/abca2e",
+                    "10.1117/12.2312898"):
+            self.assertTrue(any(doi in reference for reference in self.protocol["references"]))
+
+
 if __name__ == "__main__":
     unittest.main()
