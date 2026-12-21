@@ -247,7 +247,7 @@ def detect_monofind_events(
         if flattened is None:
             continue
         baseline = float(np.median(flattened))
-        mad = _robust_sigma(flattened)
+        mad = float(np.median(np.abs(flattened - baseline)))
         if mad <= np.finfo(float).eps:
             continue
         below = flattened < baseline - SIGMA_CLIP * mad
@@ -383,6 +383,23 @@ def _load_products(manifest_paths: list[str]) -> tuple[dict, list[dict]]:
                         {"true", "1"}
                     )
                     frame = frame.loc[usable]
+                native_time = pd.to_numeric(frame["time"], errors="coerce").to_numpy(dtype=float)
+                native_relative_flux = pd.to_numeric(frame["relative_flux"], errors="coerce").to_numpy(dtype=float)
+                native_valid = np.isfinite(native_time) & np.isfinite(native_relative_flux)
+                native_time = native_time[native_valid]
+                native_flux = 1.0 + native_relative_flux[native_valid]
+                native_cadence_days = source.get("median_cadence_days")
+                if native_cadence_days is None or not np.isfinite(float(native_cadence_days)) or float(native_cadence_days) <= 0:
+                    native_cadence_days = float(np.median(np.diff(np.sort(native_time)))) if native_time.size > 1 else None
+                if native_cadence_days is None or not np.isfinite(float(native_cadence_days)) or float(native_cadence_days) <= 0:
+                    availability.append({
+                        "manifest": str(manifest_path),
+                        "target_id": target_id,
+                        "status": "invalid_native_cadence",
+                        "reason": "Could not establish a positive native cadence from the processed product",
+                        "product": source.get("source_filename"),
+                    })
+                    continue
                 binned = _bin_to_30min(frame)
                 if len(binned) < 97:
                     availability.append({
@@ -396,6 +413,9 @@ def _load_products(manifest_paths: list[str]) -> tuple[dict, list[dict]]:
                 products_by_target[target_id].append({
                     "time": binned["time"].to_numpy(dtype=float),
                     "flux": binned["flux"].to_numpy(dtype=float),
+                    "native_time": native_time,
+                    "native_flux": native_flux,
+                    "native_cadence_hours": float(native_cadence_days) * 24.0,
                     "cdpp_2h_ppm": cdpp,
                     "crowdsap_fraction": crowdsap,
                     "sector_id": source.get("sector_id"),
@@ -440,7 +460,7 @@ def _trial_snr_and_events(
     duration_hours: float,
     ingress_fraction: float = 0.1,
 ) -> tuple[float, np.ndarray, float]:
-    all_times = np.concatenate([product["time"] for product in products])
+    all_times = np.concatenate([product["native_time"] for product in products])
     if all_times.size == 0:
         return 0.0, np.zeros(0, dtype=float), 0.0
     _, all_centres = periodic_trapezoid_model(
@@ -460,7 +480,7 @@ def _trial_snr_and_events(
         total_for_event = 0.0
         for product in products:
             weights = effective_transit_weights(
-                product["time"],
+                product["native_time"],
                 np.asarray([centre]),
                 duration_hours,
                 ingress_fraction=ingress_fraction,
@@ -474,7 +494,7 @@ def _trial_snr_and_events(
 
     for product in products:
         weights = effective_transit_weights(
-            product["time"],
+            product["native_time"],
             observed_centres,
             duration_hours,
             ingress_fraction=ingress_fraction,
@@ -486,7 +506,7 @@ def _trial_snr_and_events(
         product_snr = tiara_snr(
             depth_fraction,
             n_eff,
-            product["cadence_hours"],
+            product["native_cadence_hours"],
             product["cdpp_2h_ppm"],
             product["crowdsap_fraction"],
         )
