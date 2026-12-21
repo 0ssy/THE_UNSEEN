@@ -96,6 +96,30 @@ The closest existing TESS systems must be treated as substantive comparators, no
 
 These systems are not interchangeable. The study must compare only on overlapping tasks and available inputs; no claim is made that every system exposes an identical API or can be executed on every selected target.
 
+## 4.2 Literature search and screening record
+
+This Stage 1 map is a focused scoping review, not a PRISMA-style systematic review. To make the initial search reproducible, the following search families were used on 2026-12-21:
+
+| Search family | Search terms / source | Inclusion rule | Resulting role in protocol |
+|---|---|---|---|
+| Kepler completeness | “Kepler DR25 injection recovery completeness”; NASA ADS / journal DOI records | Peer-reviewed pipeline injection or completeness methodology | Establishes injection–recovery and reliability as prior art |
+| TESS completeness | “TESS injection recovery completeness transit occurrence”; NASA ADS / journal DOI records | Peer-reviewed TESS target/sample sensitivity study | Establishes mission-specific completeness precedents |
+| TESS pipeline products | SPOC pipeline, Data Validation, MAST TESS data-product documentation | Official mission/archive technical documentation | Defines available products and detector outputs |
+| TESS alternative search | “TESS Quick-Look Pipeline QLP”; MIT TESS Science Office | Official pipeline documentation and methods paper | Establishes FFI search and multi-sector context |
+| TESS vetting/catalogues | “TESS Exoplanet Vetter TEV TCE catalogue”; “TESS Objects of Interest catalog” | Official catalogue documentation and peer-reviewed catalogue paper | Establishes candidate triage, vetting and catalogue limitations |
+| Automated vetting | “LEO-Vetter TESS flux pixel level vetting occurrence rates” | Peer-reviewed current TESS vetting system | Defines a close adjacent comparator and novelty boundary |
+| Follow-up | TESS Follow-up Observing Program (TFOP) | Official mission follow-up documentation | Prevents unsupported follow-up optimization claims |
+
+**Screening decisions:** prioritize peer-reviewed papers, official mission pipeline documentation and archive specifications; exclude generic astronomy QA systems unless they share the target-specific non-detection interpretation task. The key included sources and their relevance are listed below. Search coverage is not exhaustive: a full systematic search, duplicate removal, abstract/full-text screening log and formal novelty review remain pre-publication tasks.
+
+### Direct comparator interpretation
+
+- **Primary quantitative comparator:** conventional target-specific injection–recovery completeness analysis using identical observations, preprocessing, signal domain and detector outputs.
+- **Mission pipeline context:** SPOC produces the calibrated short-cadence light curves, threshold-crossing events and Data Validation products used in the selected product family.
+- **Alternative TESS search context:** QLP independently processes full-frame images, performs multi-aperture photometry and searches multi-sector light curves. QLP and SPOC products are not interchangeable; any cross-pipeline comparison requires explicit cadence, flux, quality-flag and preprocessing compatibility.
+- **Catalogue/vetting context:** TEV is the TESS Science Office interface for TOI/TCE curation and promotion; its catalogues are living resources and must be snapshotted by retrieval date.
+- **Adjacent automated vetting:** LEO-Vetter performs flux- and pixel-level candidate vetting and is designed to support occurrence-rate studies. Its task is candidate vetting, not the same as UERE's proposed evidence-to-claim assessment of a specified non-detection. It is nevertheless a necessary adjacent comparator for any broad claim about TESS vetting, false positives or candidate assessment. Its published results make clear that the project cannot claim to have invented TESS completeness/reliability analysis.
+
 ## 5. Evaluation design required to test the contribution
 
 ### 5.1 Conventional baseline
@@ -152,16 +176,16 @@ Consequently, the first injection-based comparison can evaluate **conditional re
 
 ## 6. Stage 1 acceptance criteria
 
-- [ ] The scientific question is explicit, narrow and testable.
-- [ ] The literature review identifies the closest established methods and prevents unsupported novelty claims.
-- [ ] The contribution hypothesis is stated as a falsifiable comparison, not an asserted result.
-- [ ] The conventional baseline and UERE information boundaries are specified.
-- [ ] The target-level holdout and leakage controls are specified.
-- [ ] Primary and secondary metrics, limitations and claim boundaries are documented.
-- [ ] The machine-readable protocol passes automated consistency tests.
-- [ ] The project owner and an independent astronomer can review the protocol before confirmatory cohort selection.
+- [x] The scientific question is explicit, narrow and testable.
+- [x] The literature map identifies the closest established methods and prevents unsupported novelty claims.
+- [x] The contribution hypothesis is stated as a falsifiable comparison, not an asserted result.
+- [x] The conventional baseline and UERE information boundaries are specified.
+- [x] The target-level holdout and leakage controls are specified.
+- [x] Primary and secondary metrics, limitations and claim boundaries are documented.
+- [x] The machine-readable protocol and recovery-evidence contract pass automated consistency tests.
+- [ ] The project owner and an independent astronomer complete a documented design review before confirmatory cohort selection.
 
-**Stage 1 status:** protocol drafted and automated checks added; scientific acceptance remains provisional until the literature review and design are independently reviewed. This document does not claim Stage 1 has received external scientific approval.
+**Stage 1 internal deliverables:** research question, falsifiable hypotheses, focused literature/comparator map, reproducible initial search strategy, conventional baseline, UERE information boundaries, target-level holdout/leakage rules, endpoints, exclusions, claim limits, machine-readable protocol and automated integrity tests are implemented. The independent design-review sign-off remains an external gate; it must not be represented as complete merely because an invitation was sent. No confirmatory cohort may be frozen until this review is documented.
 
 ## Comparator matrix and novelty boundary
 
@@ -186,7 +210,9 @@ Consequently, the first injection-based comparison can evaluate **conditional re
 8. NASA TESS Follow-up Observing Program, overview and working-group charter. https://tess.mit.edu/followup/
 9. Stassun, K. G. et al. (2019), “The Revised TESS Input Catalog and Candidate Target List,” *AJ*, 158, 138. https://doi.org/10.3847/1538-3881/ab3467
 10. Kunimoto, M. et al. (2025), “LEO-Vetter: Fully Automated Flux- and Pixel-level Vetting of TESS Planet Candidates to Support Occurrence Rates,” *AJ*, 170, 280. https://doi.org/10.3847/1538-3881/ae070a
-11. MIT TESS Science Office, “Quick-Look Pipeline (QLP)” documentation and data-release notes. https://tess.mit.edu/qlp/
-12. TESS Science Office, “TESS Exoplanet Vetter (TEV) Website” and TOI/TCE catalogue documentation. https://tess.mit.edu/toi-releases/tess-exoplanet-vetter-tev-website/
+11. Huang, C. X. et al. (2020), “Photometry of 10 Million Stars from the First Two Years of TESS Full Frame Images: Combining Machine Learning and Aperture Photometry,” *Research Notes of the AAS*, 4, 206. https://doi.org/10.3847/2515-5172/abca2e
+12. MIT TESS Science Office, “Quick-Look Pipeline (QLP)” documentation and data-release notes. https://tess.mit.edu/qlp/
+13. TESS Science Office, “TESS Exoplanet Vetter (TEV) Website” and TOI/TCE catalogue documentation. https://tess.mit.edu/toi-releases/tess-exoplanet-vetter-tev-website/
+14. Twicken, J. D. et al. (2018), “The TESS Science Processing Operations Center,” *Proceedings of SPIE*, 10704, 107040C. https://doi.org/10.1117/12.2312898
 
 **Review note:** This is a focused, reproducible starting map, not an exhaustive systematic review. LEO-Vetter, QLP and TEV are now explicitly included as close TESS comparators. A systematic search strategy, screening log, complete version-specific implementation comparison and astronomer review are still required before manuscript claims or cohort freeze.
