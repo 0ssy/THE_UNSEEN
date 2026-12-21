@@ -609,6 +609,20 @@ def _summarize(rows: list[dict], *, bootstrap_iterations: int, seed: int) -> lis
         clipped = np.clip(predicted, 1e-9, 1 - 1e-9)
         brier = float(np.mean((predicted - observed) ** 2))
         log_loss = float(-np.mean(observed * np.log(clipped) + (1 - observed) * np.log(1 - clipped)))
+        threshold_7_3 = np.asarray([float(row["snr_threshold_7_3_probability"]) for row in group])
+        threshold_20 = np.asarray([float(row["snr_threshold_20_probability"]) for row in group])
+        threshold_7_3_clipped = np.clip(threshold_7_3, 1e-9, 1 - 1e-9)
+        threshold_20_clipped = np.clip(threshold_20, 1e-9, 1 - 1e-9)
+        threshold_7_3_brier = float(np.mean((threshold_7_3 - observed) ** 2))
+        threshold_20_brier = float(np.mean((threshold_20 - observed) ** 2))
+        threshold_7_3_log_loss = float(-np.mean(
+            observed * np.log(threshold_7_3_clipped)
+            + (1 - observed) * np.log(1 - threshold_7_3_clipped)
+        ))
+        threshold_20_log_loss = float(-np.mean(
+            observed * np.log(threshold_20_clipped)
+            + (1 - observed) * np.log(1 - threshold_20_clipped)
+        ))
         bootstrap = _cluster_bootstrap_difference(
             group,
             iterations=bootstrap_iterations,
@@ -624,6 +638,12 @@ def _summarize(rows: list[dict], *, bootstrap_iterations: int, seed: int) -> lis
             "empirical_minus_tiara": float(np.mean(observed) - np.mean(predicted)),
             "brier_score": brier,
             "log_loss": log_loss,
+            "threshold_7_3_empirical_minus_prediction": float(np.mean(observed) - np.mean(threshold_7_3)),
+            "threshold_7_3_brier_score": threshold_7_3_brier,
+            "threshold_7_3_log_loss": threshold_7_3_log_loss,
+            "threshold_20_empirical_minus_prediction": float(np.mean(observed) - np.mean(threshold_20)),
+            "threshold_20_brier_score": threshold_20_brier,
+            "threshold_20_log_loss": threshold_20_log_loss,
             "tiara_coefficient_source": coeff["source"],
             "cluster_bootstrap_difference_95pct": bootstrap,
         })
@@ -690,6 +710,8 @@ def evaluate_tess_tiara_transfer(
                                 "effective_in_transit_points": 0.0,
                                 "tiara_snr": 0.0,
                                 "tiara_probability": None,
+                                "snr_threshold_7_3_probability": None,
+                                "snr_threshold_20_probability": None,
                                 "detected_event_count": 0,
                                 "signal_recovered": None,
                             })
@@ -717,6 +739,8 @@ def evaluate_tess_tiara_transfer(
                             "effective_in_transit_points": float(n_eff),
                             "tiara_snr": float(snr),
                             "tiara_probability": tiara_gamma_probability(snr, n_observed),
+                            "snr_threshold_7_3_probability": float(snr >= 7.3),
+                            "snr_threshold_20_probability": float(snr >= 20.0),
                             "detected_event_count": int(n_detected),
                             "matched_event_count": int(n_matched),
                             "required_matched_events": int(required_events),
@@ -769,6 +793,8 @@ def evaluate_tess_tiara_transfer(
             "equation": "SNR = depth * CROWDSAP * sqrt(N_trans_eff * cadence_hours) / CDPP2_0_relative",
             "probability": "c_N * regularized_lower_incomplete_gamma(alpha_N, SNR / beta_N)",
             "coefficient_source": "Rodel et al. 2024 Table 1; N=1 and N=2 coefficients are linearly extrapolated in that work, N>=3 coefficients are from Hsu et al. 2019",
+            "comparison_thresholds": [7.3, 20.0],
+            "comparison_threshold_note": "TIaRA records fixed SNR thresholds of 7.3 and 20 as comparison baselines; these are evaluated as deterministic probability rules alongside the gamma transfer.",
             "limitations": [
                 "This tests transfer to the declared monofind-style detector, not the full SPOC or QLP detection-and-vetting chain.",
                 "The 11-target development sample is purposive and is not a representative TESS population sample.",
