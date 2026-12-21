@@ -1,0 +1,215 @@
+{
+  "protocol_id": "UERE-TESS-ND-01",
+  "protocol_version": "1.0",
+  "status": "design_specification_not_confirmatory",
+  "date": "2026-12-21",
+  "mission": "TESS",
+  "product_family": "public_SPOC_light_curves",
+  "primary_flux_column": "PDCSAP_FLUX",
+  "research_question": "For a defined TESS target and a predeclared domain of periodic transit signals, can an evidence-complete, target-specific assessment connect the actual observing window and data-quality limitations to empirical injection-recovery results, and produce more defensible scoped conclusions from non-detections than a conventional completeness-based interpretation?",
+  "hypotheses": {
+    "primary": {
+      "id": "H1",
+      "endpoint": "unsupported_scoped_absence_rate_on_positive_injected_trials",
+      "direction": "uere_lower_than_conventional_baseline"
+    },
+    "secondary": [
+      "H2: UERE retains useful specific-conclusion coverage and does not achieve safety solely by abstaining on every case.",
+      "H3: UERE exposes missing, incompatible and provenance-deficient evidence more reproducibly than the conventional report."
+    ]
+  },
+  "signal_domain": {
+    "period_days": [
+      1,
+      2,
+      4,
+      7,
+      10
+    ],
+    "transit_depth_fraction": [
+      0.001,
+      0.003,
+      0.005
+    ],
+    "duration_hours": [
+      1,
+      2,
+      4
+    ],
+    "epoch_sampling": "random_phase_with_recorded_seed",
+    "domain_status": "proposed_development_grid_subject_to_pre_holdout_feasibility_review",
+    "interpretation_limit": "Not a universal TESS sensitivity envelope or a physical planet population."
+  },
+  "study_unit": "target_observation_search_domain",
+  "study_arms": {
+    "conventional_baseline": {
+      "method": "target_specific_injection_recovery_completeness",
+      "inputs": "same_public_observations_preprocessing_detector_and_target_specific_calibration_summary_as_uere",
+      "uncertainty": "binomial_interval_per_target_and_signal_cell",
+      "threshold_selection": "development_targets_only_then_freeze",
+      "heldout_target_calibration": "separate_calibration_injections_disjoint_from_confirmatory_trials"
+    },
+    "uere": {
+      "method": "frozen_evidence_to_claim_profile",
+      "inputs": "same_public_observations_detector_outputs_and_target_specific_calibration_summary_plus_public_evidence_search_scope_and_provenance",
+      "forbidden_inputs": [
+        "injection_truth",
+        "hidden_labels",
+        "future_observations",
+        "post_search_evaluation_results"
+      ],
+      "output_type": "categorical_not_probability",
+      "missing_evidence_rule": "unknown_never_counts_as_passed"
+    }
+  },
+  "implementation_gaps": [
+    "The validated per-signal-cell calibration-recovery evidence contract is not yet a first-class input to EvidenceCase or EvidenceReasoningEngine; end-to-end UERE integration and paired-arm execution are Stage 2 implementation work."
+  ],
+  "split": {
+    "unit": "target",
+    "all_sectors_for_target_same_partition": true,
+    "holdout_access": "confirmatory_only_after_code_profiles_metrics_and_thresholds_frozen",
+    "truth_join": "after_both_arms_outputs_are_written_and_hashed",
+    "heldout_target_calibration_trials_disjoint_from_confirmatory_trials": true,
+    "no_detector_output_based_target_selection": true
+  },
+  "primary_endpoint": {
+    "name": "unsupported_scoped_absence_rate_on_positive_injected_trials",
+    "numerator": "positive_injected_trials_assessed_as_absence_supported_within_scope",
+    "denominator": "eligible_positive_injected_trials",
+    "report": [
+      "numerator",
+      "denominator",
+      "target_stratified_rates",
+      "95_percent_uncertainty_interval"
+    ],
+    "clustering": "multiple_injections_within_target_are_not_independent_target_samples"
+  },
+  "secondary_endpoints": [
+    "injection_recovery_sensitivity_per_target_signal_cell",
+    "correct_inconclusive_or_observation_limited_rate_for_non_recovered_positive_injections",
+    "specific_conclusion_coverage_and_error",
+    "uere_detectability_interpretation_vs_empirical_recovery",
+    "evidence_completeness_unknown_handling_and_provenance_failures",
+    "robustness_under_prespecified_cadence_gap_and_noise_perturbations"
+  ],
+  "probability_calibration": {
+    "uere_probability_output_available": false,
+    "brier_score_allowed_for_uere": false,
+    "expected_calibration_error_allowed_for_uere": false
+  },
+  "reference_label_rules": {
+    "confirmed_host": "host_level_positive_reference_only_not_every_event_or_sector",
+    "injected_signal": "positive_reference_for_that_trial_only",
+    "catalogue_non_match": "not_a_quiet_or_physical_absence_label",
+    "unresolved_candidate": "remains_unresolved",
+    "quiet_controls_admitted": 0,
+    "quiet_control_admission": "requires_separate_independent_source_adjudication_protocol"
+  },
+  "exclusions": [
+    "missing_or_corrupt_source_product",
+    "unsupported_flux_column_or_time_system",
+    "insufficient_usable_cadences_for_declared_search",
+    "ambiguous_target_or_product_identity",
+    "invalid_injection_geometry_or_duration_relative_to_cadence",
+    "documented_reproducible_detector_failure",
+    "unresolvable_duplicate_or_overlapping_timestamps"
+  ],
+  "prohibited_claims": [
+    "TESS_wide_or_population_wide_completeness",
+    "natural_false_positive_or_false_negative_rates",
+    "quiet_star_or_planet_free_classification_from_catalogue_non_match",
+    "physical_absence_of_planets",
+    "planet_occurrence_rates_or_geometric_transit_probability",
+    "planet_discovery_detection_or_confirmation_by_UERE",
+    "generalization_to_Kepler_Gaia_or_other_instruments",
+    "operational_follow_up_optimization_or_real_observing_time_savings",
+    "agency_endorsement_or_independent_scientific_validation"
+  ],
+  "stage_1_exit_criteria": [
+    "explicit_narrow_research_question",
+    "literature_map_and_closest_existing_methods",
+    "falsifiable_contribution_hypothesis",
+    "conventional_baseline_and_uere_information_boundaries",
+    "target_level_holdout_and_leakage_controls",
+    "predeclared_metrics_limitations_and_claim_boundaries",
+    "automated_protocol_consistency_tests"
+  ],
+  "references": [
+    "https://doi.org/10.3847/1538-3881/abab0b",
+    "https://doi.org/10.3847/1538-3881/ab8a30",
+    "https://doi.org/10.3847/1538-3881/acebc8",
+    "https://doi.org/10.3847/1538-3881/acd175",
+    "https://doi.org/10.3847/1538-3881/acf4f0",
+    "https://doi.org/10.3847/1538-4365/abefe1",
+    "https://doi.org/10.3847/2515-5172/acb149",
+    "https://tess.mit.edu/followup/",
+    "https://doi.org/10.3847/1538-3881/ab3467",
+    "https://doi.org/10.3847/1538-3881/ae070a",
+    "https://doi.org/10.3847/2515-5172/abca2e",
+    "https://tess.mit.edu/qlp/",
+    "https://tess.mit.edu/toi-releases/tess-exoplanet-vetter-tev-website/",
+    "https://doi.org/10.1117/12.2312898"
+  ],
+  "stage_1_interface_contract": {
+    "module": "src/unseen/tess_recovery_evidence_contract.py",
+    "test": "tests/test_tess_recovery_evidence_contract.py",
+    "status": "specified_and_unit_tested_not_integrated_into_uere_engine",
+    "calibration_only": true,
+    "granularity": "one_empirical_recovery_summary_per_period_depth_duration_signal_cell",
+    "required_calibration_fields": [
+      "set_id",
+      "random_seed",
+      "injection_config_sha256",
+      "cell_id",
+      "period_days",
+      "transit_depth_fraction",
+      "duration_hours",
+      "trial_ids",
+      "n_trials",
+      "n_recovered",
+      "recovery_fraction",
+      "wilson_95_confidence_interval"
+    ],
+    "required_provenance": [
+      "target_id",
+      "search_scope",
+      "detector_config_sha256",
+      "source_product_sha256",
+      "pipeline_version",
+      "retrieved_at_with_timezone"
+    ],
+    "constraints": [
+      "cell_ids_unique",
+      "signal_cells_unique",
+      "calibration_trial_ids_unique_across_cells",
+      "unknown_fields_rejected_at_all_nested_levels",
+      "confirmatory_truth_and_labels_forbidden"
+    ],
+    "truth_and_confirmatory_labels_allowed": false
+  },
+  "literature_review": {
+    "status": "focused_scoping_review_not_systematic",
+    "search_date": "2026-12-21",
+    "search_families": [
+      "Kepler DR25 injection-recovery completeness",
+      "TESS injection-recovery completeness",
+      "SPOC pipeline and Data Validation",
+      "TESS Quick-Look Pipeline",
+      "TESS Exoplanet Vetter and TCE catalogue",
+      "LEO-Vetter flux- and pixel-level vetting",
+      "TESS follow-up coordination"
+    ],
+    "primary_quantitative_comparator": "conventional_target_specific_injection_recovery",
+    "adjacent_comparators": [
+      "SPOC",
+      "QLP",
+      "TEV",
+      "LEO-Vetter"
+    ],
+    "limitations": [
+      "Not a PRISMA-style systematic review.",
+      "Formal screening log and independent novelty review remain pre-publication tasks."
+    ]
+  }
+}
