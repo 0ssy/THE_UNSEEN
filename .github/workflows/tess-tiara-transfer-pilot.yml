@@ -55,7 +55,8 @@ jobs:
           python -m unseen.fetch_tess_cohort \
             --target-manifest data/manifests/tess_tiara_ffi_pilot_targets.example.json \
             --output-dir "$RUNNER_TEMP/tess-tiara-transfer/cycle1_30min/raw" \
-            --max-products-per-target 20 \
+            --max-products-per-target 20
+            --author any \
             --exptime-seconds 1800 \
             --sector-ids 1 2 3 4 5 6 7 8 9 10 11 12 13
 
@@ -66,7 +67,8 @@ jobs:
           python -m unseen.fetch_tess_cohort \
             --target-manifest data/manifests/tess_tiara_ffi_pilot_targets.example.json \
             --output-dir "$RUNNER_TEMP/tess-tiara-transfer/cycle3_10min/raw" \
-            --max-products-per-target 20 \
+            --max-products-per-target 20
+            --author any \
             --exptime-seconds 600 \
             --sector-ids 27 28 29 30 31 32 33 34 35 36 37 38
 
