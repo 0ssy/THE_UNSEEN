@@ -214,7 +214,7 @@ def preprocess_tess_cohort_manifest(manifest_path, output_dir, *, quality_equals
         time_system = _required_text(observation, "time_system", context)
         if mission != "TESS" or instrument.upper() not in {"SPOC", "TESS-SPOC"} or time_system.upper() != "BTJD":
             raise ValueError(
-                f"{context} must describe TESS SPOC/TESS-SPOC BTJD products; received "
+                f"{context} must describe TESS SPOC BTJD products (or TESS-SPOC BTJD products); received "
                 f"{mission}/{instrument}/{time_system}."
             )
         selection_rationale = _required_text(observation, "selection_rationale", context)
