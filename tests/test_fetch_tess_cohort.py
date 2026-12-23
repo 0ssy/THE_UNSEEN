@@ -372,6 +372,44 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertEqual(len(processed["unavailable_targets"]), 1)
         self.assertTrue(processed_manifest_exists)
 
+    def test_any_author_query_admits_only_explicit_official_spoc_ffi_provenance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target_manifest = root / "targets.json"
+            target_manifest.write_text(json.dumps({
+                "schema_version": "1.0",
+                "cohort_id": "TEST-TESS-SPOC-AUTHOR",
+                "targets": [{
+                    "target_id": "TIC 100001",
+                    "selection_rationale": "Synthetic archive-author test; no astronomical truth label is assigned.",
+                    "sector_ids": [1, 2],
+                }],
+            }))
+            table = make_search_table()
+            table["author"] = "TESS-SPOC"
+            fake_module = fake_lightkurve_module(table)
+            with patch.dict(sys.modules, {"lightkurve": fake_module}):
+                result, raw_manifest_path = fetch_tess_cohort(
+                    target_manifest,
+                    root / "raw_download",
+                    author="any",
+                    exptime_seconds=120,
+                    sector_ids=[1, 2],
+                    max_products_per_target=10,
+                )
+            self.assertEqual(len(result["observations"]), 1)
+            observation = result["observations"][0]
+            self.assertEqual(observation["instrument"], "SPOC")
+            self.assertEqual(
+                observation["source_files"][0]["mast_product_metadata"]["author"],
+                "TESS-SPOC",
+            )
+            processed, _ = preprocess_tess_cohort_manifest(
+                raw_manifest_path,
+                root / "processed",
+            )
+            self.assertEqual(len(processed["observations"]), 1)
+
     def test_fetcher_preserves_correct_filtered_product_rows_and_preprocessor_consumes_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
