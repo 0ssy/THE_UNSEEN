@@ -441,7 +441,8 @@ def fetch_tess_cohort(
             selected = selected.head(int(max_products_per_target)).reset_index(drop=True)
             print(
                 f"[{target_index + 1}/{len(targets)}] {target_id}: "
-                f"{len(selected)} matching public products selected.",
+                f"{len(selected)} matching public products selected; "
+                f"MAST selection diagnostics={json.dumps(selection_counts, sort_keys=True)}",
                 flush=True,
             )
             if selected.empty:
