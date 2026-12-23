@@ -118,12 +118,32 @@ jobs:
                   "valid_product_count": len(products) - len(missing),
                   "unavailable_target_count": len(manifest["unavailable_targets"]),
                   "download_error_count": len(manifest["download_errors"]),
+                  "unavailable_target_diagnostics": [
+                      {
+                          "target_id": item.get("target_id"),
+                          "query": item.get("query"),
+                          "selection_counts": item.get("selection_counts"),
+                          "status": item.get("status"),
+                      }
+                      for item in manifest["unavailable_targets"]
+                  ],
                   "missing_or_unverified_products": missing,
                   "retrieval_started_at_utc": manifest["retrieval_started_at_utc"],
                   "retrieved_at_utc": manifest["retrieved_at_utc"],
               }
           cycle_overlap = sorted(target_ids_by_cycle["cycle1_30min"] & target_ids_by_cycle["cycle3_10min"])
-          print(json.dumps({"cycle_reports": reports, "targets_with_valid_products_in_both_cycles": cycle_overlap}, indent=2))
+          availability_report = {
+              "cycle_reports": reports,
+              "targets_with_valid_products_in_both_cycles": cycle_overlap,
+              "minimum_paired_targets_required": 3,
+              "interpretation": (
+                  "Archive availability and metadata diagnostics only; unavailable products "
+                  "are not non-detections, quiet-star labels, or evidence of astrophysical absence."
+              ),
+          }
+          report_path = root / "availability_report.json"
+          report_path.write_text(json.dumps(availability_report, indent=2, sort_keys=True) + "\\n")
+          print(json.dumps(availability_report, indent=2))
           if len(cycle_overlap) < 3:
               raise SystemExit("Fewer than three targets have valid PDCSAP/CDPP2_0/CROWDSAP products in both Cycle 1 and Cycle 3; paired long-baseline pilot is not evaluable.")
           PY
@@ -195,5 +215,7 @@ jobs:
             ${{ runner.temp }}/tess-tiara-transfer/cycle3_10min/processed/**/*.csv
             ${{ runner.temp }}/tess-tiara-transfer/tiara_transfer_pilot_results.json
             ${{ runner.temp }}/tess-tiara-transfer/tiara_transfer_pilot_summary.json
-          if-no-files-found: error
+            ${{ runner.temp }}/tess-tiara-transfer/availability_report.json
+          if: always()
+          if-no-files-found: warn
           retention-days: 30
