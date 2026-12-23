@@ -142,7 +142,7 @@ jobs:
               ),
           }
           report_path = root / "availability_report.json"
-          report_path.write_text(json.dumps(availability_report, indent=2, sort_keys=True) + "\\n")
+          report_path.write_text(json.dumps(availability_report, indent=2, sort_keys=True) + "\n")
           print(json.dumps(availability_report, indent=2))
           if len(cycle_overlap) < 3:
               raise SystemExit("Fewer than three targets have valid PDCSAP/CDPP2_0/CROWDSAP products in both Cycle 1 and Cycle 3; paired long-baseline pilot is not evaluable.")
