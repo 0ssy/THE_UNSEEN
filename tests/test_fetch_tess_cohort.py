@@ -163,7 +163,7 @@ def fake_lightkurve_module(frame):
     module.LightCurve = FakeLightCurve
 
     def search_lightcurve(target_id, *, mission, author, exptime=None):
-        if mission != "TESS" or author != "SPOC":
+        if mission != "TESS" or author not in {"SPOC", "TESS-SPOC", "any"}:
             raise AssertionError("Unexpected MAST query arguments.")
         return FakeSearch(frame)
 
@@ -272,6 +272,29 @@ class TessCohortFetcherTests(unittest.TestCase):
             fits.HDUList([primary, table]).writeto(path)
             with self.assertRaisesRegex(ValueError, "neither PDCSAP_FLUX nor SAP_FLUX"):
                 _lightcurve_to_frame(SimpleNamespace(meta={}), path)
+
+    def test_product_selection_accepts_tess_spoc_ffi_provenance(self):
+        table = make_search_table()
+        table.loc[table["productFilename"] == "p4.fits", "author"] = "TESS-SPOC"
+        selected, counts = select_public_spoc_products(
+            table,
+            exptime_seconds=120,
+            sector_ids=[1, 2],
+        )
+        self.assertEqual(selected["productFilename"].tolist(), ["p1.fits", "p4.fits"])
+        self.assertEqual(counts["excluded_author_count"], 0)
+
+    def test_product_selection_can_restrict_to_one_official_author(self):
+        table = make_search_table()
+        table.loc[table["productFilename"] == "p4.fits", "author"] = "TESS-SPOC"
+        selected, counts = select_public_spoc_products(
+            table,
+            exptime_seconds=120,
+            sector_ids=[1, 2],
+            allowed_authors=("SPOC",),
+        )
+        self.assertEqual(selected["productFilename"].tolist(), ["p1.fits"])
+        self.assertEqual(counts["excluded_author_count"], 1)
 
     def test_product_selection_is_deterministic_when_mast_rows_arrive_unsorted(self):
         shuffled = make_search_table().iloc[[4, 3, 2, 1, 0]].reset_index(drop=True)
