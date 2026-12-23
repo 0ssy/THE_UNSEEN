@@ -47,7 +47,13 @@ def _safe_slug(value):
     return slug
 
 
-def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids=None):
+def select_public_spoc_products(
+    search_table,
+    *,
+    exptime_seconds=120,
+    sector_ids=None,
+    allowed_authors=("SPOC", "TESS-SPOC"),
+):
     """Select public products using explicit author/exposure/sector metadata."""
     table = search_table.copy().reset_index(drop=True)
     if table.empty:
@@ -55,6 +61,7 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
             "search_result_count": 0,
             "selected_public_exposure_sector_count": 0,
             "excluded_non_public_count": 0,
+            "excluded_author_count": 0,
             "excluded_exposure_count": 0,
             "excluded_sector_count": 0,
             "excluded_missing_provenance_count": 0,
@@ -73,6 +80,10 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
 
     exposure = pd.to_numeric(table["exptime"], errors="coerce")
     public_mask = table["dataRights"].astype(str).str.strip().str.lower().eq("public")
+    if "author" not in table.columns:
+        raise ValueError("MAST search result is missing required provenance column: author")
+    accepted_authors = {str(value).strip().upper() for value in allowed_authors}
+    author_mask = table["author"].astype(str).str.strip().str.upper().isin(accepted_authors)
     exposure_mask = np.isclose(
         exposure.to_numpy(dtype=float),
         float(exptime_seconds),
@@ -103,7 +114,7 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
     ).to_numpy()
     provenance_mask = filename_mask & uri_mask
     selected_mask = (
-        public_mask.to_numpy() & exposure_mask & sector_mask & provenance_mask
+        public_mask.to_numpy() & author_mask.to_numpy() & exposure_mask & sector_mask & provenance_mask
     )
     selected = table.loc[selected_mask].copy().reset_index(drop=True)
     if not selected.empty:
@@ -123,7 +134,7 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
             .drop(columns=["_sector_sort"], errors="ignore")
             .reset_index(drop=True)
         )
-    available_mask = public_mask.to_numpy() & exposure_mask & provenance_mask
+    available_mask = public_mask.to_numpy() & author_mask.to_numpy() & exposure_mask & provenance_mask
     available_sector_ids = []
     if sector_column is not None:
         available_sector_values = pd.to_numeric(
@@ -137,12 +148,13 @@ def select_public_spoc_products(search_table, *, exptime_seconds=120, sector_ids
         "available_public_exposure_product_count": int(np.sum(available_mask)),
         "available_public_exposure_sector_ids": available_sector_ids,
         "excluded_non_public_count": int(np.sum(~public_mask.to_numpy())),
-        "excluded_exposure_count": int(np.sum(public_mask.to_numpy() & ~exposure_mask)),
+        "excluded_author_count": int(np.sum(public_mask.to_numpy() & ~author_mask.to_numpy())),
+        "excluded_exposure_count": int(np.sum(public_mask.to_numpy() & author_mask.to_numpy() & ~exposure_mask)),
         "excluded_sector_count": int(np.sum(
-            public_mask.to_numpy() & exposure_mask & ~sector_mask
+            public_mask.to_numpy() & author_mask.to_numpy() & exposure_mask & ~sector_mask
         )),
         "excluded_missing_provenance_count": int(np.sum(
-            public_mask.to_numpy() & exposure_mask & sector_mask & ~provenance_mask
+            public_mask.to_numpy() & author_mask.to_numpy() & exposure_mask & sector_mask & ~provenance_mask
         )),
         "sector_column_used": sector_column,
     }
@@ -370,8 +382,8 @@ def fetch_tess_cohort(
         raise ValueError("max_products_per_target must be a positive integer.")
     if not np.isfinite(float(exptime_seconds)) or float(exptime_seconds) <= 0:
         raise ValueError("exptime_seconds must be positive and finite.")
-    if not isinstance(author, str) or author.strip().upper() != "SPOC":
-        raise ValueError("This cohort preprocessor currently supports TESS SPOC products only.")
+    if not isinstance(author, str) or author.strip().upper() not in {"SPOC", "TESS-SPOC", "ANY"}:
+        raise ValueError("author must be SPOC, TESS-SPOC, or any; only official SPOC FFI products are admitted.")
     if not isinstance(time_system, str) or time_system.strip().upper() != "BTJD":
         raise ValueError("TESS SPOC Lightkurve times must be labelled BTJD in this workflow.")
 
@@ -433,15 +445,22 @@ def fetch_tess_cohort(
                 exptime=exptime_seconds,
             )
             search_table = search.table.to_pandas().reset_index(drop=True)
+            allowed_authors = (
+                ("SPOC", "TESS-SPOC")
+                if author.strip().upper() == "ANY"
+                else (author.strip().upper(),)
+            )
             selected, selection_counts = select_public_spoc_products(
                 search_table,
                 exptime_seconds=exptime_seconds,
                 sector_ids=target_sectors,
+                allowed_authors=allowed_authors,
             )
             selected = selected.head(int(max_products_per_target)).reset_index(drop=True)
             print(
                 f"[{target_index + 1}/{len(targets)}] {target_id}: "
-                f"{len(selected)} matching public products selected.",
+                f"{len(selected)} matching public products selected; "
+                f"MAST selection diagnostics={json.dumps(selection_counts, sort_keys=True)}",
                 flush=True,
             )
             if selected.empty:
@@ -534,16 +553,17 @@ def fetch_tess_cohort(
                 })
 
             sectors = sorted(set(sector_values), key=lambda value: int(value))
+            instrument = "SPOC" if author.strip().upper() == "ANY" else author.strip().upper()
             observation_id = "{}_{}_{}".format(
                 target_slug,
-                _safe_slug(author),
+                _safe_slug(instrument),
                 "S" + "_".join(sectors) if sectors else "ALL",
             )
             observations.append({
                 "observation_id": observation_id,
                 "target_id": target_id,
                 "mission": "TESS",
-                "instrument": author,
+                "instrument": instrument,
                 "time_system": time_system,
                 "selection_rationale": rationale,
                 "sector_or_quarter_ids": sectors,

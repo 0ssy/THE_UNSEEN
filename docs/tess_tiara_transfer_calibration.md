@@ -110,6 +110,8 @@ This endpoint measures event recovery, not orbital-period recovery or astrophysi
 
 The first execution uses the existing 11-target THE_UNSEEN development cohort. It is deliberately purposive and is used only to verify archive retrieval, header extraction, injection logic, event matching and output integrity. It is not a random or representative TESS sample.
 
+The retrieval workflow queries all MAST author labels, then admits only the explicit official FFI pipeline provenance labels `SPOC` and `TESS-SPOC`. This avoids silently excluding a valid official FFI product solely because MAST exposes it under one of the two pipeline labels; other authors (including QLP) remain excluded. Every retained product preserves its exact MAST author in the provenance manifest.
+
 The retrieval workflow requests all available public SPOC products (up to 20 per target) in the southern-ecliptic sectors used by the published duotransit search:
 
 - 1800-second products (30-minute FFI; Sectors 1–13, Cycle 1);

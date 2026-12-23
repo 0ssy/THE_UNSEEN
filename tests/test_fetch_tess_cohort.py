@@ -163,7 +163,7 @@ def fake_lightkurve_module(frame):
     module.LightCurve = FakeLightCurve
 
     def search_lightcurve(target_id, *, mission, author, exptime=None):
-        if mission != "TESS" or author != "SPOC":
+        if mission != "TESS" or author not in {"SPOC", "TESS-SPOC", "any"}:
             raise AssertionError("Unexpected MAST query arguments.")
         return FakeSearch(frame)
 
@@ -273,6 +273,29 @@ class TessCohortFetcherTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "neither PDCSAP_FLUX nor SAP_FLUX"):
                 _lightcurve_to_frame(SimpleNamespace(meta={}), path)
 
+    def test_product_selection_accepts_tess_spoc_ffi_provenance(self):
+        table = make_search_table()
+        table.loc[table["productFilename"] == "p4.fits", "author"] = "TESS-SPOC"
+        selected, counts = select_public_spoc_products(
+            table,
+            exptime_seconds=120,
+            sector_ids=[1, 2],
+        )
+        self.assertEqual(selected["productFilename"].tolist(), ["p1.fits", "p4.fits"])
+        self.assertEqual(counts["excluded_author_count"], 0)
+
+    def test_product_selection_can_restrict_to_one_official_author(self):
+        table = make_search_table()
+        table.loc[table["productFilename"] == "p4.fits", "author"] = "TESS-SPOC"
+        selected, counts = select_public_spoc_products(
+            table,
+            exptime_seconds=120,
+            sector_ids=[1, 2],
+            allowed_authors=("SPOC",),
+        )
+        self.assertEqual(selected["productFilename"].tolist(), ["p1.fits"])
+        self.assertEqual(counts["excluded_author_count"], 1)
+
     def test_product_selection_is_deterministic_when_mast_rows_arrive_unsorted(self):
         shuffled = make_search_table().iloc[[4, 3, 2, 1, 0]].reset_index(drop=True)
         selected, _ = select_public_spoc_products(
@@ -348,6 +371,44 @@ class TessCohortFetcherTests(unittest.TestCase):
         self.assertEqual(processed["observations"], [])
         self.assertEqual(len(processed["unavailable_targets"]), 1)
         self.assertTrue(processed_manifest_exists)
+
+    def test_any_author_query_admits_only_explicit_official_spoc_ffi_provenance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target_manifest = root / "targets.json"
+            target_manifest.write_text(json.dumps({
+                "schema_version": "1.0",
+                "cohort_id": "TEST-TESS-SPOC-AUTHOR",
+                "targets": [{
+                    "target_id": "TIC 100001",
+                    "selection_rationale": "Synthetic archive-author test; no astronomical truth label is assigned.",
+                    "sector_ids": [1, 2],
+                }],
+            }))
+            table = make_search_table()
+            table["author"] = "TESS-SPOC"
+            fake_module = fake_lightkurve_module(table)
+            with patch.dict(sys.modules, {"lightkurve": fake_module}):
+                result, raw_manifest_path = fetch_tess_cohort(
+                    target_manifest,
+                    root / "raw_download",
+                    author="any",
+                    exptime_seconds=120,
+                    sector_ids=[1, 2],
+                    max_products_per_target=10,
+                )
+            self.assertEqual(len(result["observations"]), 1)
+            observation = result["observations"][0]
+            self.assertEqual(observation["instrument"], "SPOC")
+            self.assertEqual(
+                observation["source_files"][0]["mast_product_metadata"]["author"],
+                "TESS-SPOC",
+            )
+            processed, _ = preprocess_tess_cohort_manifest(
+                raw_manifest_path,
+                root / "processed",
+            )
+            self.assertEqual(len(processed["observations"]), 1)
 
     def test_fetcher_preserves_correct_filtered_product_rows_and_preprocessor_consumes_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
